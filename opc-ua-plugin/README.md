@@ -36,6 +36,8 @@ Die Start- und Einrichtungshinweise stehen in [docs/local-setup.md](docs/local-s
 
 Eine Schritt-für-Schritt-Anleitung für authentifizierte, verschlüsselte Simulatorverbindungen steht ebenfalls dort.
 
+Für das Herunterladen aus GitHub und die Integration in eine vorhandene PDI-Installation siehe [docs/install-from-github.md](docs/install-from-github.md).
+
 ## Bauen
 
 Mit dem lokal eingerichteten PDI/JDK/Maven-Setup:

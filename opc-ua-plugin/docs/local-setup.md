@@ -31,6 +31,8 @@ ZIP installieren (Spoon vorher schließen):
 
 Danach Spoon über `../work/start-pdi.sh` starten. Das Plugin erscheint als Transformation-Step **OPC UA Read**, sofern die PDI-Plugin-Registrierung es korrekt erkannt hat.
 
+Für Downloads aus GitHub und Installation in eine andere vorhandene PDI-9.4-Installation siehe [docs/install-from-github.md](install-from-github.md). Build- und Installationsskripte unterstützen dafür `PDI_HOME` und `PDI_JAVA_HOME`.
+
 ## Spoon starten
 
 Vom Arbeitsbereich aus den lokalen Starter verwenden:
