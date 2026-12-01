@@ -10,7 +10,8 @@ Das GitHub-Sammelrepository ist [`kubischraumzentriert/pdi-plugin`](https://gith
 
 ## MVP-Funktion
 
-- Endpoint, Namespace-URI, kommaseparierte String-NodeIds, Polling-Intervall und Anzahl der Polls sind konfigurierbar.
+- Der Dialog ist in **Verbindung & Lesen** und **Sicherheit** gegliedert.
+- Endpoint, Namespace-URI und kommaseparierte String-NodeIds sind konfigurierbar. Polling ist optional: aus bedeutet ein Durchlauf; an bedeutet eine positive Polling-Anzahl oder `0` für unbegrenzte Durchläufe, mit Intervall dazwischen.
 - Der Step löst die Namespace-URI zur Laufzeit auf und verbindet sich mit Eclipse Milo 0.6.16.
 - **Browse…** öffnet den Server-Adressraum unter `Objects`; Variablen lassen sich auswählen und übernehmen. Ausgewählte NodeIds speichern ihre Namespace-URI, nicht nur den veränderlichen Namespace-Index.
 - **Preview** liest die konfigurierte Node-Liste einmal und zeigt die Ausgabezeilen, Status, Quellzeitstempel und Datentyp in einer Tabelle.

@@ -5,10 +5,13 @@ import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Combo;
+import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.FileDialog;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.MessageBox;
 import org.eclipse.swt.widgets.Shell;
+import org.eclipse.swt.widgets.TabFolder;
+import org.eclipse.swt.widgets.TabItem;
 import org.eclipse.swt.widgets.Text;
 import org.pentaho.di.trans.TransMeta;
 import org.pentaho.di.trans.step.StepMetaInterface;
@@ -24,7 +27,7 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
   private final OpcUaReadMeta meta;
   private Text endpoint, namespaceUri, nodeIds, interval, pollCount, username, password, serverCertificate;
   private Combo policy, mode, passwordStore;
-  private Button browseNodes, preview;
+  private Button pollingEnabled;
   private String result;
 
   public OpcUaReadDialog(Shell parent, StepMetaInterface stepMeta, TransMeta transMeta, String stepName) {
@@ -37,72 +40,116 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     Shell parent = getParent();
     shell = new Shell(parent, SWT.DIALOG_TRIM | SWT.RESIZE | SWT.APPLICATION_MODAL);
     shell.setText("OPC UA Read");
-    shell.setLayout(new GridLayout(3, false));
-    endpoint = addText("Endpoint", meta.getEndpoint());
-    namespaceUri = addText("Namespace URI", meta.getNamespaceUri());
-    new Label(shell, SWT.NONE).setText("NodeIds (comma separated)");
-    nodeIds = new Text(shell, SWT.BORDER);
-    nodeIds.setText(nvl(meta.getNodeIds()));
-    nodeIds.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-    org.eclipse.swt.widgets.Composite actions = new org.eclipse.swt.widgets.Composite(shell, SWT.NONE);
-    actions.setLayout(new GridLayout(2, true));
-    browseNodes = new Button(actions, SWT.PUSH); browseNodes.setText("Browse…");
-    preview = new Button(actions, SWT.PUSH); preview.setText("Preview");
-    policy = addCombo("Security policy", POLICIES, meta.getSecurityPolicy());
-    mode = addCombo("Message security mode", MODES, meta.getSecurityMode());
-    new Label(shell, SWT.NONE);
-    username = addText("Username", meta.getUsername());
-    passwordStore = addCombo("Password storage", PASSWORD_STORES,
-        meta.isPasswordVariable() ? PASSWORD_STORES[1] : PASSWORD_STORES[0]);
-    new Label(shell, SWT.NONE).setText("Password (masked)");
-    password = new Text(shell, SWT.BORDER | SWT.PASSWORD);
-    password.setText(nvl(meta.getPassword()));
-    password.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-    new Label(shell, SWT.NONE);
-    serverCertificate = addText("Trusted server certificate", meta.getServerCertificate());
-    Button chooseCert = new Button(shell, SWT.PUSH); chooseCert.setText("Browse…");
-    chooseCert.addListener(SWT.Selection, event -> chooseCertificate());
-    addText("Polling interval (ms)", meta.getPollingIntervalMs());
-    interval = lastText;
-    addText("Poll count", meta.getPollCount());
-    pollCount = lastText;
-    policy.addListener(SWT.Selection, event -> policyChanged());
-    passwordStore.addListener(SWT.Selection, event -> updatePasswordHint());
-    browseNodes.addListener(SWT.Selection, event -> browse());
-    preview.addListener(SWT.Selection, event -> preview());
-    policyChanged(); updatePasswordHint();
-    new Label(shell, SWT.NONE); new Label(shell, SWT.NONE);
-    org.eclipse.swt.widgets.Composite buttons = new org.eclipse.swt.widgets.Composite(shell, SWT.NONE);
+    shell.setLayout(new GridLayout(1, false));
+
+    TabFolder tabs = new TabFolder(shell, SWT.NONE);
+    tabs.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
+    buildConnectionTab(tabs);
+    buildSecurityTab(tabs);
+
+    Composite buttons = new Composite(shell, SWT.NONE);
     buttons.setLayout(new GridLayout(2, true));
+    buttons.setLayoutData(new GridData(SWT.END, SWT.CENTER, false, false));
     Button ok = new Button(buttons, SWT.PUSH); ok.setText("OK");
     Button cancel = new Button(buttons, SWT.PUSH); cancel.setText("Cancel");
     ok.addListener(SWT.Selection, event -> save());
     cancel.addListener(SWT.Selection, event -> { result = null; shell.close(); });
     shell.setDefaultButton(ok);
-    shell.setSize(850, 560);
+    shell.setSize(820, 560);
     shell.open();
     while (!shell.isDisposed()) if (!parent.getDisplay().readAndDispatch()) parent.getDisplay().sleep();
     return result;
   }
 
-  private Text lastText;
-  private Text addText(String label, String value) {
-    new Label(shell, SWT.NONE).setText(label);
-    Text field = new Text(shell, SWT.BORDER);
-    field.setText(nvl(value)); field.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-    new Label(shell, SWT.NONE); lastText = field; return field;
+  private void buildConnectionTab(TabFolder tabs) {
+    Composite page = tab(tabs, "Verbindung & Lesen");
+    page.setLayout(new GridLayout(3, false));
+    endpoint = addText(page, "Endpoint", meta.getEndpoint());
+    namespaceUri = addText(page, "Namespace URI", meta.getNamespaceUri());
+
+    new Label(page, SWT.NONE).setText("NodeIds (comma separated)");
+    nodeIds = new Text(page, SWT.BORDER);
+    nodeIds.setText(nvl(meta.getNodeIds()));
+    nodeIds.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    Composite actions = new Composite(page, SWT.NONE);
+    actions.setLayout(new GridLayout(2, true));
+    Button browse = new Button(actions, SWT.PUSH); browse.setText("Browse…");
+    Button preview = new Button(actions, SWT.PUSH); preview.setText("Preview");
+    browse.addListener(SWT.Selection, event -> browse());
+    preview.addListener(SWT.Selection, event -> preview());
+
+    pollingEnabled = new Button(page, SWT.CHECK);
+    pollingEnabled.setText("Polling aktivieren");
+    pollingEnabled.setSelection(meta.isPollingEnabled());
+    pollingEnabled.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
+    interval = addText(page, "Polling interval (ms)", meta.getPollingIntervalMs());
+    pollCount = addText(page, "Polling count", meta.getPollCount());
+    Label countHint = new Label(page, SWT.WRAP);
+    countHint.setText("Bei aktiviertem Polling: 0 = unbegrenzt; eine positive Zahl = Anzahl der Durchläufe. Das Intervall liegt zwischen vollständigen Durchläufen aller NodeIds.");
+    countHint.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
+    pollingEnabled.addListener(SWT.Selection, event -> updatePollingControls());
+    updatePollingControls();
   }
 
-  private Combo addCombo(String label, String[] choices, String value) {
-    new Label(shell, SWT.NONE).setText(label);
-    Combo combo = new Combo(shell, SWT.DROP_DOWN | SWT.READ_ONLY);
+  private void buildSecurityTab(TabFolder tabs) {
+    Composite page = tab(tabs, "Sicherheit");
+    page.setLayout(new GridLayout(3, false));
+    policy = addCombo(page, "Security policy", POLICIES, meta.getSecurityPolicy());
+    mode = addCombo(page, "Message security mode", MODES, meta.getSecurityMode());
+    username = addText(page, "Username", meta.getUsername());
+    passwordStore = addCombo(page, "Password storage", PASSWORD_STORES,
+        meta.isPasswordVariable() ? PASSWORD_STORES[1] : PASSWORD_STORES[0]);
+    new Label(page, SWT.NONE).setText("Password (masked)");
+    password = new Text(page, SWT.BORDER | SWT.PASSWORD);
+    password.setText(nvl(meta.getPassword()));
+    password.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    new Label(page, SWT.NONE);
+    new Label(page, SWT.NONE).setText("Trusted server certificate");
+    serverCertificate = new Text(page, SWT.BORDER);
+    serverCertificate.setText(nvl(meta.getServerCertificate()));
+    serverCertificate.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    Button chooseCert = new Button(page, SWT.PUSH); chooseCert.setText("Browse…");
+    chooseCert.addListener(SWT.Selection, event -> chooseCertificate());
+    Label passwordHint = new Label(page, SWT.WRAP);
+    passwordHint.setText("PDI Encrypted ist reversible Verschleierung. Für produktive Deployments kann stattdessen eine Umgebungsvariable wie ${OPCUA_PASSWORD} verwendet werden.");
+    passwordHint.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
+    policy.addListener(SWT.Selection, event -> policyChanged());
+    passwordStore.addListener(SWT.Selection, event -> updatePasswordHint());
+    policyChanged(); updatePasswordHint();
+  }
+
+  private Composite tab(TabFolder folder, String title) {
+    TabItem item = new TabItem(folder, SWT.NONE);
+    item.setText(title);
+    Composite page = new Composite(folder, SWT.NONE);
+    item.setControl(page);
+    return page;
+  }
+
+  private Text addText(Composite parent, String label, String value) {
+    new Label(parent, SWT.NONE).setText(label);
+    Text field = new Text(parent, SWT.BORDER);
+    field.setText(nvl(value)); field.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    new Label(parent, SWT.NONE);
+    return field;
+  }
+
+  private Combo addCombo(Composite parent, String label, String[] choices, String value) {
+    new Label(parent, SWT.NONE).setText(label);
+    Combo combo = new Combo(parent, SWT.DROP_DOWN | SWT.READ_ONLY);
     combo.setItems(choices); combo.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-    combo.select(indexOf(choices, value)); new Label(shell, SWT.NONE); return combo;
+    combo.select(indexOf(choices, value)); new Label(parent, SWT.NONE); return combo;
   }
 
   private static int indexOf(String[] values, String value) {
     for (int i = 0; i < values.length; i++) if (values[i].equals(value)) return i;
     return 0;
+  }
+
+  private void updatePollingControls() {
+    boolean enabled = pollingEnabled.getSelection();
+    interval.setEnabled(enabled);
+    pollCount.setEnabled(enabled);
   }
 
   private void policyChanged() {
@@ -147,21 +194,35 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
   private void save() {
     boolean secure = !"None".equals(policy.getText());
     boolean variable = PASSWORD_STORES[1].equals(passwordStore.getText());
+    if (pollingEnabled.getSelection()) {
+      try {
+        String countValue = resolved(pollCount.getText()).trim();
+        String intervalValue = resolved(interval.getText()).trim();
+        if (!isVariableReference(countValue) && Integer.parseInt(countValue) < 0) throw new NumberFormatException();
+        if (!isVariableReference(intervalValue) && Long.parseLong(intervalValue) < 1) throw new NumberFormatException();
+      } catch (NumberFormatException e) {
+        error("Bei aktiviertem Polling muss Polling count mindestens 0 und das Intervall mindestens 1 ms sein."); return;
+      }
+    }
     if (secure && serverCertificate.getText().trim().isEmpty()) { error("Für einen sicheren Endpunkt muss das Serverzertifikat ausgewählt werden."); return; }
     if (!secure && !username.getText().trim().isEmpty()) { error("Benutzername und Passwort können nicht mit Security policy None verwendet werden."); return; }
     if (variable && !password.getText().matches("\\$\\{[A-Za-z0-9_.-]+}")) { error("Als Passwortvariable bitte eine Referenz wie ${OPCUA_PASSWORD} eintragen."); return; }
     meta.setEndpoint(endpoint.getText().trim()); meta.setNamespaceUri(namespaceUri.getText().trim());
-    meta.setNodeIds(nodeIds.getText().trim()); meta.setPollingIntervalMs(interval.getText().trim());
-    meta.setPollCount(pollCount.getText().trim()); meta.setSecurityPolicy(policy.getText());
-    meta.setSecurityMode(mode.getText()); meta.setUsername(username.getText().trim());
-    meta.setPassword(password.getText()); meta.setPasswordVariable(variable);
-    meta.setServerCertificate(serverCertificate.getText().trim());
+    meta.setNodeIds(nodeIds.getText().trim()); meta.setPollingEnabled(pollingEnabled.getSelection());
+    meta.setPollingIntervalMs(interval.getText().trim()); meta.setPollCount(pollCount.getText().trim());
+    meta.setSecurityPolicy(policy.getText()); meta.setSecurityMode(mode.getText());
+    meta.setUsername(username.getText().trim()); meta.setPassword(password.getText());
+    meta.setPasswordVariable(variable); meta.setServerCertificate(serverCertificate.getText().trim());
     result = stepname; shell.close();
   }
 
   private void error(String message) {
     MessageBox box = new MessageBox(shell, SWT.OK | SWT.ICON_ERROR); box.setText("OPC UA Konfiguration");
     box.setMessage(message); box.open();
+  }
+
+  private static boolean isVariableReference(String value) {
+    return value.matches("\\$\\{[A-Za-z0-9_.-]+}");
   }
 
   private static String nvl(String value) { return value == null ? "" : value; }

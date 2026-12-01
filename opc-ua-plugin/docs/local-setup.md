@@ -102,6 +102,14 @@ Das Plugin vertraut nur dem ausgewählten Serverzertifikat. Es legt Clientzertif
 
 Pentaho dokumentiert `Encr` als reversible Verschleierung: [PDI Encr.java](https://github.com/pentaho/pentaho-kettle/blob/master/core/src/main/java/org/pentaho/di/core/encryption/Encr.java). Die zweite Option hält deshalb den Passwortwert aus dem Transformations-XML heraus und erwartet die Variable zur Laufzeit.
 
+## Polling im Transformation-Step
+
+Im Register **Verbindung & Lesen** ist **Polling aktivieren** standardmäßig ausgeschaltet. Ist es aus, liest der Step jeden konfigurierten Knoten genau einmal; Polling-Intervall und -Anzahl werden ignoriert. So kann ein Job den Einzeldurchlauf steuern und selbst zwischen Ausführungen warten.
+
+Ist Polling eingeschaltet, liest der Step alle konfigurierten Knoten in wiederholten Durchläufen. Das Intervall gilt zwischen diesen vollständigen Durchläufen. Eine positive **Polling count**-Zahl begrenzt die Anzahl; `0` bedeutet unbegrenzt, bis die Transformation gestoppt wird. Bei aktiviertem Polling muss das Intervall mindestens `1 ms` betragen. Es gibt keine Pause vor dem ersten oder nach dem letzten endlichen Durchlauf.
+
+Eine unbegrenzte Ausführung hält die Transformation aktiv. Für Job-gesteuerte Wiederholungen Polling ausgeschaltet lassen und die Ausführungsfolge im Job planen.
+
 ## Commit-Beschreibungen
 
 Für lokale Commits einen prägnanten Titel und einen mehrzeiligen Beschreibungstext verwenden. Der Text sollte den Grund der Änderung, die wichtigsten Anpassungen und die tatsächliche Prüfung nennen. Keine nicht ausgeführten Tests als erfolgreich angeben. Der erste MVP-Commit `e674c44` enthält noch keinen Beschreibungstext; für neue Commits gilt diese ausführlichere Form.

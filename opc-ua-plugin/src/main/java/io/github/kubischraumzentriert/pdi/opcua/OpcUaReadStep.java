@@ -58,17 +58,23 @@ final class OpcUaReadStep extends BaseStep {
       StepDataInterface stepDataInterface) throws KettleException {
     OpcUaReadMeta meta = (OpcUaReadMeta) stepMetaInterface;
     OpcUaReadData data = (OpcUaReadData) stepDataInterface;
-    int maxPolls;
-    long interval;
-    try {
-      maxPolls = Integer.parseInt(environmentSubstitute(meta.getPollCount()));
-      interval = Long.parseLong(environmentSubstitute(meta.getPollingIntervalMs()));
-      if (maxPolls < 1 || interval < 0) throw new NumberFormatException("Poll count must be positive and interval non-negative");
-    } catch (NumberFormatException e) {
-      throw new KettleException("Invalid OPC UA polling settings", e);
+    boolean pollingEnabled = meta.isPollingEnabled();
+    int maxPolls = 1;
+    long interval = 0;
+    if (pollingEnabled) {
+      try {
+        maxPolls = Integer.parseInt(environmentSubstitute(meta.getPollCount()).trim());
+        interval = Long.parseLong(environmentSubstitute(meta.getPollingIntervalMs()).trim());
+        if (maxPolls < 0 || interval < 1) {
+          throw new NumberFormatException("Poll count must be zero or positive and interval must be at least one millisecond");
+        }
+      } catch (NumberFormatException e) {
+        throw new KettleException("Invalid OPC UA polling settings", e);
+      }
     }
 
-    if (data.completedPolls >= maxPolls || isStopped()) {
+    if ((pollingEnabled && maxPolls > 0 && data.completedPolls >= maxPolls)
+        || (!pollingEnabled && data.completedPolls >= 1) || isStopped()) {
       setOutputDone();
       return false;
     }
@@ -88,7 +94,8 @@ final class OpcUaReadStep extends BaseStep {
       if (data.nodeIndex >= data.nodeIds.length) {
         data.nodeIndex = 0;
         data.completedPolls++;
-        if (data.completedPolls < maxPolls && interval > 0) Thread.sleep(interval);
+        boolean anotherPoll = pollingEnabled && (maxPolls == 0 || data.completedPolls < maxPolls);
+        if (anotherPoll) Thread.sleep(interval);
       }
       return true;
     } catch (InterruptedException e) {

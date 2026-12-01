@@ -32,6 +32,7 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
   private String nodeIds = "Sequence";
   private String pollingIntervalMs = "1000";
   private String pollCount = "1";
+  private boolean pollingEnabled;
   private String securityPolicy = "None";
   private String securityMode = "None";
   private String username = "";
@@ -45,6 +46,7 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
     nodeIds = "Sequence";
     pollingIntervalMs = "1000";
     pollCount = "1";
+    pollingEnabled = false;
     securityPolicy = "None";
     securityMode = "None";
     username = "";
@@ -59,6 +61,7 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
         + XMLHandler.addTagValue("nodeIds", nodeIds)
         + XMLHandler.addTagValue("pollingIntervalMs", pollingIntervalMs)
         + XMLHandler.addTagValue("pollCount", pollCount)
+        + XMLHandler.addTagValue("pollingEnabled", pollingEnabled)
         + XMLHandler.addTagValue("securityPolicy", securityPolicy)
         + XMLHandler.addTagValue("securityMode", securityMode)
         + XMLHandler.addTagValue("username", username)
@@ -75,6 +78,13 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
     nodeIds = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "nodeIds"));
     pollingIntervalMs = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "pollingIntervalMs"));
     pollCount = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "pollCount"));
+    String storedPollingEnabled = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "pollingEnabled"));
+    if (storedPollingEnabled == null) {
+      try { pollingEnabled = pollCount != null && Integer.parseInt(pollCount) > 1; }
+      catch (NumberFormatException ignored) { pollingEnabled = false; }
+    } else {
+      pollingEnabled = Boolean.parseBoolean(storedPollingEnabled);
+    }
     securityPolicy = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "securityPolicy"));
     securityMode = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "securityMode"));
     username = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "username"));
@@ -133,6 +143,8 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
   public void setPollingIntervalMs(String pollingIntervalMs) { this.pollingIntervalMs = pollingIntervalMs; }
   public String getPollCount() { return pollCount; }
   public void setPollCount(String pollCount) { this.pollCount = pollCount; }
+  public boolean isPollingEnabled() { return pollingEnabled; }
+  public void setPollingEnabled(boolean pollingEnabled) { this.pollingEnabled = pollingEnabled; }
   public String getSecurityPolicy() { return securityPolicy; }
   public void setSecurityPolicy(String securityPolicy) { this.securityPolicy = securityPolicy; }
   public String getSecurityMode() { return securityMode; }

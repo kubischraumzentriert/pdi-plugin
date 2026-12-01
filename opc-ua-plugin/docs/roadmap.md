@@ -17,6 +17,7 @@
 - Browse-/Preview-Code erfolgreich für Java 11 gebaut, installiert und vom Nutzer in Spoon geprüft.
 - Plugin um OPC-UA-Security-Policies, Nachrichtensicherheitsmodus, Username/Password, maskierte Passworteingabe und explizite Serverzertifikatsprüfung ergänzt. Die Auswahl gilt auch für Browse und Preview.
 - Passwortspeicher als PDI-`Encrypted` oder Umgebungsvariablen-Referenz wie `${OPCUA_PASSWORD}`. PDI-`Encrypted` ist reversible Verschleierung, kein Hash und kein starker Verschlüsselungsschutz.
+- Step-Dialog in **Verbindung & Lesen** und **Sicherheit** gegliedert. Polling ist optional; `poll count = 0` bedeutet unbegrenzt, positive Zahlen begrenzen die Durchläufe. Bei ausgeschaltetem Polling wird einmal gelesen.
 - Lokalen asyncua-Simulator um konfigurierbare moderne Security-Policies, optionalen anonymen Zugriff, Umgebungsvariablen für einen Testaccount und persistente Serverzertifikate erweitert. Bisherige anonyme NoSecurity-Einstellung bleibt Standard.
 - Plugin erfolgreich gepackt (Build übersprang Tests); sicherer Dialog wurde noch nicht manuell in Spoon gegen den neu konfigurierten Simulator durchgespielt.
 
@@ -31,7 +32,7 @@
 ## Spätere Erweiterungen
 
 - Typisierte PDI-Ausgabefelder statt String-Konvertierung.
-- Sichere Verbindung im Spoon gegen den Simulator prüfen, inklusive falscher Zugangsdaten, Zertifikatswechsel und Variable `${OPCUA_PASSWORD}`.
+- Sichere Verbindung und neues Polling-Verhalten im Spoon gegen den Simulator prüfen, inklusive falscher Zugangsdaten, Zertifikatswechsel, Variable `${OPCUA_PASSWORD}`, endlicher und unendlicher Polls.
 - Erweiterte Browse/Discovery, Subscriptions und Schreibzugriff.
 - Laufzeit- und PDI-Versionen breiter dokumentieren und automatisierte Tests ergänzen.
 - Remote-Repository erst nach weiterem lokalem Fortschritt einrichten.
