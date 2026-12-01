@@ -26,6 +26,7 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
   private static final String[] MODES = {"None", "Sign", "SignAndEncrypt"};
   private static final String[] PASSWORD_STORES = {"PDI Encrypted", "Environment variable"};
   private final OpcUaReadMeta meta;
+  private Text stepNameInput;
   private Text endpoint, namespaceUri, nodeIds, interval, pollCount, username, password, serverCertificate;
   private Combo policy, mode, passwordStore;
   private Button pollingEnabled;
@@ -43,6 +44,14 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     shell.setText("OPC UA Read");
     shell.setLayout(new GridLayout(1, false));
 
+    Composite nameRow = new Composite(shell, SWT.NONE);
+    nameRow.setLayout(new GridLayout(2, false));
+    nameRow.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    new Label(nameRow, SWT.NONE).setText("Step name");
+    stepNameInput = new Text(nameRow, SWT.BORDER);
+    stepNameInput.setText(nvl(stepname));
+    stepNameInput.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+
     TabFolder tabs = new TabFolder(shell, SWT.NONE);
     tabs.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
     buildConnectionTab(tabs);
@@ -56,7 +65,7 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     ok.addListener(SWT.Selection, event -> save());
     cancel.addListener(SWT.Selection, event -> { result = null; shell.close(); });
     shell.setDefaultButton(ok);
-    shell.setSize(820, 560);
+    shell.setSize(820, 600);
     shell.open();
     while (!shell.isDisposed()) if (!parent.getDisplay().readAndDispatch()) parent.getDisplay().sleep();
     return result;
@@ -193,6 +202,8 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
   }
 
   private void save() {
+    String stepNameValue = stepNameInput.getText().trim();
+    if (stepNameValue.isEmpty()) { error("Step name must not be empty."); return; }
     boolean secure = !"None".equals(policy.getText());
     boolean variable = PASSWORD_STORES[1].equals(passwordStore.getText());
     if (pollingEnabled.getSelection()) {
@@ -237,7 +248,9 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     meta.setUsername(usernameValue); meta.setPassword(passwordValue);
     meta.setPasswordVariable(variable); meta.setServerCertificate(certificateValue);
     if (changed) meta.setChanged();
-    result = stepname; shell.close();
+    stepname = stepNameValue;
+    result = stepNameValue;
+    shell.close();
   }
 
   private void error(String message) {
