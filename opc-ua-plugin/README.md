@@ -4,7 +4,7 @@ Ein Pentaho Data Integration Plugin für OPC UA auf Basis von Eclipse Milo.
 
 ## Status
 
-Projektstart. Die lokale Entwicklungsumgebung enthält PDI CE 9.4.0.0-343 unter `../work/pdi-runtime/data-integration`.
+Projektstart. Die lokale Entwicklungsumgebung enthält PDI CE 9.4.0.0-343 unter `../work/pdi-runtime/data-integration`, Temurin JDK 11 und Maven 3.10.2 unter `../work/tools`.
 
 ## Vorläufiger Entwicklungsweg
 
@@ -18,10 +18,12 @@ Projektstart. Die lokale Entwicklungsumgebung enthält PDI CE 9.4.0.0-343 unter 
 ## Voraussetzungen
 
 - PDI CE 9.4.0.0-343 (lokal entpackt, nicht Teil dieses Repositories)
-- JDK 11 für den SDK-Build (aktuell auf dem System ist Java 25)
-- Maven 3 oder neuer (aktuell nicht installiert)
+- Temurin JDK 11.0.33.1 für den SDK-Build (System-Java 25 bleibt unverändert)
+- Apache Maven 3.10.2
 - Pentaho Maven `settings.xml` gemäß SDK-Projekt
 
 ## Lokale Installation
 
 PDI liegt außerhalb dieses Repositories unter `../work/pdi-runtime/data-integration`. Der Runtime-Ordner ist absichtlich nicht versioniert.
+
+Die Start- und Einrichtungshinweise stehen in [docs/local-setup.md](docs/local-setup.md).
