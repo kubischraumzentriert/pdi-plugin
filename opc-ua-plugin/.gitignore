@@ -1,0 +1,16 @@
+# Maven
+**/target/
+.mvn/wrapper/maven-wrapper.jar
+
+# IDEs
+.idea/
+*.iml
+.project
+.classpath
+.settings/
+.vscode/
+
+# Runtime and generated packages
+pdi-runtime/
+*.zip
+*.log
