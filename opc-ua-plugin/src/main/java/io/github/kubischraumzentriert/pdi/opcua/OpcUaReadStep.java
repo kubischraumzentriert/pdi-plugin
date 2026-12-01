@@ -28,18 +28,23 @@ final class OpcUaReadStep extends BaseStep {
     OpcUaReadData data = (OpcUaReadData) stepDataInterface;
     try {
       data.pollingEnabled = meta.isPollingEnabled();
+      String configuredPollCount = environmentSubstitute(meta.getPollCount()).trim();
+      String configuredInterval = environmentSubstitute(meta.getPollingIntervalMs()).trim();
       data.pollCount = 1;
       data.pollingIntervalMs = 0;
       if (data.pollingEnabled) {
-        data.pollCount = Integer.parseInt(environmentSubstitute(meta.getPollCount()).trim());
-        data.pollingIntervalMs = Long.parseLong(environmentSubstitute(meta.getPollingIntervalMs()).trim());
+        data.pollCount = Integer.parseInt(configuredPollCount);
+        data.pollingIntervalMs = Long.parseLong(configuredInterval);
         if (data.pollCount < 0 || data.pollingIntervalMs < 1) {
           throw new NumberFormatException("Poll count must be zero or positive and interval must be at least one millisecond");
         }
       }
-      logBasic("OPC UA polling: enabled=" + data.pollingEnabled
-          + ", count=" + (data.pollCount == 0 ? "unlimited" : data.pollCount)
-          + ", interval=" + data.pollingIntervalMs + " ms");
+      String effectivePolls = !data.pollingEnabled ? "one pass"
+          : data.pollCount == 0 ? "unlimited" : String.valueOf(data.pollCount);
+      logBasic("OPC UA polling config loaded: enabled=" + data.pollingEnabled
+          + ", configured count=" + configuredPollCount
+          + ", configured interval=" + configuredInterval + " ms"
+          + ", effective passes=" + effectivePolls);
 
       data.nodeIds = meta.getNodeIds().split(",");
       if (data.nodeIds.length == 0 || data.nodeIds[0].trim().isEmpty()) {
