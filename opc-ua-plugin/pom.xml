@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>io.github.kubischraumzentriert</groupId>
+  <artifactId>pdi-opcua-plugin</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <name>PDI OPC UA Plugin</name>
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <maven.compiler.release>11</maven.compiler.release>
+    <pdi.version>9.4.0.0-343</pdi.version>
+    <milo.version>0.6.16</milo.version>
+    <pdi.home>${project.basedir}/../work/pdi-runtime/data-integration</pdi.home>
+  </properties>
+  <dependencies>
+    <dependency>
+      <groupId>pentaho-kettle</groupId><artifactId>kettle-core</artifactId><version>${pdi.version}</version><scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>pentaho-kettle</groupId><artifactId>kettle-engine</artifactId><version>${pdi.version}</version><scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>pentaho-kettle</groupId><artifactId>kettle-ui-swt</artifactId><version>${pdi.version}</version><scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.platform</groupId><artifactId>org.eclipse.swt</artifactId><version>3.121.0</version><scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.milo</groupId><artifactId>sdk-client</artifactId><version>${milo.version}</version>
+      <exclusions>
+        <!-- PDI supplies SLF4J; bundling another API copy breaks its plugin classloader. -->
+        <exclusion><groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId></exclusion>
+      </exclusions>
+    </dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.13.0</version>
+        <configuration><release>11</release></configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-assembly-plugin</artifactId><version>3.7.1</version>
+        <configuration>
+          <descriptors><descriptor>src/assembly/plugin.xml</descriptor></descriptors>
+          <finalName>${project.artifactId}-${project.version}</finalName>
+          <appendAssemblyId>false</appendAssemblyId>
+        </configuration>
+        <executions><execution><id>plugin-zip</id><phase>package</phase><goals><goal>single</goal></goals></execution></executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

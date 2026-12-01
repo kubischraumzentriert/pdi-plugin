@@ -8,20 +8,28 @@
 | Temurin JDK 11.0.33.1 | `../work/tools/java11` |
 | Apache Maven 3.10.2 | `../work/tools/maven` |
 | PDI-Benutzerprofil | `../work/pdi-home` |
+| Pentaho-Metastore | `../work/pdi-home/metastore` |
+| Beispieltransformationen | `../work/pdi-transformations` |
 
 Die Werkzeuge liegen im lokalen Workspace, nicht im Git-Repository und ändern weder das System-Java noch systemweite Pakete.
 
-## Maven verwenden
+## Plugin bauen
 
 Vom Repository-Verzeichnis aus:
 
 ```sh
-export JAVA_HOME="$(realpath ../work/tools/java11)"
-export PATH="$(realpath ../work/tools/maven)/bin:$PATH"
-mvn -version
+./scripts/build.sh
 ```
 
-Das PDI SDK verlangt außerdem seine Pentaho Maven `settings.xml` im Maven-Konfigurationsverzeichnis. Die Datei enthält Repository-Zugangsdaten und gehört nicht ins Repository. Wir richten sie beim SDK-Build lokal ein.
+Das Skript stellt zunächst die installierten PDI-9.4-JARs und SWT-Klassen in den projektbezogenen Maven-Cache `../work/m2`, dann baut es das Plugin-ZIP. Milo wird aus Maven Central bezogen. Die Pentaho `settings.xml` wird für diesen lokalen Build nicht benötigt.
+
+ZIP installieren (Spoon vorher schließen):
+
+```sh
+./scripts/install-local.sh
+```
+
+Danach Spoon über `../work/start-pdi.sh` starten. Das Plugin erscheint als Transformation-Step **OPC UA Read**, sofern die PDI-Plugin-Registrierung es korrekt erkannt hat.
 
 ## Spoon starten
 
@@ -32,6 +40,8 @@ Vom Arbeitsbereich aus den lokalen Starter verwenden:
 ```
 
 Der Starter wählt JDK 11, das lokale PDI-Benutzerprofil und standardmäßig das helle `Kali-Light`-GTK-Theme, damit Spoon-Beschriftungen lesbar sind. Ein bereits gesetztes `GTK_THEME` wird beibehalten.
+
+Der Starter setzt `PENTAHO_METASTORE_FOLDER` auf `../work/pdi-home/metastore`, damit PDI seine Sperrdatei im Projektarbeitsbereich anlegt. Beispiel-Transformationen bitte im Ordner `../work/pdi-transformations` speichern; `Downloads` liegt außerhalb des beschreibbaren Projektbereichs.
 
 Für den Start auf dieser Linux-Umgebung wurde das im PDI-ZIP enthaltene SWT-JAR unter `data-integration/libswt/linux/x86_64/` entpackt und der vom Launcher erwartete `../libswt`-Pfad als lokaler Symlink angelegt. Diese Anpassungen betreffen nur die Runtime unter `work/pdi-runtime` und werden nicht versioniert.
 

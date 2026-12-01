@@ -29,6 +29,10 @@
 - Tests gegen einen lokalen OPC-UA-Testserver und Paketinstallation ergänzen.
 - Erst nach erfolgreichem lokalem Stand ein Remote-Repository auswählen.
 
-## Offene Produktentscheidung
+## MVP-Entscheidung
 
-Der erste Schritt ist derzeit als OPC-UA-Lese-Step skizziert. Schreibzugriff, Browse/Discovery, Subscriptions und unterstützte Authentifizierungsarten werden anhand des gewünschten ersten Einsatzfalls priorisiert.
+Der erste Step liest ausgewählte NodeIds per Polling und erzeugt pro Node und Abfrage einen PDI-Datensatz. Namespace wird anhand der URI zur Laufzeit aufgelöst. Die erste Version fokussiert auf anonymen/verbindungsbasierten Zugriff und String-Ausgabe der Werte; typisierte Ausgaben, Authentifizierung, Zertifikatsverwaltung, Browse, Subscriptions und Schreiben folgen später.
+
+## Erste Implementierung
+
+Maven-Projekt mit Eclipse Milo `0.6.16`, Java-11-Compilerziel, `@Step`-registrierter Metadatenklasse, einfachem SWT-Konfigurationsdialog, Laufzeit-Step und ZIP-Assembly ist angelegt. Der lokale Build greift auf die installierten PDI-9.4-JARs zurück, da die Pentaho-Artefaktadresse aus der aktuellen Umgebung nicht auflösbar war.
