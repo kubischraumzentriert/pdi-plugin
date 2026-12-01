@@ -27,6 +27,20 @@ final class OpcUaReadStep extends BaseStep {
     OpcUaReadMeta meta = (OpcUaReadMeta) stepMetaInterface;
     OpcUaReadData data = (OpcUaReadData) stepDataInterface;
     try {
+      data.pollingEnabled = meta.isPollingEnabled();
+      data.pollCount = 1;
+      data.pollingIntervalMs = 0;
+      if (data.pollingEnabled) {
+        data.pollCount = Integer.parseInt(environmentSubstitute(meta.getPollCount()).trim());
+        data.pollingIntervalMs = Long.parseLong(environmentSubstitute(meta.getPollingIntervalMs()).trim());
+        if (data.pollCount < 0 || data.pollingIntervalMs < 1) {
+          throw new NumberFormatException("Poll count must be zero or positive and interval must be at least one millisecond");
+        }
+      }
+      logBasic("OPC UA polling: enabled=" + data.pollingEnabled
+          + ", count=" + (data.pollCount == 0 ? "unlimited" : data.pollCount)
+          + ", interval=" + data.pollingIntervalMs + " ms");
+
       data.nodeIds = meta.getNodeIds().split(",");
       if (data.nodeIds.length == 0 || data.nodeIds[0].trim().isEmpty()) {
         throw new IllegalArgumentException("At least one NodeId is required");
@@ -48,7 +62,7 @@ final class OpcUaReadStep extends BaseStep {
       meta.getFields(outputRowMeta, getStepname(), null, null, this);
       return true;
     } catch (Exception e) {
-      logError("Could not connect to OPC UA endpoint or resolve namespace", e);
+      logError("Could not initialize OPC UA step; check polling settings and connection", e);
       closeClient(data);
       return false;
     }
@@ -58,23 +72,11 @@ final class OpcUaReadStep extends BaseStep {
       StepDataInterface stepDataInterface) throws KettleException {
     OpcUaReadMeta meta = (OpcUaReadMeta) stepMetaInterface;
     OpcUaReadData data = (OpcUaReadData) stepDataInterface;
-    boolean pollingEnabled = meta.isPollingEnabled();
-    int maxPolls = 1;
-    long interval = 0;
-    if (pollingEnabled) {
-      try {
-        maxPolls = Integer.parseInt(environmentSubstitute(meta.getPollCount()).trim());
-        interval = Long.parseLong(environmentSubstitute(meta.getPollingIntervalMs()).trim());
-        if (maxPolls < 0 || interval < 1) {
-          throw new NumberFormatException("Poll count must be zero or positive and interval must be at least one millisecond");
-        }
-      } catch (NumberFormatException e) {
-        throw new KettleException("Invalid OPC UA polling settings", e);
-      }
-    }
-
-    if ((pollingEnabled && maxPolls > 0 && data.completedPolls >= maxPolls)
-        || (!pollingEnabled && data.completedPolls >= 1) || isStopped()) {
+    boolean pollingComplete = data.pollingEnabled && data.pollCount > 0
+        && data.completedPolls >= data.pollCount;
+    boolean singleReadComplete = !data.pollingEnabled && data.completedPolls >= 1;
+    if (pollingComplete || singleReadComplete || isStopped()) {
+      logBasic("OPC UA read completed after " + data.completedPolls + " poll cycle(s)");
       setOutputDone();
       return false;
     }
@@ -94,8 +96,9 @@ final class OpcUaReadStep extends BaseStep {
       if (data.nodeIndex >= data.nodeIds.length) {
         data.nodeIndex = 0;
         data.completedPolls++;
-        boolean anotherPoll = pollingEnabled && (maxPolls == 0 || data.completedPolls < maxPolls);
-        if (anotherPoll) Thread.sleep(interval);
+        boolean anotherPoll = data.pollingEnabled
+            && (data.pollCount == 0 || data.completedPolls < data.pollCount);
+        if (anotherPoll) Thread.sleep(data.pollingIntervalMs);
       }
       return true;
     } catch (InterruptedException e) {

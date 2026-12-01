@@ -8,4 +8,7 @@ final class OpcUaReadData extends BaseStepData implements StepDataInterface {
   String[] nodeIds;
   int nodeIndex;
   int completedPolls;
+  boolean pollingEnabled;
+  int pollCount;
+  long pollingIntervalMs;
 }
