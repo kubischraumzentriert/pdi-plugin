@@ -30,7 +30,7 @@ Das GitHub-Sammelrepository ist [`kubischraumzentriert/pdi-plugin`](https://gith
 
 ## Lokale Installation
 
-PDI liegt außerhalb dieses Repositories unter `../work/pdi-runtime/data-integration`. Der Runtime-Ordner ist absichtlich nicht versioniert.
+PDI liegt außerhalb dieses Repositories unter `../../work/pdi-runtime/data-integration`. Der Runtime-Ordner ist absichtlich nicht versioniert.
 
 Die Start- und Einrichtungshinweise stehen in [docs/local-setup.md](docs/local-setup.md).
 
@@ -46,7 +46,7 @@ Mit dem lokal eingerichteten PDI/JDK/Maven-Setup:
 ./scripts/build.sh
 ```
 
-Das Plugin-ZIP landet unter `target/pdi-opcua-plugin-0.1.0-SNAPSHOT.zip`. Der lokale Build installiert die PDI-JARs aus `../work/pdi-runtime/data-integration` in den projektbezogenen Maven-Cache `../work/m2` und lädt Milo aus Maven Central.
+Das Plugin-ZIP landet unter `target/pdi-opcua-plugin-0.1.0-SNAPSHOT.zip`. Der lokale Build installiert die PDI-JARs aus `../../work/pdi-runtime/data-integration` in den projektbezogenen Maven-Cache `../../work/m2` und lädt Milo aus Maven Central.
 
 Zum Ablegen in der lokalen PDI-Installation (Spoon vorher schließen):
 

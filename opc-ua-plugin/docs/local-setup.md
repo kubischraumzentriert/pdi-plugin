@@ -4,12 +4,12 @@
 
 | Komponente | Lokaler Pfad |
 |---|---|
-| Pentaho PDI CE 9.4.0.0-343 | `../work/pdi-runtime/data-integration` |
-| Temurin JDK 11.0.33.1 | `../work/tools/java11` |
-| Apache Maven 3.10.2 | `../work/tools/maven` |
-| PDI-Benutzerprofil | `../work/pdi-home` |
-| Pentaho-Metastore | `../work/pdi-home/metastore` |
-| Beispieltransformationen | `../work/pdi-transformations` |
+| Pentaho PDI CE 9.4.0.0-343 | `../../../work/pdi-runtime/data-integration` |
+| Temurin JDK 11.0.33.1 | `../../../work/tools/java11` |
+| Apache Maven 3.10.2 | `../../../work/tools/maven` |
+| PDI-Benutzerprofil | `../../../work/pdi-home` |
+| Pentaho-Metastore | `../../../work/pdi-home/metastore` |
+| Beispieltransformationen | `../../../work/pdi-transformations` |
 
 Die Werkzeuge liegen im lokalen Workspace, nicht im Git-Repository und ändern weder das System-Java noch systemweite Pakete.
 
@@ -21,7 +21,7 @@ Vom Repository-Verzeichnis aus:
 ./scripts/build.sh
 ```
 
-Das Skript stellt zunächst die installierten PDI-9.4-JARs und SWT-Klassen in den projektbezogenen Maven-Cache `../work/m2`, dann baut es das Plugin-ZIP. Milo wird aus Maven Central bezogen. Die Pentaho `settings.xml` wird für diesen lokalen Build nicht benötigt.
+Das Skript stellt zunächst die installierten PDI-9.4-JARs und SWT-Klassen in den projektbezogenen Maven-Cache `../../../work/m2`, dann baut es das Plugin-ZIP. Milo wird aus Maven Central bezogen. Die Pentaho `settings.xml` wird für diesen lokalen Build nicht benötigt.
 
 ZIP installieren (Spoon vorher schließen):
 
@@ -29,7 +29,7 @@ ZIP installieren (Spoon vorher schließen):
 ./scripts/install-local.sh
 ```
 
-Danach Spoon über `../work/start-pdi.sh` starten. Das Plugin erscheint als Transformation-Step **OPC UA Read**, sofern die PDI-Plugin-Registrierung es korrekt erkannt hat.
+Danach Spoon über `../../../work/start-pdi.sh` starten. Das Plugin erscheint als Transformation-Step **OPC UA Read**, sofern die PDI-Plugin-Registrierung es korrekt erkannt hat.
 
 Für Downloads aus GitHub und Installation in eine andere vorhandene PDI-9.4-Installation siehe [docs/install-from-github.md](install-from-github.md). Build- und Installationsskripte unterstützen dafür `PDI_HOME` und `PDI_JAVA_HOME`.
 
@@ -38,12 +38,12 @@ Für Downloads aus GitHub und Installation in eine andere vorhandene PDI-9.4-Ins
 Vom Arbeitsbereich aus den lokalen Starter verwenden:
 
 ```sh
-../work/start-pdi.sh
+../../../work/start-pdi.sh
 ```
 
 Der Starter wählt JDK 11, das lokale PDI-Benutzerprofil und standardmäßig das helle `Kali-Light`-GTK-Theme, damit Spoon-Beschriftungen lesbar sind. Ein bereits gesetztes `GTK_THEME` wird beibehalten.
 
-Der Starter setzt `PENTAHO_METASTORE_FOLDER` auf `../work/pdi-home/metastore`, damit PDI seine Sperrdatei im Projektarbeitsbereich anlegt. Beispiel-Transformationen bitte im Ordner `../work/pdi-transformations` speichern; `Downloads` liegt außerhalb des beschreibbaren Projektbereichs.
+Der Starter setzt `PENTAHO_METASTORE_FOLDER` auf `../../../work/pdi-home/metastore`, damit PDI seine Sperrdatei im Projektarbeitsbereich anlegt. Beispiel-Transformationen bitte im Ordner `../../../work/pdi-transformations` speichern; `Downloads` liegt außerhalb des beschreibbaren Projektbereichs.
 
 Für den Start auf dieser Linux-Umgebung wurde das im PDI-ZIP enthaltene SWT-JAR unter `data-integration/libswt/linux/x86_64/` entpackt und der vom Launcher erwartete `../libswt`-Pfad als lokaler Symlink angelegt. Diese Anpassungen betreffen nur die Runtime unter `work/pdi-runtime` und werden nicht versioniert.
 
@@ -54,7 +54,7 @@ PDI 9.4 startet, kann aber das SWT-Browser-Widget nicht initialisieren: Die mitg
 Als lokaler Testserver dient eine lokale Kopie des eigenen Referenz-Repositories `kubischraumzentriert/opc_codesys_wiiremote`. Der Simulator läuft ohne Wii-Hardware und ohne PostgreSQL. Er bindet nur an localhost.
 
 ```sh
-../work/start-opcua-simulator.sh
+../../../work/start-opcua-simulator.sh
 ```
 
 - Endpoint: `opc.tcp://127.0.0.1:4841/wii/`
@@ -77,7 +77,7 @@ Die Browse- und Preview-Dialoge wurden für Java 11 kompiliert und ins Plugin-ZI
 
 ## Sichere OPC-UA-Verbindung testen
 
-Der Simulator unterstützt anonyme Tests sowie Benutzername/Passwort mit modernen OPC-UA-Security-Policies. Standardmäßig bleibt die bestehende anonyme `NoSecurity`-Konfiguration aktiv, damit bisherige Transformationen weiter funktionieren. Für den geschützten Test öffne `../work/opcua-wii-simulator.toml` und ändere den `[opcua]`-Block:
+Der Simulator unterstützt anonyme Tests sowie Benutzername/Passwort mit modernen OPC-UA-Security-Policies. Standardmäßig bleibt die bestehende anonyme `NoSecurity`-Konfiguration aktiv, damit bisherige Transformationen weiter funktionieren. Für den geschützten Test öffne `../../../work/opcua-wii-simulator.toml` und ändere den `[opcua]`-Block:
 
 ```toml
 security_policies = ["Basic256Sha256_SignAndEncrypt"]
@@ -91,10 +91,10 @@ Der Pfad in der TOML wird relativ zu dieser Konfigurationsdatei aufgelöst. Vor 
 ```sh
 export OPCUA_TEST_USERNAME='opcua-test'
 read -rsp 'Simulator password: ' OPCUA_TEST_PASSWORD; export OPCUA_TEST_PASSWORD; echo
-../work/start-opcua-simulator.sh
+../../../work/start-opcua-simulator.sh
 ```
 
-Beim ersten Start erzeugt der Server `../work/opcua-certs/server.der` und den privaten Schlüssel `server-key.pem`. Der private Schlüssel wird mit Dateirechten `0600` angelegt. Das Serverzertifikat wird lokal im Step-Dialog als **Trusted server certificate** ausgewählt. Den geschützten Simulator erst nach Beenden eines schon laufenden Servers auf Port 4841 starten. Zur anonymen Konfiguration zurückkehren: Server stoppen, beide Variablen im Terminal mit `unset OPCUA_TEST_USERNAME OPCUA_TEST_PASSWORD` löschen und `security_policies = ["NoSecurity"]`, `allow_anonymous = true` setzen.
+Beim ersten Start erzeugt der Server `../../../work/opcua-certs/server.der` und den privaten Schlüssel `server-key.pem`. Der private Schlüssel wird mit Dateirechten `0600` angelegt. Das Serverzertifikat wird lokal im Step-Dialog als **Trusted server certificate** ausgewählt. Den geschützten Simulator erst nach Beenden eines schon laufenden Servers auf Port 4841 starten. Zur anonymen Konfiguration zurückkehren: Server stoppen, beide Variablen im Terminal mit `unset OPCUA_TEST_USERNAME OPCUA_TEST_PASSWORD` löschen und `security_policies = ["NoSecurity"]`, `allow_anonymous = true` setzen.
 
 Im Plugin-Dialog wähle dieselbe Policy (`Basic256Sha256`), den Modus `SignAndEncrypt`, Zertifikatsdatei und denselben Benutzernamen. Für einen lokalen Funktionstest kann das Passwort als **PDI Encrypted** eingetragen werden. Die XML enthält dann ein PDI-`Encrypted `-Feld; Pentaho bezeichnet dieses Verfahren als reversible Verschleierung, nicht als kryptografischen Schutz. Für einen produktiven Einsatz wähle **Environment variable** und trage zum Beispiel `${OPCUA_PASSWORD}` ein. PDI löst die Variable zur Laufzeit auf; der Wert soll über die Prozessumgebung bzw. das Laufzeit-Secret-Management bereitgestellt werden.
 

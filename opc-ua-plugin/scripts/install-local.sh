@@ -3,6 +3,10 @@ set -euo pipefail
 
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 workspace_dir="$(cd "$repo_dir/.." && pwd)"
+if [[ ! -d "$workspace_dir/work/pdi-runtime/data-integration" \
+    && -d "$workspace_dir/../work/pdi-runtime/data-integration" ]]; then
+  workspace_dir="$(cd "$workspace_dir/.." && pwd)"
+fi
 pdi_home="${PDI_HOME:-$workspace_dir/work/pdi-runtime/data-integration}"
 archive="$repo_dir/target/pdi-opcua-plugin-0.1.0-SNAPSHOT.zip"
 plugin_dir="$pdi_home/plugins/pdi-opcua-plugin"

@@ -3,6 +3,10 @@ set -euo pipefail
 
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 workspace_dir="$(cd "$repo_dir/.." && pwd)"
+if [[ ! -d "$workspace_dir/work/pdi-runtime/data-integration" \
+    && -d "$workspace_dir/../work/pdi-runtime/data-integration" ]]; then
+  workspace_dir="$(cd "$workspace_dir/.." && pwd)"
+fi
 pdi_home="${PDI_HOME:-$workspace_dir/work/pdi-runtime/data-integration}"
 java_home="${PDI_JAVA_HOME:-$workspace_dir/work/tools/java11}"
 maven="${MAVEN_BIN:-$workspace_dir/work/tools/maven/bin/mvn}"
