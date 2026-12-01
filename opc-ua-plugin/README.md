@@ -4,15 +4,16 @@ Ein Pentaho Data Integration Plugin für OPC UA auf Basis von Eclipse Milo.
 
 ## Status
 
-Erstes Entwicklungsziel: ein PDI-Transformation-Step, der OPC-UA-Werte per Polling liest und als Zeilen ausgibt. Zielumgebung ist PDI CE 9.4.0.0-343 mit Java 11.
+Der erste MVP-Schritt **OPC UA Read** ist lokal gebaut, in PDI installiert und in Spoon gegen den lokalen Simulator ausgeführt worden. Die Transformation las `Sequence` erfolgreich und gab den Wert mit Status `Good` im JSON-Output aus. Zielumgebung ist PDI CE 9.4.0.0-343 mit Java 11.
 
-## Vorläufiger Entwicklungsweg
+## MVP-Funktion
 
-1. Minimalen Step mit konfigurierbarem Endpoint, Namespace-URI, NodeIds, Polling-Intervall und Stichprobenzahl implementieren.
-2. Milo 0.6.x als Java-11-kompatible Client-Linie anbinden.
-3. Plugin-ZIP bauen und in der lokalen PDI-Installation laden.
-4. Mit dem vorhandenen lokalen Simulator verbinden und Ausgabe in einer Transformation prüfen.
-5. Danach Authentifizierung, Zertifikate, Subscriptions und Schreibzugriff priorisieren.
+- Endpoint, Namespace-URI, kommaseparierte String-NodeIds, Polling-Intervall und Anzahl der Polls sind konfigurierbar.
+- Der Step löst die Namespace-URI zur Laufzeit auf und verbindet sich mit Eclipse Milo 0.6.16.
+- **Browse…** öffnet den Server-Adressraum unter `Objects`; Variablen lassen sich auswählen und übernehmen. Ausgewählte NodeIds speichern ihre Namespace-URI, nicht nur den veränderlichen Namespace-Index.
+- **Preview** liest die konfigurierte Node-Liste einmal und zeigt die Ausgabezeilen, Status, Quellzeitstempel und Datentyp in einer Tabelle.
+- Für jede gelesene Node und Abfrage wird eine PDI-Zeile mit `node_id`, `value`, `status` und `source_timestamp` ausgegeben.
+- `value` wird vorerst als String ausgegeben. Authentifizierung, Zertifikatsprüfung, erweiterte Browse/Discovery, Subscriptions und Schreiben sind noch offen.
 
 ## Voraussetzungen
 
@@ -43,4 +44,17 @@ Zum Ablegen in der lokalen PDI-Installation (Spoon vorher schließen):
 ./scripts/install-local.sh
 ```
 
-Der erste Step liest kommaseparierte String-NodeIds, pro Abfrage eine Zeile je Node. Standardmäßig ist `Sequence` aus dem lokalen Simulator konfiguriert. Das Feld `value` wird vorerst als String ausgegeben.
+Der erste Step liest kommaseparierte NodeIds, pro Abfrage eine Zeile je Node. Manuell eingegebene IDs verwenden die konfigurierte Namespace-URI; im Browser ausgewählte IDs tragen ihre eigene URI. Standardmäßig ist `Sequence` aus dem lokalen Simulator konfiguriert. Das Feld `value` wird vorerst als String ausgegeben.
+
+## Commits
+
+Commits erhalten künftig einen kurzen Titel und einen Beschreibungstext mit Zweck, wesentlichen Änderungen und Prüfergebnis. Zum Beispiel:
+
+```text
+Harden OPC UA step initialization
+
+Exclude PDI-provided SLF4J from the plugin bundle to avoid a classloader
+conflict. Rebuild and install the plugin; verify a Sequence read in Spoon.
+```
+
+Prüfergebnisse müssen konkret benannt werden: etwa Build erfolgreich, manuelle Spoon-Ausführung erfolgreich oder Tests nicht ausgeführt. Der lokale MVP-Commit `e674c44` hat nur einen Titel und keinen Beschreibungstext.

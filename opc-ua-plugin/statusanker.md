@@ -13,6 +13,7 @@ Das eigene Repository `kubischraumzentriert/opc_codesys_wiiremote` dient als lok
 ## Lokale Umgebung
 
 - Plugin-Repository: `pdi-opcua-plugin`, Branch `main`, noch ohne Remote.
+- MVP-Basiscommit: `e674c44` (`Implement OPC UA Read MVP`); er hat nur einen Titel. Der nachfolgende Browse-/Preview-Commit enthält Titel und ausführliche Beschreibung. Für weitere Commits gilt dasselbe Format: Motivation, wesentliche Änderungen und tatsächliches Prüfergebnis.
 - PDI CE **9.4.0.0-343**: `../work/pdi-runtime/data-integration`.
 - Temurin **JDK 11.0.33.1** und Apache Maven **3.10.2**: `../work/tools`; System-Java 25 bleibt unverändert.
 - Projektbezogener Maven-Cache: `../work/m2`.
@@ -46,15 +47,21 @@ Das eigene Repository `kubischraumzentriert/opc_codesys_wiiremote` dient als lok
 - Nutzer konnte den ersten Transformation-Entwurf nicht unter `~/Downloads` speichern. Das liegt außerhalb des beschreibbaren Projektarbeitsbereichs; den KTR-Test bitte unter `../work/pdi-transformations/` speichern.
 - Nutzer hat Spoon zum Beheben der Start-/Metastore-Frage geschlossen. Der Starter ist so angepasst, dass `PENTAHO_METASTORE_FOLDER` auf `../work/pdi-home/metastore` zeigt und `../work/pdi-transformations` angelegt wird. Ein Startversuch aus der Codex-Tool-Umgebung scheiterte an `gtk_init_check()` (keine nutzbare GTK-Desktop-Anzeige dort); Spoon bitte im Desktop-Terminal mit `../work/start-pdi.sh` starten.
 - Der erste Transformation-Lauf scheiterte an einer SLF4J-Classloader-Kollision: Plugin-`KettleURLClassLoader` lud `slf4j-api`, aber `StaticLoggerBinder` kam aus dem PDI-Parent-Loader. POM und Assembly-Descriptor schließen `org.slf4j:slf4j-api` aus dem Paket aus. Danach wurde das Plugin neu gebaut und installiert; die Plugin-Libs enthalten kein eigenes `slf4j-api` mehr.
-- Nutzer konnte `Transformation 1.ktr` speichern und mit Output-Schritt ausführen. JSON-Ausgabe enthielt `node_id: Sequence`, `value: 37151`, `Good`-Status und Quellzeitstempel. Der OPC-UA-Step verbindet sich erfolgreich und liefert Daten.
+- Nutzer konnte `Transformation 1.ktr` speichern, den Output-Step ergänzen und die Transformation erfolgreich ausführen. Der JSON-Output enthielt `node_id: Sequence`, `value: 37151`, `Good`-Status und Quellzeitstempel. Damit ist der erste Ende-zu-Ende-Leselauf des OPC-UA-MVPs bestätigt.
 - Der Simulator ließ sich aus der Codex-Ausführungsumgebung nicht zusätzlich starten; beim Nutzer meldete Port 4841 `address already in use`, was mit dem bereits laufenden Server vereinbar ist. Kein weiterer Simulator-Prozess ist nötig, wenn der Testserver bereits läuft.
+- Step-Dialog hat jetzt **Browse…** und **Preview**. Browse lädt den Adressraum ab `Objects` und zeigt bei Variablenauswahl einen Livewert; NodeIds werden mit Namespace-URI gespeichert, damit wechselnde Namespace-Indizes unterstützt sind. Preview liest die eingetragene Node-Liste und zeigt Wert, Status, Quellzeitstempel und Datentyp.
+- Browser und Vorschau kompilieren im Java-11-Build; Klassen sind im Plugin-JAR enthalten. Das aktualisierte ZIP wurde nach dem Schließen von Spoon in `../work/pdi-runtime/data-integration/plugins/pdi-opcua-plugin` installiert. Die installierte Version enthält kein eigenes `slf4j-api`. Nutzer hat bestätigt, dass Browse und Preview in Spoon funktionieren.
 
 ## Offene Punkte und nächste Schritte
 
-1. XML-Speicherung der Konfiguration sowie Speichern/Wiederöffnen der Transformation weiter prüfen.
+1. XML-Speicherung der gebrowsten NodeId-Angaben sowie Speichern/Wiederöffnen der Transformation prüfen.
 2. Fehler- und Stop-Verhalten für Verbindungsabbrüche und Polling sauber behandeln.
-3. Danach typisierte PDI-Ausgabe, Authentifizierung, Zertifikatsprüfung, Browse/Discovery, Subscriptions und Schreiben priorisieren.
+3. Danach typisierte PDI-Ausgabe, Authentifizierung, Zertifikatsprüfung, Subscriptions und Schreiben priorisieren.
 4. Erst später ein Remote-Repository einrichten.
+
+## Commit-Pflege
+
+Künftige lokale Commits bekommen eine Beschreibung zusätzlich zum Titel. Sie fasst Motivation, wichtige Änderungen und die tatsächlich ausgeführte Prüfung zusammen. Der erste MVP-Commit `e674c44` hat noch keinen Beschreibungstext; der Commit selbst bleibt unverändert.
 
 ## Referenzen
 

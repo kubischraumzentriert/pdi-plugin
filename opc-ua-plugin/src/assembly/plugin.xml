@@ -12,8 +12,6 @@
   <dependencySets>
     <dependencySet><outputDirectory>lib</outputDirectory><useProjectArtifact>false</useProjectArtifact>
       <scope>runtime</scope><unpack>false</unpack>
-      <useTransitiveFiltering>true</useTransitiveFiltering>
-      <excludes><exclude>org.slf4j:slf4j-api</exclude></excludes>
     </dependencySet>
   </dependencySets>
 </assembly>

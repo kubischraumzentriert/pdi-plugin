@@ -62,3 +62,17 @@ Als lokaler Testserver dient eine lokale Kopie des eigenen Referenz-Repositories
 - Mit `Ctrl+C` den Simulator beenden.
 
 Der Server vergibt den Namespace-Index. Der Client soll beim Verbinden die Namespace-URI auflösen und `ns=2` nicht fest codieren.
+
+### Verbindung prüfen
+
+Der Simulator muss auf `127.0.0.1:4841` erreichbar sein, bevor die Transformation ausgeführt wird. Falls beim Start `address already in use` erscheint, belegt bereits ein Prozess den Port. Prüfe, ob das der Simulator ist; starte keinen zweiten, wenn er bereits läuft.
+
+Der manuelle MVP-Lauf in Spoon war erfolgreich: `OPC UA Read` las die Node `Sequence` mit Status `Good`, und der JSON-Output-Step erzeugte eine Datei. Der aktuelle Wert ändert sich bei jedem Lauf.
+
+Im Step-Dialog gibt es **Browse…** zum Durchsuchen der Knoten ab dem `Objects`-Ordner. Variablen zeigen beim Auswählen eine Live-Vorschau; **Knoten übernehmen** ergänzt die NodeId in der Konfiguration. **Preview** liest alle aktuell konfigurierten NodeIds einmal und zeigt eine Tabellen-Vorschau mit Wert, Status, Quellzeitstempel und Datentyp.
+
+Die Browse- und Preview-Dialoge wurden für Java 11 kompiliert und ins Plugin-ZIP gepackt. Die neue ZIP-Version wurde lokal installiert und vom Nutzer in Spoon erfolgreich geprüft.
+
+## Commit-Beschreibungen
+
+Für lokale Commits einen prägnanten Titel und einen mehrzeiligen Beschreibungstext verwenden. Der Text sollte den Grund der Änderung, die wichtigsten Anpassungen und die tatsächliche Prüfung nennen. Keine nicht ausgeführten Tests als erfolgreich angeben. Der erste MVP-Commit `e674c44` enthält noch keinen Beschreibungstext; für neue Commits gilt diese ausführlichere Form.

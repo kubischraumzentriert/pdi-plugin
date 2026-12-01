@@ -31,20 +31,38 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     Shell parent = getParent();
     shell = new Shell(parent, SWT.DIALOG_TRIM | SWT.RESIZE | SWT.APPLICATION_MODAL);
     shell.setText("OPC UA Read");
-    shell.setLayout(new GridLayout(2, false));
+    shell.setLayout(new GridLayout(3, false));
     addField("Endpoint", endpoint = text(meta.getEndpoint()));
     addField("Namespace URI", namespaceUri = text(meta.getNamespaceUri()));
-    addField("NodeIds (comma separated)", nodeIds = text(meta.getNodeIds()));
+    Label nodeLabel = new Label(shell, SWT.NONE);
+    nodeLabel.setText("NodeIds (comma separated)");
+    nodeIds = text(meta.getNodeIds());
+    org.eclipse.swt.widgets.Composite nodeActions = new org.eclipse.swt.widgets.Composite(shell, SWT.NONE);
+    nodeActions.setLayout(new GridLayout(2, true));
+    Button browse = new Button(nodeActions, SWT.PUSH);
+    browse.setText("Browse…");
+    Button preview = new Button(nodeActions, SWT.PUSH);
+    preview.setText("Preview");
+    browse.addListener(SWT.Selection, event -> {
+      String selectedNode = OpcUaBrowseDialog.open(shell, endpoint.getText().trim());
+      if (selectedNode != null && !selectedNode.isEmpty()) appendNodeId(selectedNode);
+    });
+    preview.addListener(SWT.Selection, event -> OpcUaPreviewDialog.open(shell,
+        endpoint.getText().trim(), namespaceUri.getText().trim(), nodeIds.getText().trim()));
     addField("Polling interval (ms)", interval = text(meta.getPollingIntervalMs()));
     addField("Poll count", pollCount = text(meta.getPollCount()));
-    Button ok = new Button(shell, SWT.PUSH);
+    new Label(shell, SWT.NONE);
+    new Label(shell, SWT.NONE);
+    org.eclipse.swt.widgets.Composite buttons = new org.eclipse.swt.widgets.Composite(shell, SWT.NONE);
+    buttons.setLayout(new GridLayout(2, true));
+    Button ok = new Button(buttons, SWT.PUSH);
     ok.setText("OK");
-    Button cancel = new Button(shell, SWT.PUSH);
+    Button cancel = new Button(buttons, SWT.PUSH);
     cancel.setText("Cancel");
     ok.addListener(SWT.Selection, event -> save());
     cancel.addListener(SWT.Selection, event -> { result = null; shell.close(); });
     shell.setDefaultButton(ok);
-    shell.pack();
+    shell.setSize(760, 360);
     shell.open();
     while (!shell.isDisposed()) {
       if (!parent.getDisplay().readAndDispatch()) parent.getDisplay().sleep();
@@ -63,6 +81,15 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     Label title = new Label(shell, SWT.NONE);
     title.setText(label);
     field.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    new Label(shell, SWT.NONE);
+  }
+
+  private void appendNodeId(String selectedNode) {
+    String current = nodeIds.getText().trim();
+    for (String item : current.split(",")) {
+      if (item.trim().equals(selectedNode)) return;
+    }
+    nodeIds.setText(current.isEmpty() ? selectedNode : current + "," + selectedNode);
   }
 
   private void save() {

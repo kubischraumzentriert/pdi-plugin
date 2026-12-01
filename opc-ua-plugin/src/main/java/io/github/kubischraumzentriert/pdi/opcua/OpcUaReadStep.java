@@ -16,7 +16,6 @@ import org.pentaho.di.trans.step.StepMeta;
 
 final class OpcUaReadStep extends BaseStep {
   private RowMetaInterface outputRowMeta;
-  private int namespaceIndex;
 
   OpcUaReadStep(StepMeta stepMeta, StepDataInterface stepData, int copyNr,
       TransMeta transMeta, Trans trans) {
@@ -30,13 +29,16 @@ final class OpcUaReadStep extends BaseStep {
     OpcUaReadData data = (OpcUaReadData) stepDataInterface;
     try {
       data.nodeIds = meta.getNodeIds().split(",");
-      if (data.nodeIds.length == 0) throw new IllegalArgumentException("At least one NodeId is required");
+      if (data.nodeIds.length == 0 || data.nodeIds[0].trim().isEmpty()) {
+        throw new IllegalArgumentException("At least one NodeId is required");
+      }
       data.client = OpcUaClient.create(environmentSubstitute(meta.getEndpoint()));
       data.client.connect().get(15, TimeUnit.SECONDS);
-      org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.UShort index =
-          data.client.getNamespaceTable().getIndex(environmentSubstitute(meta.getNamespaceUri()));
-      if (index == null) throw new IllegalArgumentException("Namespace URI was not found on the OPC UA server");
-      namespaceIndex = index.intValue();
+      String defaultNamespaceUri = environmentSubstitute(meta.getNamespaceUri());
+      for (String specification : data.nodeIds) {
+        if (specification.trim().isEmpty()) throw new IllegalArgumentException("NodeId list contains an empty entry");
+        NodeIdSpec.resolve(specification, defaultNamespaceUri, data.client);
+      }
       outputRowMeta = new RowMeta();
       meta.getFields(outputRowMeta, getStepname(), null, null, this);
       return true;
@@ -67,12 +69,13 @@ final class OpcUaReadStep extends BaseStep {
     }
 
     try {
-      String identifier = data.nodeIds[data.nodeIndex].trim();
-      NodeId nodeId = new NodeId(namespaceIndex, identifier);
+      String specification = data.nodeIds[data.nodeIndex].trim();
+      NodeId nodeId = NodeIdSpec.resolve(specification,
+          environmentSubstitute(meta.getNamespaceUri()), data.client);
       DataValue value = data.client.readValue(0.0, TimestampsToReturn.Both, nodeId).get(15, TimeUnit.SECONDS);
       Object raw = value.getValue() == null ? null : value.getValue().getValue();
       String timestamp = value.getSourceTime() == null ? null : value.getSourceTime().toString();
-      putRow(outputRowMeta, new Object[] { identifier, raw == null ? null : String.valueOf(raw),
+      putRow(outputRowMeta, new Object[] { NodeIdSpec.display(specification, nodeId), raw == null ? null : String.valueOf(raw),
           value.getStatusCode().toString(), timestamp });
       incrementLinesOutput();
 
