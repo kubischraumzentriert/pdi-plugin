@@ -112,6 +112,8 @@ Ist Polling eingeschaltet, liest der Step alle konfigurierten Knoten in wiederho
 
 Eine unbegrenzte Ausführung hält die Transformation aktiv. Für Job-gesteuerte Wiederholungen Polling ausgeschaltet lassen und die Ausführungsfolge im Job planen.
 
+Nach einer Änderung im OPC-UA-Step mit **OK** schließen. Spoon markiert die Transformation dann als geändert und fordert beim Speichern beziehungsweise Schließen zum Speichern auf. Die Änderung wird erst beim Speichern der `.ktr` dauerhaft übernommen; ein Lauf vor dem Speichern verwendet sonst den zuletzt gespeicherten Stand.
+
 ## Commit-Beschreibungen
 
 Für lokale Commits einen prägnanten Titel und einen mehrzeiligen Beschreibungstext verwenden. Der Text sollte den Grund der Änderung, die wichtigsten Anpassungen und die tatsächliche Prüfung nennen. Keine nicht ausgeführten Tests als erfolgreich angeben. Der erste MVP-Commit `e674c44` enthält noch keinen Beschreibungstext; für neue Commits gilt diese ausführlichere Form.

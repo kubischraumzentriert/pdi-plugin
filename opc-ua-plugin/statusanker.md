@@ -64,18 +64,17 @@ Das eigene Repository `kubischraumzentriert/opc_codesys_wiiremote` dient als lok
 - Ursache des ignorierten Polling-Hakens gefunden: PDI serialisiert Booleans im KTR-XML als `Y`/`N`; `Boolean.parseBoolean("Y")` ergibt `false`. XML-Loader parst `Y`, `N`, `true`, `false` und `1` nun korrekt. Dieselbe Korrektur gilt für die Passwortspeicher-Option.
 - Nutzer meldete weiterhin ignorierte Pollcount-Eingaben. Laufzeit liest Polling-Flag, Anzahl und Intervall jetzt einmal in `init()` ein und gibt die effektive Konfiguration sowie den Abschlusszähler im Spoon-Log aus. Dadurch ist der tatsächlich ankommende Step-Zustand sichtbar. Änderung wurde für Java 11 gebaut und lokal installiert; Tests wurden übersprungen.
 - Spoon neu starten und im Transformationslog nach `OPC UA polling config loaded: enabled=..., configured count=..., configured interval=..., effective passes=...` sowie `OPC UA read completed after ... poll cycle(s)` sehen. Ein manueller Lauf mit Count 0 und 100 steht noch aus.
-- Nutzer bestätigte anschließend, dass Polling funktioniert, sobald die Transformation nach Dialogänderungen gespeichert wird. Spoon zeigte bislang keinen verlässlichen Hinweis, dass die OPC-UA-Step-Änderung ungespeichert war. `OpcUaReadDialog.save()` markiert `OpcUaReadMeta` nach tatsächlichen Feldänderungen nun explizit mit `setChanged()`, sodass PDI den Transformationstab als geändert behandeln und zum Speichern auffordern kann. Java-11-Build erfolgreich und lokal installiert; der sichtbare Speichern-Hinweis in Spoon ist noch manuell zu bestätigen.
+- Nutzer bestätigte, dass Polling nach dem Speichern der Transformation funktioniert. `OpcUaReadDialog.save()` markiert `OpcUaReadMeta` nach tatsächlichen Feldänderungen explizit mit `setChanged()`. Nutzer bestätigte anschließend, dass Spoon nun wie bei anderen Steps den geänderten Zustand bzw. Speichern-Hinweis anzeigt. Java-11-Build erfolgreich, lokal installiert und vom Nutzer in Spoon bestätigt.
 - Neue Anleitung `docs/install-from-github.md` erklärt Quellcode-Download, Build und Integration in vorhandene PDI 9.4-Installationen. Build- und Installationsskripte akzeptieren nun `PDI_HOME`, `PDI_JAVA_HOME`, `MAVEN_BIN` und optional `PDI_MAVEN_REPO`.
 - Anleitung für den sicheren Simulatorstart, Umgebungsvariablen, Zertifikatspfad und beide Passwortoptionen in `docs/local-setup.md` ergänzt; README und Fahrplan aktualisiert.
 
 ## Offene Punkte und nächste Schritte
 
-1. XML-Speicherung der gebrowsten NodeId-Angaben sowie Speichern/Wiederöffnen der Transformation prüfen.
-2. Spoon schließen und neues Plugin-ZIP mit `./scripts/install-local.sh` in die lokale PDI-Runtime installieren.
-3. Simulator auf `Basic256Sha256_SignAndEncrypt` mit Testaccount konfigurieren und sichere Verbindung, ungültige Zugangsdaten, Zertifikatsfehler sowie `${OPCUA_PASSWORD}` manuell prüfen.
-4. Fehler- und Stop-Verhalten für Verbindungsabbrüche und Polling sauber behandeln.
-5. Danach typisierte PDI-Ausgabe, Subscriptions und Schreiben priorisieren.
-6. Sicheren Spoon-Lauf manuell prüfen und den lokalen Plugin-Arbeitsablauf für weitere Commits mit der GitHub-Unterordnerstruktur abstimmen.
+1. XML-Speicherung der gebrowsten NodeId-Angaben beim Wiederöffnen einer `.ktr`-Transformation prüfen.
+2. Simulator auf `Basic256Sha256_SignAndEncrypt` mit Testaccount konfigurieren und sichere Verbindung, ungültige Zugangsdaten, Zertifikatsfehler sowie `${OPCUA_PASSWORD}` manuell prüfen.
+3. Fehler- und Stop-Verhalten für Verbindungsabbrüche und Polling sauber behandeln.
+4. Danach typisierte PDI-Ausgabe, Subscriptions und Schreiben priorisieren.
+5. Sicheren Spoon-Lauf manuell prüfen und den lokalen Plugin-Arbeitsablauf für weitere Commits mit der GitHub-Unterordnerstruktur abstimmen.
 
 ## Commit-Pflege
 

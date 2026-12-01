@@ -23,7 +23,7 @@
 
 ## Nächste Phase: Stabilisierung
 
-- Speichern und Wiederöffnen der Step-Konfiguration in einer `.ktr`-Datei weiter prüfen.
+- Speichern-Hinweis für Änderungen im OPC-UA-Step in Spoon bestätigt; Polling-Einstellungen nach Speichern wirksam.
 - Gebrowste NodeId-Angaben beim Speichern und Wiederöffnen einer `.ktr`-Transformation prüfen.
 - Fehlerpfade, ungültige NodeIds, Verbindungsabbrüche, Timeouts und Stop-Verhalten behandeln.
 - Polling und Ressourcenschließung bei mehreren Steps/Kopien prüfen.
