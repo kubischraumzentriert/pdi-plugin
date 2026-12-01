@@ -79,7 +79,7 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
     pollingIntervalMs = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "pollingIntervalMs"));
     pollCount = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "pollCount"));
     String storedPollingEnabled = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "pollingEnabled"));
-    pollingEnabled = Boolean.parseBoolean(storedPollingEnabled);
+    pollingEnabled = parseXmlBoolean(storedPollingEnabled);
     securityPolicy = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "securityPolicy"));
     securityMode = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "securityMode"));
     username = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "username"));
@@ -88,7 +88,7 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
     String storedPasswordVariable = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "passwordVariable"));
     passwordVariable = storedPasswordVariable == null
         ? password != null && password.matches("\\$\\{[A-Za-z0-9_.-]+}")
-        : Boolean.parseBoolean(storedPasswordVariable);
+        : parseXmlBoolean(storedPasswordVariable);
     serverCertificate = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "serverCertificate"));
     if (endpoint == null) endpoint = "opc.tcp://127.0.0.1:4841/wii/";
     if (namespaceUri == null) namespaceUri = "urn:raspberry:wii-remote-adapter";
@@ -100,6 +100,10 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
     if (username == null) username = "";
     if (password == null) password = "";
     if (serverCertificate == null) serverCertificate = "";
+  }
+
+  private static boolean parseXmlBoolean(String value) {
+    return "Y".equalsIgnoreCase(value) || "true".equalsIgnoreCase(value) || "1".equals(value);
   }
 
   @Override public void getFields(RowMetaInterface rowMeta, String origin, RowMetaInterface[] info,
