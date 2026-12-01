@@ -1,6 +1,6 @@
 # Statusanker: PDI OPC UA Plugin
 
-**Stand: 30. November 2026**
+**Stand: 1. Dezember 2026**
 
 Bei künftiger Arbeit an diesem Projekt wird dieser Statusanker nach relevanten Entscheidungen, Umgebungsänderungen und Implementierungsschritten fortgeschrieben.
 
@@ -51,13 +51,22 @@ Das eigene Repository `kubischraumzentriert/opc_codesys_wiiremote` dient als lok
 - Der Simulator ließ sich aus der Codex-Ausführungsumgebung nicht zusätzlich starten; beim Nutzer meldete Port 4841 `address already in use`, was mit dem bereits laufenden Server vereinbar ist. Kein weiterer Simulator-Prozess ist nötig, wenn der Testserver bereits läuft.
 - Step-Dialog hat jetzt **Browse…** und **Preview**. Browse lädt den Adressraum ab `Objects` und zeigt bei Variablenauswahl einen Livewert; NodeIds werden mit Namespace-URI gespeichert, damit wechselnde Namespace-Indizes unterstützt sind. Preview liest die eingetragene Node-Liste und zeigt Wert, Status, Quellzeitstempel und Datentyp.
 - Browser und Vorschau kompilieren im Java-11-Build; Klassen sind im Plugin-JAR enthalten. Das aktualisierte ZIP wurde nach dem Schließen von Spoon in `../work/pdi-runtime/data-integration/plugins/pdi-opcua-plugin` installiert. Die installierte Version enthält kein eigenes `slf4j-api`. Nutzer hat bestätigt, dass Browse und Preview in Spoon funktionieren.
+- Neue Sicherheitsfunktionen sind im Arbeitsbaum umgesetzt: Plugin-Dialog bietet `None`, `Basic256Sha256`, `Aes128_Sha256_RsaOaep`, `Aes256_Sha256_RsaPss`, Modus `Sign`/`SignAndEncrypt`, Username, maskiertes Passwort, Serverzertifikat und Passwortspeicher.
+- Die Verbindung prüft bei sicheren Endpunkten das explizit gewählte Serverzertifikat. Ein Clientzertifikat samt privatem Schlüssel und Trustliste wird lokal unter `KETTLE_HOME/opcua-security` verwaltet. Browse und Preview verwenden dieselben Verbindungsdaten wie der Read-Step.
+- Passwortoptionen: PDI-`Encrypted` oder Umgebungsvariablen-Referenz wie `${OPCUA_PASSWORD}`. Zur Laufzeit werden PDI-Variablen substituiert. Hash-only ist für OPC-UA-Login ungeeignet, da der Client das verwendbare Passwort an den sicheren OPC-UA-Tokenprozess übergeben muss. PDI-`Encrypted` ist laut Pentaho reversible Verschleierung und kein kryptografischer Schutz.
+- Lokale Simulator-Kopie erweitert: Security Policies einstellbar; anonymer Zugriff konfigurierbar; Testbenutzer kommt ausschließlich aus `OPCUA_TEST_USERNAME` / `OPCUA_TEST_PASSWORD`; Authentifizierung wird nicht mit `NoSecurity` angeboten; Serverzertifikat und privater Schlüssel werden persistiert. `../work/opcua-wii-simulator.toml` bleibt standardmäßig anonym mit `NoSecurity`, um vorhandene Tests nicht umzustellen.
+- `./scripts/build.sh` ergab `BUILD SUCCESS` für das Plugin-ZIP; Maven übersprang Tests. Python-Syntaxprüfung (`compileall`) sowie Abgleich der Konfigurations- und Security-APIs gegen lokal vorhandene asyncua-1.1.8-Definitionen waren erfolgreich. `git diff --check` ist sauber. Der sichere End-to-End-Lauf in Spoon steht noch aus.
+- Das neue ZIP wurde mit `./scripts/install-local.sh` in `../work/pdi-runtime/data-integration/plugins/pdi-opcua-plugin` installiert. PDI beim nächsten Test vollständig neu starten, damit die Änderungen geladen werden.
+- Anleitung für den sicheren Simulatorstart, Umgebungsvariablen, Zertifikatspfad und beide Passwortoptionen in `docs/local-setup.md` ergänzt; README und Fahrplan aktualisiert.
 
 ## Offene Punkte und nächste Schritte
 
 1. XML-Speicherung der gebrowsten NodeId-Angaben sowie Speichern/Wiederöffnen der Transformation prüfen.
-2. Fehler- und Stop-Verhalten für Verbindungsabbrüche und Polling sauber behandeln.
-3. Danach typisierte PDI-Ausgabe, Authentifizierung, Zertifikatsprüfung, Subscriptions und Schreiben priorisieren.
-4. Erst später ein Remote-Repository einrichten.
+2. Spoon schließen und neues Plugin-ZIP mit `./scripts/install-local.sh` in die lokale PDI-Runtime installieren.
+3. Simulator auf `Basic256Sha256_SignAndEncrypt` mit Testaccount konfigurieren und sichere Verbindung, ungültige Zugangsdaten, Zertifikatsfehler sowie `${OPCUA_PASSWORD}` manuell prüfen.
+4. Fehler- und Stop-Verhalten für Verbindungsabbrüche und Polling sauber behandeln.
+5. Danach typisierte PDI-Ausgabe, Subscriptions und Schreiben priorisieren.
+6. Erst später ein Remote-Repository einrichten.
 
 ## Commit-Pflege
 

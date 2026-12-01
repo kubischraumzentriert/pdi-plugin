@@ -12,8 +12,11 @@ Der erste MVP-Schritt **OPC UA Read** ist lokal gebaut, in PDI installiert und i
 - Der Step löst die Namespace-URI zur Laufzeit auf und verbindet sich mit Eclipse Milo 0.6.16.
 - **Browse…** öffnet den Server-Adressraum unter `Objects`; Variablen lassen sich auswählen und übernehmen. Ausgewählte NodeIds speichern ihre Namespace-URI, nicht nur den veränderlichen Namespace-Index.
 - **Preview** liest die konfigurierte Node-Liste einmal und zeigt die Ausgabezeilen, Status, Quellzeitstempel und Datentyp in einer Tabelle.
+- Wählbare OPC-UA-Security-Policies: `None`, `Basic256Sha256`, `Aes128_Sha256_RsaOaep` und `Aes256_Sha256_RsaPss`; dazu `Sign` oder `SignAndEncrypt`.
+- Benutzername/Passwort sind für sichere Policies möglich. Das Passwortfeld ist maskiert. Zertifikatsprüfung erfolgt über ein vom Nutzer ausgewähltes Serverzertifikat; der Client erstellt seine Anwendungsidentität lokal unter `KETTLE_HOME/opcua-security`.
+- Passwortspeicher: PDI-`Encrypted` oder Referenz wie `${OPCUA_PASSWORD}`. PDI-`Encrypted` wird von Pentaho reversibel verschleiert, ist kein kryptografischer Schutz und kein Hash. Für produktive Deployments kann die Variable aus der Laufzeitumgebung bereitgestellt werden.
 - Für jede gelesene Node und Abfrage wird eine PDI-Zeile mit `node_id`, `value`, `status` und `source_timestamp` ausgegeben.
-- `value` wird vorerst als String ausgegeben. Authentifizierung, Zertifikatsprüfung, erweiterte Browse/Discovery, Subscriptions und Schreiben sind noch offen.
+- `value` wird vorerst als String ausgegeben. Erweiterte Browse/Discovery, Subscriptions und Schreiben sind noch offen.
 
 ## Voraussetzungen
 
@@ -27,6 +30,8 @@ Der erste MVP-Schritt **OPC UA Read** ist lokal gebaut, in PDI installiert und i
 PDI liegt außerhalb dieses Repositories unter `../work/pdi-runtime/data-integration`. Der Runtime-Ordner ist absichtlich nicht versioniert.
 
 Die Start- und Einrichtungshinweise stehen in [docs/local-setup.md](docs/local-setup.md).
+
+Eine Schritt-für-Schritt-Anleitung für authentifizierte, verschlüsselte Simulatorverbindungen steht ebenfalls dort.
 
 ## Bauen
 

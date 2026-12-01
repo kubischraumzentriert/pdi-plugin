@@ -15,6 +15,10 @@
 - Transformation mit dem lokalen Simulator ausgeführt: `Sequence` lieferte `37151` mit Status `Good`; JSON-Output wurde erzeugt.
 - Step-Dialog um serverseitiges Browsen, Übernahme von Variablen und Tabellen-Vorschau konfigurierter Lesezeilen erweitert; Namespace-URI wird mit browsed NodeIds gespeichert.
 - Browse-/Preview-Code erfolgreich für Java 11 gebaut, installiert und vom Nutzer in Spoon geprüft.
+- Plugin um OPC-UA-Security-Policies, Nachrichtensicherheitsmodus, Username/Password, maskierte Passworteingabe und explizite Serverzertifikatsprüfung ergänzt. Die Auswahl gilt auch für Browse und Preview.
+- Passwortspeicher als PDI-`Encrypted` oder Umgebungsvariablen-Referenz wie `${OPCUA_PASSWORD}`. PDI-`Encrypted` ist reversible Verschleierung, kein Hash und kein starker Verschlüsselungsschutz.
+- Lokalen asyncua-Simulator um konfigurierbare moderne Security-Policies, optionalen anonymen Zugriff, Umgebungsvariablen für einen Testaccount und persistente Serverzertifikate erweitert. Bisherige anonyme NoSecurity-Einstellung bleibt Standard.
+- Plugin erfolgreich gepackt (Build übersprang Tests); sicherer Dialog wurde noch nicht manuell in Spoon gegen den neu konfigurierten Simulator durchgespielt.
 
 ## Nächste Phase: Stabilisierung
 
@@ -27,14 +31,14 @@
 ## Spätere Erweiterungen
 
 - Typisierte PDI-Ausgabefelder statt String-Konvertierung.
-- Zertifikatsprüfung und Authentifizierung.
+- Sichere Verbindung im Spoon gegen den Simulator prüfen, inklusive falscher Zugangsdaten, Zertifikatswechsel und Variable `${OPCUA_PASSWORD}`.
 - Erweiterte Browse/Discovery, Subscriptions und Schreibzugriff.
 - Laufzeit- und PDI-Versionen breiter dokumentieren und automatisierte Tests ergänzen.
 - Remote-Repository erst nach weiterem lokalem Fortschritt einrichten.
 
 ## MVP-Entscheidung
 
-Der erste Step liest ausgewählte NodeIds per Polling und erzeugt pro Node und Abfrage einen PDI-Datensatz. Namespace wird anhand der URI zur Laufzeit aufgelöst. Die erste Version fokussiert auf anonymen/verbindungsbasierten Zugriff und String-Ausgabe der Werte; typisierte Ausgaben, Authentifizierung, Zertifikatsverwaltung, erweiterte Browse/Discovery, Subscriptions und Schreiben folgen später.
+Der erste Step liest ausgewählte NodeIds per Polling und erzeugt pro Node und Abfrage einen PDI-Datensatz. Namespace wird anhand der URI zur Laufzeit aufgelöst. Die aktuelle Version unterstützt anonyme NoSecurity-Verbindungen sowie authentifizierte, zertifikatsgeprüfte sichere Verbindungen; typisierte Ausgaben, erweiterte Browse/Discovery, Subscriptions und Schreiben folgen später.
 
 ## Technische Eckdaten
 

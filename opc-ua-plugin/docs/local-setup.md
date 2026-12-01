@@ -73,6 +73,35 @@ Im Step-Dialog gibt es **Browse…** zum Durchsuchen der Knoten ab dem `Objects`
 
 Die Browse- und Preview-Dialoge wurden für Java 11 kompiliert und ins Plugin-ZIP gepackt. Die neue ZIP-Version wurde lokal installiert und vom Nutzer in Spoon erfolgreich geprüft.
 
+## Sichere OPC-UA-Verbindung testen
+
+Der Simulator unterstützt anonyme Tests sowie Benutzername/Passwort mit modernen OPC-UA-Security-Policies. Standardmäßig bleibt die bestehende anonyme `NoSecurity`-Konfiguration aktiv, damit bisherige Transformationen weiter funktionieren. Für den geschützten Test öffne `../work/opcua-wii-simulator.toml` und ändere den `[opcua]`-Block:
+
+```toml
+security_policies = ["Basic256Sha256_SignAndEncrypt"]
+allow_anonymous = false
+certificate_path = "opcua-certs/server.der"
+private_key_path = "opcua-certs/server-key.pem"
+```
+
+Der Pfad in der TOML wird relativ zu dieser Konfigurationsdatei aufgelöst. Vor dem Start des Simulators müssen im selben Terminal beide Zugangsdaten gesetzt sein; ihre Werte gehören weder in die TOML noch ins Git:
+
+```sh
+export OPCUA_TEST_USERNAME='opcua-test'
+read -rsp 'Simulator password: ' OPCUA_TEST_PASSWORD; export OPCUA_TEST_PASSWORD; echo
+../work/start-opcua-simulator.sh
+```
+
+Beim ersten Start erzeugt der Server `../work/opcua-certs/server.der` und den privaten Schlüssel `server-key.pem`. Der private Schlüssel wird mit Dateirechten `0600` angelegt. Das Serverzertifikat wird lokal im Step-Dialog als **Trusted server certificate** ausgewählt. Den geschützten Simulator erst nach Beenden eines schon laufenden Servers auf Port 4841 starten. Zur anonymen Konfiguration zurückkehren: Server stoppen, beide Variablen im Terminal mit `unset OPCUA_TEST_USERNAME OPCUA_TEST_PASSWORD` löschen und `security_policies = ["NoSecurity"]`, `allow_anonymous = true` setzen.
+
+Im Plugin-Dialog wähle dieselbe Policy (`Basic256Sha256`), den Modus `SignAndEncrypt`, Zertifikatsdatei und denselben Benutzernamen. Für einen lokalen Funktionstest kann das Passwort als **PDI Encrypted** eingetragen werden. Die XML enthält dann ein PDI-`Encrypted `-Feld; Pentaho bezeichnet dieses Verfahren als reversible Verschleierung, nicht als kryptografischen Schutz. Für einen produktiven Einsatz wähle **Environment variable** und trage zum Beispiel `${OPCUA_PASSWORD}` ein. PDI löst die Variable zur Laufzeit auf; der Wert soll über die Prozessumgebung bzw. das Laufzeit-Secret-Management bereitgestellt werden.
+
+Die Eingabe ist maskiert. Derselbe Verbindungsdialog wird von Step, Browse und Preview verwendet. `None` darf nicht mit Benutzername/Passwort kombiniert werden. Für andere Testprofile kann der Server Policies aus `Basic256Sha256_Sign`, `Basic256Sha256_SignAndEncrypt`, `Aes128Sha256RsaOaep_Sign`, `Aes128Sha256RsaOaep_SignAndEncrypt`, `Aes256Sha256RsaPss_Sign` und `Aes256Sha256RsaPss_SignAndEncrypt` anbieten; im Plugin werden Policy und Modus separat ausgewählt. `Aes256Sha256RsaPss` nutzt den im Plugin gebündelten Bouncy-Castle-Provider.
+
+Das Plugin vertraut nur dem ausgewählten Serverzertifikat. Es legt Clientzertifikat und privaten Client-Schlüssel lokal in `KETTLE_HOME/opcua-security/client-identity` sowie die Trustliste in `KETTLE_HOME/opcua-security/trust-list` ab. Diese privaten Dateien nicht ins Repository übernehmen.
+
+Pentaho dokumentiert `Encr` als reversible Verschleierung: [PDI Encr.java](https://github.com/pentaho/pentaho-kettle/blob/master/core/src/main/java/org/pentaho/di/core/encryption/Encr.java). Die zweite Option hält deshalb den Passwortwert aus dem Transformations-XML heraus und erwartet die Variable zur Laufzeit.
+
 ## Commit-Beschreibungen
 
 Für lokale Commits einen prägnanten Titel und einen mehrzeiligen Beschreibungstext verwenden. Der Text sollte den Grund der Änderung, die wichtigsten Anpassungen und die tatsächliche Prüfung nennen. Keine nicht ausgeführten Tests als erfolgreich angeben. Der erste MVP-Commit `e674c44` enthält noch keinen Beschreibungstext; für neue Commits gilt diese ausführlichere Form.

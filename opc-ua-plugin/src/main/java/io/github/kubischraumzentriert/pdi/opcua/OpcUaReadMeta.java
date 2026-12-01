@@ -6,6 +6,7 @@ import org.pentaho.di.core.database.DatabaseMeta;
 import org.pentaho.di.core.exception.KettleException;
 import org.pentaho.di.core.exception.KettleStepException;
 import org.pentaho.di.core.exception.KettleXMLException;
+import org.pentaho.di.core.encryption.Encr;
 import org.pentaho.di.core.row.RowMetaInterface;
 import org.pentaho.di.core.row.ValueMetaInterface;
 import org.pentaho.di.core.row.value.ValueMetaString;
@@ -31,6 +32,12 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
   private String nodeIds = "Sequence";
   private String pollingIntervalMs = "1000";
   private String pollCount = "1";
+  private String securityPolicy = "None";
+  private String securityMode = "None";
+  private String username = "";
+  private String password = "";
+  private boolean passwordVariable;
+  private String serverCertificate = "";
 
   @Override public void setDefault() {
     endpoint = "opc.tcp://127.0.0.1:4841/wii/";
@@ -38,6 +45,12 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
     nodeIds = "Sequence";
     pollingIntervalMs = "1000";
     pollCount = "1";
+    securityPolicy = "None";
+    securityMode = "None";
+    username = "";
+    password = "";
+    passwordVariable = false;
+    serverCertificate = "";
   }
 
   @Override public String getXML() throws KettleException {
@@ -45,7 +58,14 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
         + XMLHandler.addTagValue("namespaceUri", namespaceUri)
         + XMLHandler.addTagValue("nodeIds", nodeIds)
         + XMLHandler.addTagValue("pollingIntervalMs", pollingIntervalMs)
-        + XMLHandler.addTagValue("pollCount", pollCount);
+        + XMLHandler.addTagValue("pollCount", pollCount)
+        + XMLHandler.addTagValue("securityPolicy", securityPolicy)
+        + XMLHandler.addTagValue("securityMode", securityMode)
+        + XMLHandler.addTagValue("username", username)
+        + XMLHandler.addTagValue("password", password == null || password.isEmpty()
+            ? "" : Encr.encryptPasswordIfNotUsingVariables(password))
+        + XMLHandler.addTagValue("passwordVariable", passwordVariable)
+        + XMLHandler.addTagValue("serverCertificate", serverCertificate);
   }
 
   @Override public void loadXML(Node stepNode, List<DatabaseMeta> databases, java.util.Map<String, org.pentaho.di.core.Counter> counters)
@@ -55,11 +75,26 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
     nodeIds = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "nodeIds"));
     pollingIntervalMs = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "pollingIntervalMs"));
     pollCount = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "pollCount"));
+    securityPolicy = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "securityPolicy"));
+    securityMode = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "securityMode"));
+    username = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "username"));
+    String storedPassword = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "password"));
+    password = Encr.decryptPasswordOptionallyEncrypted(storedPassword);
+    String storedPasswordVariable = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "passwordVariable"));
+    passwordVariable = storedPasswordVariable == null
+        ? password != null && password.matches("\\$\\{[A-Za-z0-9_.-]+}")
+        : Boolean.parseBoolean(storedPasswordVariable);
+    serverCertificate = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "serverCertificate"));
     if (endpoint == null) endpoint = "opc.tcp://127.0.0.1:4841/wii/";
     if (namespaceUri == null) namespaceUri = "urn:raspberry:wii-remote-adapter";
     if (nodeIds == null) nodeIds = "Sequence";
     if (pollingIntervalMs == null) pollingIntervalMs = "1000";
     if (pollCount == null) pollCount = "1";
+    if (securityPolicy == null) securityPolicy = "None";
+    if (securityMode == null) securityMode = "None";
+    if (username == null) username = "";
+    if (password == null) password = "";
+    if (serverCertificate == null) serverCertificate = "";
   }
 
   @Override public void getFields(RowMetaInterface rowMeta, String origin, RowMetaInterface[] info,
@@ -98,4 +133,16 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
   public void setPollingIntervalMs(String pollingIntervalMs) { this.pollingIntervalMs = pollingIntervalMs; }
   public String getPollCount() { return pollCount; }
   public void setPollCount(String pollCount) { this.pollCount = pollCount; }
+  public String getSecurityPolicy() { return securityPolicy; }
+  public void setSecurityPolicy(String securityPolicy) { this.securityPolicy = securityPolicy; }
+  public String getSecurityMode() { return securityMode; }
+  public void setSecurityMode(String securityMode) { this.securityMode = securityMode; }
+  public String getUsername() { return username; }
+  public void setUsername(String username) { this.username = username; }
+  public String getPassword() { return password; }
+  public void setPassword(String password) { this.password = password; }
+  public boolean isPasswordVariable() { return passwordVariable; }
+  public void setPasswordVariable(boolean passwordVariable) { this.passwordVariable = passwordVariable; }
+  public String getServerCertificate() { return serverCertificate; }
+  public void setServerCertificate(String serverCertificate) { this.serverCertificate = serverCertificate; }
 }

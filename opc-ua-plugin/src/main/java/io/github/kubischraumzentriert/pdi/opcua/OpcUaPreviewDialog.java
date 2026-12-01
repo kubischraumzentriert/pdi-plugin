@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import org.eclipse.milo.opcua.sdk.client.OpcUaClient;
 import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue;
 import org.eclipse.milo.opcua.stack.core.types.builtin.NodeId;
 import org.eclipse.milo.opcua.stack.core.types.enumerated.TimestampsToReturn;
@@ -26,6 +25,7 @@ final class OpcUaPreviewDialog {
   private final String endpoint;
   private final String namespaceUri;
   private final String nodeIds;
+  private final String policy, mode, username, password, serverCertificate;
   private final ExecutorService worker = Executors.newSingleThreadExecutor(task -> {
     Thread thread = new Thread(task, "pdi-opcua-preview");
     thread.setDaemon(true);
@@ -34,17 +34,21 @@ final class OpcUaPreviewDialog {
   private Shell shell;
   private Label status;
   private Table table;
-  private volatile OpcUaClient client;
+  private volatile OpcUaConnection connection;
 
-  private OpcUaPreviewDialog(Shell parent, String endpoint, String namespaceUri, String nodeIds) {
+  private OpcUaPreviewDialog(Shell parent, String endpoint, String namespaceUri, String nodeIds,
+      String policy, String mode, String username, String password, String serverCertificate) {
     this.parent = parent;
     this.endpoint = endpoint;
     this.namespaceUri = namespaceUri;
     this.nodeIds = nodeIds;
+    this.policy = policy; this.mode = mode; this.username = username;
+    this.password = password; this.serverCertificate = serverCertificate;
   }
 
-  static void open(Shell parent, String endpoint, String namespaceUri, String nodeIds) {
-    new OpcUaPreviewDialog(parent, endpoint, namespaceUri, nodeIds).open();
+  static void open(Shell parent, String endpoint, String namespaceUri, String nodeIds,
+      String policy, String mode, String username, String password, String serverCertificate) {
+    new OpcUaPreviewDialog(parent, endpoint, namespaceUri, nodeIds, policy, mode, username, password, serverCertificate).open();
   }
 
   private void open() {
@@ -95,13 +99,13 @@ final class OpcUaPreviewDialog {
         for (String spec : specs) if (!spec.trim().isEmpty()) nonEmpty.add(spec.trim());
         if (nonEmpty.isEmpty()) throw new IllegalArgumentException("Bitte mindestens eine NodeId eintragen.");
 
-        OpcUaClient connected = OpcUaClient.create(endpoint);
-        connected.connect().get(15, TimeUnit.SECONDS);
-        client = connected;
+        OpcUaConnection connected = OpcUaConnection.create(endpoint, policy, mode, username, password, serverCertificate);
+        connected.getClient().connect().get(15, TimeUnit.SECONDS);
+        connection = connected;
         List<String[]> rows = new ArrayList<>();
         for (String spec : nonEmpty) {
-          NodeId nodeId = NodeIdSpec.resolve(spec, namespaceUri, connected);
-          DataValue dataValue = connected.readValue(0.0, TimestampsToReturn.Both, nodeId)
+          NodeId nodeId = NodeIdSpec.resolve(spec, namespaceUri, connected.getClient());
+          DataValue dataValue = connected.getClient().readValue(0.0, TimestampsToReturn.Both, nodeId)
               .get(10, TimeUnit.SECONDS);
           Object raw = dataValue.getValue() == null ? null : dataValue.getValue().getValue();
           rows.add(new String[] {
@@ -129,12 +133,9 @@ final class OpcUaPreviewDialog {
   }
 
   private void disconnect() {
-    OpcUaClient current = client;
+    OpcUaConnection current = connection;
     if (current != null) {
-      Thread disconnect = new Thread(() -> {
-        try { current.disconnect().get(5, TimeUnit.SECONDS); }
-        catch (Exception ignored) { }
-      }, "pdi-opcua-preview-disconnect");
+      Thread disconnect = new Thread(current::close, "pdi-opcua-preview-disconnect");
       disconnect.setDaemon(true);
       disconnect.start();
     }

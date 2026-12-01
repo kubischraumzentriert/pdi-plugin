@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import org.eclipse.milo.opcua.sdk.client.OpcUaClient;
 import org.eclipse.milo.opcua.sdk.client.nodes.UaNode;
 import org.eclipse.milo.opcua.stack.core.Identifiers;
 import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue;
@@ -27,7 +26,7 @@ import org.eclipse.swt.widgets.TreeItem;
 /** Browses the server's Objects folder and previews selected variable values. */
 final class OpcUaBrowseDialog {
   private final Shell parent;
-  private final String endpoint;
+  private final String endpoint, policy, mode, username, password, serverCertificate;
   private final ExecutorService worker = Executors.newSingleThreadExecutor(task -> {
     Thread thread = new Thread(task, "pdi-opcua-browser");
     thread.setDaemon(true);
@@ -38,17 +37,21 @@ final class OpcUaBrowseDialog {
   private Label status;
   private Label preview;
   private Button useButton;
-  private volatile OpcUaClient client;
+  private volatile OpcUaConnection connection;
   private NodeEntry selected;
   private String result;
 
-  private OpcUaBrowseDialog(Shell parent, String endpoint) {
+  private OpcUaBrowseDialog(Shell parent, String endpoint, String policy, String mode,
+      String username, String password, String serverCertificate) {
     this.parent = parent;
     this.endpoint = endpoint;
+    this.policy = policy; this.mode = mode; this.username = username;
+    this.password = password; this.serverCertificate = serverCertificate;
   }
 
-  static String open(Shell parent, String endpoint) {
-    return new OpcUaBrowseDialog(parent, endpoint).open();
+  static String open(Shell parent, String endpoint, String policy, String mode,
+      String username, String password, String serverCertificate) {
+    return new OpcUaBrowseDialog(parent, endpoint, policy, mode, username, password, serverCertificate).open();
   }
 
   private String open() {
@@ -72,8 +75,8 @@ final class OpcUaBrowseDialog {
     Button cancel = new Button(shell, SWT.PUSH);
     cancel.setText("Schließen");
     use.addListener(SWT.Selection, event -> {
-      if (selected != null && selected.nodeClass == NodeClass.Variable && client != null) {
-        String namespaceUri = client.getNamespaceTable().getUri(selected.nodeId.getNamespaceIndex());
+      if (selected != null && selected.nodeClass == NodeClass.Variable && connection != null) {
+        String namespaceUri = connection.getClient().getNamespaceTable().getUri(selected.nodeId.getNamespaceIndex());
         if (namespaceUri == null) {
           status.setText("Für diesen Knoten konnte keine Namespace-URI ermittelt werden.");
           return;
@@ -101,9 +104,9 @@ final class OpcUaBrowseDialog {
   private void connect() {
     worker.execute(() -> {
       try {
-        OpcUaClient connected = OpcUaClient.create(endpoint);
-        connected.connect().get(15, TimeUnit.SECONDS);
-        client = connected;
+        OpcUaConnection connected = OpcUaConnection.create(endpoint, policy, mode, username, password, serverCertificate);
+        connected.getClient().connect().get(15, TimeUnit.SECONDS);
+        connection = connected;
         parent.getDisplay().asyncExec(() -> {
           if (shell.isDisposed()) return;
           status.setText("Verbunden. Öffne den Objekten-Ordner und wähle eine Variable.");
@@ -128,7 +131,7 @@ final class OpcUaBrowseDialog {
     entry.loaded = true;
     worker.execute(() -> {
       try {
-        List<? extends UaNode> nodes = client.getAddressSpace().browseNodes(entry.nodeId);
+        List<? extends UaNode> nodes = connection.getClient().getAddressSpace().browseNodes(entry.nodeId);
         List<UaNode> sorted = new ArrayList<>(nodes);
         sorted.sort(Comparator.comparing(OpcUaBrowseDialog::nameOf, String.CASE_INSENSITIVE_ORDER));
         parent.getDisplay().asyncExec(() -> {
@@ -154,7 +157,7 @@ final class OpcUaBrowseDialog {
   private void select(TreeItem item) {
     selected = item != null && item.getData() instanceof NodeEntry ? (NodeEntry) item.getData() : null;
     boolean variable = selected != null && selected.nodeClass == NodeClass.Variable;
-    useButton.setEnabled(variable && client != null);
+    useButton.setEnabled(variable && connection != null);
     if (!variable) {
       preview.setText("Wähle einen Variablenknoten, um den aktuellen Wert anzuzeigen.");
       return;
@@ -163,7 +166,7 @@ final class OpcUaBrowseDialog {
     preview.setText("Lese Wert …\n" + nodeId.toParseableString());
     worker.execute(() -> {
       try {
-        DataValue value = client.readValue(0.0, TimestampsToReturn.Both, nodeId).get(10, TimeUnit.SECONDS);
+        DataValue value = connection.getClient().readValue(0.0, TimestampsToReturn.Both, nodeId).get(10, TimeUnit.SECONDS);
         Object raw = value.getValue() == null ? null : value.getValue().getValue();
         String type = raw == null ? "null" : raw.getClass().getSimpleName();
         String text = "NodeId: " + nodeId.toParseableString()
@@ -200,12 +203,9 @@ final class OpcUaBrowseDialog {
   }
 
   private void closeClient() {
-    OpcUaClient current = client;
+    OpcUaConnection current = connection;
     if (current != null) {
-      Thread disconnect = new Thread(() -> {
-        try { current.disconnect().get(5, TimeUnit.SECONDS); }
-        catch (Exception ignored) { }
-      }, "pdi-opcua-browser-disconnect");
+      Thread disconnect = new Thread(current::close, "pdi-opcua-browser-disconnect");
       disconnect.setDaemon(true);
       disconnect.start();
     }

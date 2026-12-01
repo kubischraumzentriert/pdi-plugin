@@ -1,7 +1,6 @@
 package io.github.kubischraumzentriert.pdi.opcua;
 
 import java.util.concurrent.TimeUnit;
-import org.eclipse.milo.opcua.sdk.client.OpcUaClient;
 import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue;
 import org.eclipse.milo.opcua.stack.core.types.builtin.NodeId;
 import org.eclipse.milo.opcua.stack.core.types.enumerated.TimestampsToReturn;
@@ -32,12 +31,18 @@ final class OpcUaReadStep extends BaseStep {
       if (data.nodeIds.length == 0 || data.nodeIds[0].trim().isEmpty()) {
         throw new IllegalArgumentException("At least one NodeId is required");
       }
-      data.client = OpcUaClient.create(environmentSubstitute(meta.getEndpoint()));
-      data.client.connect().get(15, TimeUnit.SECONDS);
+      data.connection = OpcUaConnection.create(
+          environmentSubstitute(meta.getEndpoint()),
+          environmentSubstitute(meta.getSecurityPolicy()),
+          environmentSubstitute(meta.getSecurityMode()),
+          environmentSubstitute(meta.getUsername()),
+          environmentSubstitute(meta.getPassword()),
+          environmentSubstitute(meta.getServerCertificate()));
+      data.connection.getClient().connect().get(15, TimeUnit.SECONDS);
       String defaultNamespaceUri = environmentSubstitute(meta.getNamespaceUri());
       for (String specification : data.nodeIds) {
         if (specification.trim().isEmpty()) throw new IllegalArgumentException("NodeId list contains an empty entry");
-        NodeIdSpec.resolve(specification, defaultNamespaceUri, data.client);
+        NodeIdSpec.resolve(specification, defaultNamespaceUri, data.connection.getClient());
       }
       outputRowMeta = new RowMeta();
       meta.getFields(outputRowMeta, getStepname(), null, null, this);
@@ -71,8 +76,8 @@ final class OpcUaReadStep extends BaseStep {
     try {
       String specification = data.nodeIds[data.nodeIndex].trim();
       NodeId nodeId = NodeIdSpec.resolve(specification,
-          environmentSubstitute(meta.getNamespaceUri()), data.client);
-      DataValue value = data.client.readValue(0.0, TimestampsToReturn.Both, nodeId).get(15, TimeUnit.SECONDS);
+          environmentSubstitute(meta.getNamespaceUri()), data.connection.getClient());
+      DataValue value = data.connection.getClient().readValue(0.0, TimestampsToReturn.Both, nodeId).get(15, TimeUnit.SECONDS);
       Object raw = value.getValue() == null ? null : value.getValue().getValue();
       String timestamp = value.getSourceTime() == null ? null : value.getSourceTime().toString();
       putRow(outputRowMeta, new Object[] { NodeIdSpec.display(specification, nodeId), raw == null ? null : String.valueOf(raw),
@@ -102,10 +107,9 @@ final class OpcUaReadStep extends BaseStep {
   }
 
   private void closeClient(OpcUaReadData data) {
-    if (data != null && data.client != null) {
-      try { data.client.disconnect().get(5, TimeUnit.SECONDS); }
-      catch (Exception e) { logDebug("OPC UA client disconnect completed with an error", e); }
-      data.client = null;
+    if (data != null && data.connection != null) {
+      data.connection.close();
+      data.connection = null;
     }
   }
 }
