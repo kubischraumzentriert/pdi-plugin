@@ -38,7 +38,7 @@ Das eigene Repository `kubischraumzentriert/opc_codesys_wiiremote` dient als lok
 
 ## Entwicklungsstand
 
-- Nutzer meldete nach dem Spoon-Start, dass das Step-Namensfeld fehlt. `OpcUaReadDialog` hatte Endpoint- und Leseoptionen, aber kein sichtbares Feld für den Namen. Das Feld **Step name** ist ergänzt; beim Bestätigen gibt der Dialog den Namen an Spoon zurück. Java-11-Build erfolgreich. Nach dem Schließen von Spoon wurde das Plugin aus dem kanonischen Klon in die `start-pdi.sh`-Runtime installiert; gebaute und installierte Plugin-JAR haben dieselbe SHA-256-Prüfsumme. Neustart und UI-Prüfung stehen aus.
+- Nutzer meldete nach dem Spoon-Start, dass das Step-Namensfeld fehlt. `OpcUaReadDialog` hatte Endpoint- und Leseoptionen, aber kein sichtbares Feld für den Namen. Das Feld **Step name** ist ergänzt; beim Bestätigen gibt der Dialog den Namen an Spoon zurück. Java-11-Build erfolgreich. Nach dem Schließen von Spoon wurde das Plugin aus dem kanonischen Klon in die `start-pdi.sh`-Runtime installiert; gebaute und installierte Plugin-JAR haben dieselbe SHA-256-Prüfsumme. Nutzer bestätigte nach Installation und Neustart, dass das Step-Namensfeld sichtbar ist.
 
 - Entwicklungsgerüst ist als Maven-Projekt angelegt. Schritt-Metadaten verwenden PDI-Annotationen; enthalten sind ein einfacher SWT-Dialog, Laufzeit-Step, Datenklasse, SVG-Icon und Assembly für ein Plugin-ZIP.
 - Erste Funktion: **OPC UA Read**, ein PDI-Transformation-Step, der per Polling ausgewählte String-NodeIds liest.
