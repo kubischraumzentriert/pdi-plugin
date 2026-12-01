@@ -17,6 +17,10 @@ Ein lokales Pentaho Data Integration Plugin für OPC UA auf Basis von Eclipse Mi
 - Spoon startet über `../work/start-pdi.sh`. Der Starter setzt JDK 11, `KETTLE_HOME=../work/pdi-home` und standardmäßig `GTK_THEME=Kali-Light`; damit sind die Beschriftungen sichtbar. Ein explizit gesetztes `GTK_THEME` hat Vorrang.
 - Das PDI-ZIP enthält SWT-Nativbibliotheken nur im SWT-JAR. Für diese lokale Runtime wurden sie entpackt und der erwartete `../libswt`-Symlink angelegt. Diese Änderungen liegen außerhalb des Git-Repositories.
 - Die Oberfläche wurde gestartet und vom Nutzer mit dem hellen Theme als gut lesbar bestätigt.
+- Das eigene Referenz-Repo `kubischraumzentriert/opc_codesys_wiiremote` wird als Testserver verwendet, ohne Änderungen am Remote oder Übernahme von Code ins Plugin. Ein dünner lokaler Checkout des Unterprojekts liegt unter `../work/opc_codesys_wiiremote`.
+- Der vorhandene Python-OPC-UA-Server läuft lokal ohne Wii-Hardware im synthetischen Modus. Isolierte Python-3.12.16-venv mit `asyncua` 1.1.8, nur OPC-UA-Ausgabe, kein PostgreSQL. Die Testkonfiguration liegt unter `../work/opcua-wii-simulator.toml`; Starter: `../work/start-opcua-simulator.sh`.
+- Testserver-Endpunkt: `opc.tcp://127.0.0.1:4841/wii/`; Namespace-URI: `urn:raspberry:wii-remote-adapter`. Aktuell beobachtete String-NodeIds: `Sequence`, `RawX`, `RawY`, `RawZ`, `AccelX`, `AccelY`, `AccelZ`, `CapturedAt`, `SessionId`, `Connected` sowie Button-Knoten. Der Namespace-Index ist beim Verbinden aufzulösen, nicht fest einzubauen.
+- OPC-UA-Lese-Smoke erfolgreich: Sequenz stieg von 175 auf 180 und `AccelX` änderte sich von -71.0 auf -97.0. Der Serverprozess läuft aktuell weiter und bindet nur an localhost.
 
 ## Bekannte Laufzeitmeldungen
 
@@ -31,6 +35,7 @@ Ein lokales Pentaho Data Integration Plugin für OPC UA auf Basis von Eclipse Mi
 - Geplanter Plugin-Typ: Transformation Step.
 - Vorläufiger erster Anwendungsfall: ausgewählte OPC-UA-NodeIds lesen und Werte als PDI-Zeilen ausgeben.
 - Noch nicht festgelegt: Polling oder Subscription, Schreibzugriff, Browse/Discovery, Authentifizierungsarten und Ausgabe zusätzlicher Zeit-/Statuswerte.
+- Für den ersten Integrationsnachweis ist das bestehende Testservermodell ausreichend: lesbare, wechselnde Werte in mehreren OPC-UA-Datentypen; ein separater generischer Testserver ist derzeit nicht nötig.
 - Das Repository bleibt zunächst lokal; Remote-Veröffentlichung erst nach einem belastbaren lokalen Zwischenstand.
 
 ## Noch offen
