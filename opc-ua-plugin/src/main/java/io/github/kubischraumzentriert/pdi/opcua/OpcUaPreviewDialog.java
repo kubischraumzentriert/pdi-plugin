@@ -13,11 +13,11 @@ import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Display;
-import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.TableColumn;
 import org.eclipse.swt.widgets.TableItem;
+import org.eclipse.swt.widgets.Text;
 
 /** Reads the configured NodeIds once and displays rows matching the step output. */
 final class OpcUaPreviewDialog {
@@ -26,38 +26,45 @@ final class OpcUaPreviewDialog {
   private final String namespaceUri;
   private final String nodeIds;
   private final String policy, mode, username, password, serverCertificate;
+  private final boolean trustAllServerCertificates;
   private final ExecutorService worker = Executors.newSingleThreadExecutor(task -> {
     Thread thread = new Thread(task, "pdi-opcua-preview");
     thread.setDaemon(true);
     return thread;
   });
   private Shell shell;
-  private Label status;
+  private Text status;
   private Table table;
   private volatile OpcUaConnection connection;
 
   private OpcUaPreviewDialog(Shell parent, String endpoint, String namespaceUri, String nodeIds,
-      String policy, String mode, String username, String password, String serverCertificate) {
+      String policy, String mode, String username, String password, String serverCertificate,
+      boolean trustAllServerCertificates) {
     this.parent = parent;
     this.endpoint = endpoint;
     this.namespaceUri = namespaceUri;
     this.nodeIds = nodeIds;
     this.policy = policy; this.mode = mode; this.username = username;
     this.password = password; this.serverCertificate = serverCertificate;
+    this.trustAllServerCertificates = trustAllServerCertificates;
   }
 
   static void open(Shell parent, String endpoint, String namespaceUri, String nodeIds,
-      String policy, String mode, String username, String password, String serverCertificate) {
-    new OpcUaPreviewDialog(parent, endpoint, namespaceUri, nodeIds, policy, mode, username, password, serverCertificate).open();
+      String policy, String mode, String username, String password, String serverCertificate,
+      boolean trustAllServerCertificates) {
+    new OpcUaPreviewDialog(parent, endpoint, namespaceUri, nodeIds, policy, mode, username, password,
+        serverCertificate, trustAllServerCertificates).open();
   }
 
   private void open() {
     shell = new Shell(parent, SWT.DIALOG_TRIM | SWT.RESIZE | SWT.APPLICATION_MODAL);
     shell.setText("OPC UA Datenvorschau");
     shell.setLayout(new GridLayout(1, false));
-    status = new Label(shell, SWT.NONE);
+    status = new Text(shell, SWT.BORDER | SWT.MULTI | SWT.READ_ONLY | SWT.V_SCROLL | SWT.WRAP);
     status.setText("Verbinde mit " + endpoint + " …");
-    status.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    GridData statusData = new GridData(SWT.FILL, SWT.FILL, true, false);
+    statusData.heightHint = 92;
+    status.setLayoutData(statusData);
 
     table = new Table(shell, SWT.BORDER | SWT.FULL_SELECTION | SWT.V_SCROLL | SWT.H_SCROLL);
     table.setHeaderVisible(true);
@@ -93,19 +100,22 @@ final class OpcUaPreviewDialog {
 
   private void loadRows() {
     worker.execute(() -> {
+      OpcUaConnection pendingConnection = null;
       try {
         String[] specs = nodeIds == null ? new String[0] : nodeIds.split(",");
         List<String> nonEmpty = new ArrayList<>();
         for (String spec : specs) if (!spec.trim().isEmpty()) nonEmpty.add(spec.trim());
         if (nonEmpty.isEmpty()) throw new IllegalArgumentException("Bitte mindestens eine NodeId eintragen.");
 
-        OpcUaConnection connected = OpcUaConnection.create(endpoint, policy, mode, username, password, serverCertificate);
-        connected.getClient().connect().get(15, TimeUnit.SECONDS);
-        connection = connected;
+        pendingConnection = OpcUaConnection.create(endpoint, policy, mode, username, password,
+            serverCertificate, trustAllServerCertificates);
+        pendingConnection.getClient().connect().get(15, TimeUnit.SECONDS);
+        connection = pendingConnection;
+        pendingConnection = null;
         List<String[]> rows = new ArrayList<>();
         for (String spec : nonEmpty) {
-          NodeId nodeId = NodeIdSpec.resolve(spec, namespaceUri, connected.getClient());
-          DataValue dataValue = connected.getClient().readValue(0.0, TimestampsToReturn.Both, nodeId)
+          NodeId nodeId = NodeIdSpec.resolve(spec, namespaceUri, connection.getClient());
+          DataValue dataValue = connection.getClient().readValue(0.0, TimestampsToReturn.Both, nodeId)
               .get(10, TimeUnit.SECONDS);
           Object raw = dataValue.getValue() == null ? null : dataValue.getValue().getValue();
           rows.add(new String[] {
@@ -122,11 +132,19 @@ final class OpcUaPreviewDialog {
             TableItem item = new TableItem(table, SWT.NONE);
             item.setText(row);
           }
-          status.setText("Vorschau abgeschlossen: " + rows.size() + " Datensatz/Datensätze gelesen.");
+          status.setText((trustAllServerCertificates && !"None".equalsIgnoreCase(policy.trim())
+              ? "WARNUNG: Serverzertifikat ungeprüft. " : "")
+              + "Vorschau abgeschlossen: " + rows.size() + " Datensatz/Datensätze gelesen.");
         });
       } catch (Exception e) {
+        if (pendingConnection != null) pendingConnection.close();
+        String details = connection == null
+            ? OpcUaConnection.describeConnectionFailure(e, "Vorschau/Verbindung", endpoint,
+                policy, mode, username, password, serverCertificate, trustAllServerCertificates,
+                pendingConnection)
+            : "Vorschau fehlgeschlagen:\n" + OpcUaConnection.describeFailure(e, username, password);
         parent.getDisplay().asyncExec(() -> {
-          if (!shell.isDisposed()) status.setText("Vorschau fehlgeschlagen: " + message(e));
+          if (!shell.isDisposed()) status.setText(details);
         });
       }
     });
@@ -141,9 +159,4 @@ final class OpcUaPreviewDialog {
     }
   }
 
-  private static String message(Exception error) {
-    Throwable cause = error;
-    while (cause.getCause() != null) cause = cause.getCause();
-    return cause.getMessage() == null ? cause.toString() : cause.getMessage();
-  }
 }

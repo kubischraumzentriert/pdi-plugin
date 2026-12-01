@@ -21,6 +21,10 @@
 - Lokalen asyncua-Simulator um konfigurierbare moderne Security-Policies, optionalen anonymen Zugriff, Umgebungsvariablen für einen Testaccount und persistente Serverzertifikate erweitert. Bisherige anonyme NoSecurity-Einstellung bleibt Standard.
 - Podman-Container unter Ubuntu/WSL gebaut und gestartet. Windows erreicht den Server über die WSL-IP; ein OPC-UA-Client las `Sequence`, und der Nutzer bestätigte den Zugriff aus Spoon. Der anonyme Testzugriff ist auf Browse/Read ohne Write/Call beschränkt.
 - Der Nutzer führte unter Windows eine Transformation mit dem Plugin aus: OPC-UA-Daten wurden empfangen und in eine JSON-Datei geschrieben. Der Windows-Ende-zu-Ende-Lauf ist damit bestätigt; detaillierte Outputfelder wurden nicht berichtet.
+- Verbindungsdiagnosen in Browse, Preview und Laufzeit enthalten jetzt Endpoint-/Security-Kontext, eine nach bekannten Zugangsdaten bereinigte Ursachenkette und kontextbezogene Prüfhilfen. Browse und Preview zeigen den Diagnoseblock in kopierbaren mehrzeiligen Feldern.
+- Bei einer Endpoint-IP überschreibt der Client nun einen abweichenden, vom Server angekündigten DNS-Hostnamen für die Verbindung mit der konfigurierten URL; dies adressiert `UnknownHostException` nach erfolgreicher Discovery. Windows-Build gegen PDI 9.4/JDK 11 war erfolgreich (Tests übersprungen); ein Browse-/Laufzeittest gegen die betroffenen entfernten Server steht noch aus.
+- Die Diagnose gibt nun bei Verbindungsfehlern zusätzlich den angekündigten Endpoint und den tatsächlichen Transport-Endpoint aus. Damit lässt sich prüfen, ob eine verbleibende `UnknownHostException` aus der ausgewählten Serverantwort oder einer anderen Verbindungsphase stammt.
+- Ursache `Bad_CertificateUriInvalid` untersucht: Milos Client-Application-URI wird jetzt identisch zur URI im PDI-Clientzertifikat gesetzt. Der Windows-Build gegen PDI 9.4/JDK 11 ist erfolgreich; ein erneuter Browse-Test auf dem betroffenen zweiten Rechner steht aus.
 - Plugin erfolgreich gepackt (Build übersprang Tests); sicherer Dialog wurde noch nicht manuell in Spoon gegen den neu konfigurierten Simulator durchgespielt.
 
 ## Nächste Phase: Plattform-Validierung und Stabilisierung
@@ -29,7 +33,7 @@
 - Windows-Build mit JDK 11, passender SWT-API und Transformationslauf erfolgreich. Als nächste Plattformprüfung den Linux-Build und einen begrenzten Linux-Transformationslauf nachweisen.
 - Den Linux-Build und Plugin-Lauf nach Einführung der parallelen Windows-Skripte erneut nachweisen.
 - Gebrowste NodeId-Angaben beim Speichern und Wiederöffnen einer `.ktr`-Transformation prüfen.
-- Fehlerpfade, ungültige NodeIds, Verbindungsabbrüche, Timeouts und Stop-Verhalten behandeln.
+- Fehlerpfade für ungültige NodeIds, Verbindungsabbrüche während des Lesens, Timeouts und Stop-Verhalten weiter prüfen. Bei Verbindungsfehlern liefert das Plugin jetzt einen kopierbaren Diagnoseblock; ein Fehlerlauf auf einem zweiten Rechner steht noch aus.
 - Polling und Ressourcenschließung bei mehreren Steps/Kopien prüfen.
 - Lokale manuelle Validierung als solche dokumentieren; automatisierte Tests noch ergänzen.
 

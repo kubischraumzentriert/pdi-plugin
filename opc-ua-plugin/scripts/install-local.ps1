@@ -25,10 +25,14 @@ if ($PdiHome.TrimEnd('\') -eq $driveRoot.TrimEnd('\')) {
 }
 
 $pluginsDir = [System.IO.Path]::GetFullPath((Join-Path $PdiHome 'plugins'))
+$backupRoot = [System.IO.Path]::GetFullPath((Join-Path $PdiHome 'plugin-backups'))
 $pluginDir = [System.IO.Path]::GetFullPath((Join-Path $pluginsDir 'pdi-opcua-plugin'))
 $pluginsPrefix = $pluginsDir.TrimEnd('\') + '\'
 if (-not $pluginDir.StartsWith($pluginsPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
     throw "Refusing to install outside the PDI plugins directory: $pluginDir"
+}
+if ($backupRoot.StartsWith($pluginsPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+    throw "Refusing to store plugin backups inside the PDI plugins directory: $backupRoot"
 }
 
 New-Item -ItemType Directory -Force -Path $pluginsDir | Out-Null
@@ -44,7 +48,9 @@ if (-not (Test-Path -LiteralPath $stagedPlugin -PathType Container)) {
 
 $backupDir = $null
 if (Test-Path -LiteralPath $pluginDir) {
-    $backupDir = $pluginDir + '.backup-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+    New-Item -ItemType Directory -Force -Path $backupRoot | Out-Null
+    $backupName = 'pdi-opcua-plugin.backup-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+    $backupDir = Join-Path $backupRoot $backupName
     Move-Item -LiteralPath $pluginDir -Destination $backupDir
 }
 

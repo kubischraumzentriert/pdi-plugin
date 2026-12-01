@@ -45,19 +45,33 @@ final class OpcUaReadStep extends BaseStep {
           + ", configured count=" + configuredPollCount
           + ", configured interval=" + configuredInterval + " ms"
           + ", effective passes=" + effectivePolls);
+      if (meta.isTrustAllServerCertificates()
+          && !"None".equalsIgnoreCase(environmentSubstitute(meta.getSecurityPolicy()).trim())) {
+        logBasic("SECURITY WARNING: Trust-All is enabled. The OPC UA server certificate is not validated; "
+            + "use only in a controlled test environment.");
+      }
 
       data.nodeIds = meta.getNodeIds().split(",");
       if (data.nodeIds.length == 0 || data.nodeIds[0].trim().isEmpty()) {
         throw new IllegalArgumentException("At least one NodeId is required");
       }
-      data.connection = OpcUaConnection.create(
-          environmentSubstitute(meta.getEndpoint()),
-          environmentSubstitute(meta.getSecurityPolicy()),
-          environmentSubstitute(meta.getSecurityMode()),
-          environmentSubstitute(meta.getUsername()),
-          environmentSubstitute(meta.getPassword()),
-          environmentSubstitute(meta.getServerCertificate()));
-      data.connection.getClient().connect().get(15, TimeUnit.SECONDS);
+      String endpoint = environmentSubstitute(meta.getEndpoint());
+      String securityPolicy = environmentSubstitute(meta.getSecurityPolicy());
+      String securityMode = environmentSubstitute(meta.getSecurityMode());
+      String username = environmentSubstitute(meta.getUsername());
+      String password = environmentSubstitute(meta.getPassword());
+      String serverCertificate = environmentSubstitute(meta.getServerCertificate());
+      try {
+        data.connection = OpcUaConnection.create(endpoint, securityPolicy, securityMode,
+            username, password, serverCertificate, meta.isTrustAllServerCertificates());
+        data.connection.getClient().connect().get(15, TimeUnit.SECONDS);
+      } catch (Exception e) {
+        logError(OpcUaConnection.describeConnectionFailure(e, "Step-Verbindung", endpoint,
+            securityPolicy, securityMode, username, password, serverCertificate,
+            meta.isTrustAllServerCertificates(), data.connection));
+        closeClient(data);
+        return false;
+      }
       String defaultNamespaceUri = environmentSubstitute(meta.getNamespaceUri());
       for (String specification : data.nodeIds) {
         if (specification.trim().isEmpty()) throw new IllegalArgumentException("NodeId list contains an empty entry");
@@ -111,7 +125,14 @@ final class OpcUaReadStep extends BaseStep {
       setOutputDone();
       return false;
     } catch (Exception e) {
-      throw new KettleException("Failed reading OPC UA node", e);
+      throw new KettleException(OpcUaConnection.describeConnectionFailure(e, "Lesen",
+          environmentSubstitute(meta.getEndpoint()),
+          environmentSubstitute(meta.getSecurityPolicy()),
+          environmentSubstitute(meta.getSecurityMode()),
+          environmentSubstitute(meta.getUsername()),
+          environmentSubstitute(meta.getPassword()),
+          environmentSubstitute(meta.getServerCertificate()),
+          meta.isTrustAllServerCertificates(), data.connection), null);
     }
   }
 
