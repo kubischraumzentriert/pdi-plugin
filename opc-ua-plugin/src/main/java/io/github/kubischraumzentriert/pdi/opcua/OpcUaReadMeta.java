@@ -79,12 +79,7 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
     pollingIntervalMs = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "pollingIntervalMs"));
     pollCount = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "pollCount"));
     String storedPollingEnabled = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "pollingEnabled"));
-    if (storedPollingEnabled == null) {
-      try { pollingEnabled = pollCount != null && Integer.parseInt(pollCount) > 1; }
-      catch (NumberFormatException ignored) { pollingEnabled = false; }
-    } else {
-      pollingEnabled = Boolean.parseBoolean(storedPollingEnabled);
-    }
+    pollingEnabled = Boolean.parseBoolean(storedPollingEnabled);
     securityPolicy = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "securityPolicy"));
     securityMode = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "securityMode"));
     username = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "username"));
