@@ -35,11 +35,11 @@ Beide Builds zielen auf PDI CE 9.4.0.0-343 und Java 11. Die Maven-Caches sind je
 
 Der Build soll das SWT-JAR passend zum Host-PDI auswählen und PDI-Klassen als `provided` halten. Der PR-Prüfplan dokumentiert Windows und Linux getrennt. Das Verteidigungsregister erfasst tatsächliche Evidence und offene Grenzen.
 
-Vorhandene Evidence zum Datum der Annahme: Linux-Build und frühere lokale Spoon-Prüfungen sind im Statusanker beschrieben. Am 1. Dezember 2026 wurde das gemeinsame ZIP unter Windows gegen die installierte PDI-9.4.0.0-343- und Windows-SWT-API mit Temurin 11.0.33.1 erfolgreich gebaut (`BUILD SUCCESS`, Tests übersprungen). Das ZIP wurde noch nicht in Windows-PDI installiert; Step-Dialog und OPC-UA-Lauf dort sind nicht bestätigt. Diese Belege reichen daher nicht für einen beidseitigen Supportstatus.
+Vorhandene Evidence: Linux-Build und frühere lokale Spoon-Prüfungen sind im Statusanker beschrieben. Am 1. Dezember 2026 wurde das gemeinsame ZIP unter Windows gegen die installierte PDI-9.4.0.0-343- und Windows-SWT-API mit Temurin 11.0.33.1 erfolgreich gebaut (`BUILD SUCCESS`, Tests übersprungen). Der Nutzer hat anschließend eine Windows-Transformation mit dem Plugin ausgeführt: OPC-UA-Daten wurden empfangen und in eine JSON-Datei geschrieben. Das bestätigt einen Windows-Ende-zu-Ende-Lauf; konkrete NodeIds, Statuswerte und Transformationsparameter wurden in der Rückmeldung nicht festgehalten. Ein Linux-Build und -Lauf nach den neuen Skripten stehen weiterhin aus.
 
 ## Offene Punkte
 
-- Das Windows-ZIP mit dem Installationsskript in PDI einsetzen, den Step in Spoon laden und einen begrenzten OPC-UA-Lauf ausführen.
+- Den Linux-Build und einen begrenzten OPC-UA-Lauf mit den Linux-Skripten nachvollziehen.
 - Das erzeugte ZIP in Spoon gegen den lokalen Simulator ausführen.
 - Den aktuellen Bash-Build und den Laufzeitpfad auf Linux nach Einführung der neuen Governance erneut nachvollziehen.
 - Nach beiden Ergebnissen prüfen, ob der gemeinsame Paketinhalt die Laufzeitunterschiede abdeckt oder ob ein konkreter Grund für getrennte Artefakte besteht.

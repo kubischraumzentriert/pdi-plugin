@@ -20,12 +20,13 @@
 - Step-Dialog in **Verbindung & Lesen** und **Sicherheit** gegliedert. Polling ist optional; `poll count = 0` bedeutet unbegrenzt, positive Zahlen begrenzen die Durchläufe. Bei ausgeschaltetem Polling wird einmal gelesen.
 - Lokalen asyncua-Simulator um konfigurierbare moderne Security-Policies, optionalen anonymen Zugriff, Umgebungsvariablen für einen Testaccount und persistente Serverzertifikate erweitert. Bisherige anonyme NoSecurity-Einstellung bleibt Standard.
 - Podman-Container unter Ubuntu/WSL gebaut und gestartet. Windows erreicht den Server über die WSL-IP; ein OPC-UA-Client las `Sequence`, und der Nutzer bestätigte den Zugriff aus Spoon. Der anonyme Testzugriff ist auf Browse/Read ohne Write/Call beschränkt.
+- Der Nutzer führte unter Windows eine Transformation mit dem Plugin aus: OPC-UA-Daten wurden empfangen und in eine JSON-Datei geschrieben. Der Windows-Ende-zu-Ende-Lauf ist damit bestätigt; detaillierte Outputfelder wurden nicht berichtet.
 - Plugin erfolgreich gepackt (Build übersprang Tests); sicherer Dialog wurde noch nicht manuell in Spoon gegen den neu konfigurierten Simulator durchgespielt.
 
 ## Nächste Phase: Plattform-Validierung und Stabilisierung
 
 - Speichern-Hinweis für Änderungen im OPC-UA-Step in Spoon bestätigt; Polling-Einstellungen nach Speichern wirksam.
-- Windows-Build mit JDK 11 und passender SWT-API erfolgreich ausgeführt (1. Dezember 2026; Tests übersprungen). Der Nutzer bestätigte den Serverzugriff aus Spoon über die WSL-IP. Einen begrenzten OPC-UA-Lauf mit erwarteten Feldern noch nachweisen.
+- Windows-Build mit JDK 11, passender SWT-API und Transformationslauf erfolgreich. Als nächste Plattformprüfung den Linux-Build und einen begrenzten Linux-Transformationslauf nachweisen.
 - Den Linux-Build und Plugin-Lauf nach Einführung der parallelen Windows-Skripte erneut nachweisen.
 - Gebrowste NodeId-Angaben beim Speichern und Wiederöffnen einer `.ktr`-Transformation prüfen.
 - Fehlerpfade, ungültige NodeIds, Verbindungsabbrüche, Timeouts und Stop-Verhalten behandeln.

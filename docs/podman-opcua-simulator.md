@@ -70,7 +70,7 @@ Test-NetConnection $wslIp -Port 4841
 
 Falls die Verbindung nicht zustande kommt, zuerst kontrollieren, dass WSL 2 läuft, der Container aktiv ist, die WSL-IP aktuell ist und Port 4841 nicht schon durch einen anderen Prozess belegt wird.
 
-Am 1. Dezember 2026 wurde die OPC-UA-Verbindung aus einer isolierten Windows-Python-Umgebung mit asyncua 1.1.8 über die WSL-IP geprüft: Namespace-URI aufgelöst, Node `Sequence` gelesen. Der Nutzer bestätigte anschließend auch den Zugriff aus Spoon. Ein Transformationslauf bleibt eine separate Prüfung.
+Am 1. Dezember 2026 wurde die OPC-UA-Verbindung aus einer isolierten Windows-Python-Umgebung mit asyncua 1.1.8 über die WSL-IP geprüft: Namespace-URI aufgelöst, Node `Sequence` gelesen. Der Nutzer bestätigte anschließend eine Windows-Transformation, die OPC-UA-Daten empfing und in eine JSON-Datei schrieb.
 
 ## Stoppen und aktualisieren
 

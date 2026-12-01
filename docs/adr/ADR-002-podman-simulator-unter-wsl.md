@@ -34,5 +34,5 @@ Für das lokale `NoSecurity`-Profil darf `Anonymous` die OPC-UA-Dienste für Ses
 - `Containerfile`, `config.podman.toml` und `constraints.podman.txt` halten Image, Bind-Adresse, Testprofil und asyncua-Version im Repository fest.
 - Am 1. Dezember 2026 wurde das Image mit Podman 4.9.3 unter Ubuntu/WSL gebaut und gestartet. Windows-TCP-Verbindung zur WSL-IP auf Port 4841 war erfolgreich.
 - Ein asyncua-1.1.8-Client im Container löste die Namespace-URI zu Index 2 auf und las `Sequence=189`. Ein isolierter asyncua-1.1.8-Client unter Windows erreichte den Server über die aktuelle WSL-IP, löste ebenfalls die Namespace-URI auf und las `Sequence=1928`. Das belegt einen Windows-OPC-UA-Read, aber keinen Spoon-Lauf.
-- Nutzer bestätigte am 1. Dezember 2026 den Zugriff aus Spoon über die WSL-IP. Ein begrenzter Transformationslauf wurde damit noch nicht bestätigt.
+- Nutzer bestätigte am 1. Dezember 2026 den Zugriff aus Spoon über die WSL-IP und meldete eine erfolgreiche Windows-Transformation: OPC-UA-Daten wurden empfangen und in eine JSON-Datei geschrieben. Konkrete NodeIds und Statuswerte wurden nicht übermittelt.
 - Die Windows-Loopback-Adresse `127.0.0.1:4841` war in dieser Sitzung nicht erreichbar; die dynamische WSL-IP war erreichbar.

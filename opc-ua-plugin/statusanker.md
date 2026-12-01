@@ -16,7 +16,7 @@ Das eigene Repository `kubischraumzentriert/opc_codesys_wiiremote` dient als Ref
 
 ## Lokale Umgebung
 
-- Windows: PDI CE 9.4.0.0-343 ist außerhalb des Repositories installiert. Spoon startet über die vorhandene `.bat`. Portables Temurin JDK 11.0.33.1 und Apache Maven 3.10.2 liegen unter `../work/tools`; Java 25 bleibt das System-Java. Der Windows-Build gegen die lokale PDI- und SWT-API ist am 1. Dezember 2026 erfolgreich. Podman 4.9.3 läuft in Ubuntu/WSL; der OPC-UA-Testcontainer ist gestartet. Windows erreicht den Server über die aktuelle WSL-IP, nicht über `127.0.0.1`; ein isolierter Windows-asyncua-Client las `Sequence`. Der Nutzer bestätigte am 1. Dezember den Zugriff aus Spoon über die WSL-IP. Ein begrenzter Transformationslauf unter Windows steht noch aus.
+- Windows: PDI CE 9.4.0.0-343 ist außerhalb des Repositories installiert. Spoon startet über die vorhandene `.bat`. Portables Temurin JDK 11.0.33.1 und Apache Maven 3.10.2 liegen unter `../work/tools`; Java 25 bleibt das System-Java. Der Windows-Build gegen die lokale PDI- und SWT-API ist am 1. Dezember 2026 erfolgreich. Podman 4.9.3 läuft in Ubuntu/WSL; der OPC-UA-Testcontainer ist gestartet. Windows erreicht den Server über die aktuelle WSL-IP, nicht über `127.0.0.1`; ein isolierter Windows-asyncua-Client las `Sequence`. Der Nutzer bestätigte am 1. Dezember sowohl den Zugriff aus Spoon als auch eine erfolgreiche Transformation: OPC-UA-Daten wurden empfangen und in eine JSON-Datei geschrieben.
 - Linux: frühere lokale Entwicklung nutzte PDI unter `../work/pdi-runtime/data-integration`, Temurin JDK 11.0.33.1 und Maven 3.10.2 unter `../work/tools`. Diese Runtime-Dateien sind nicht versioniert.
 - Für Skripte `PDI_HOME` auf `data-integration` und `PDI_JAVA_HOME` auf JDK 11 setzen. Betriebssystemspezifische Rechnerpfade bleiben außerhalb der dauerhaften Projektvorgaben.
 - Der frühere Plugin-Unterordnerverlauf wurde in `opc-ua-plugin/` integriert. Der aktuelle Git-Root ist das Sammelrepository, nicht ein separates Plugin-Repository.
@@ -41,6 +41,7 @@ Das eigene Repository `kubischraumzentriert/opc_codesys_wiiremote` dient als Ref
 - Build erfolgreich mit `./scripts/build.sh`; Maven meldete `BUILD SUCCESS`. Maven übersprang Tests (`-DskipTests`); es wurden keine Tests hinzugefügt oder ausgeführt.
 - Windows-Build mit `scripts/build.ps1`, PDI CE 9.4.0.0-343, Temurin 11.0.33.1 und Maven 3.10.2 ergab am 1. Dezember 2026 `BUILD SUCCESS`. Maven lud die öffentlichen Abhängigkeiten aus Maven Central; der Build übersprang Tests (`-DskipTests`). Das ZIP `target/pdi-opcua-plugin-0.1.0-SNAPSHOT.zip` wurde erzeugt und der Paketinhalt beginnt mit `pdi-opcua-plugin/`. Eine PowerShell-7-Inkompatibilität bei der stderr-Ausgabe von `java -version` wurde im Buildskript behoben. Build-Erfolg belegt noch keinen Plugin-Lauf in Spoon.
 - Podman-Simulator: Image aus `opc-ua-server/Containerfile` mit asyncua 1.1.8 gebaut und Container `pdi-opcua-simulator` in Ubuntu/WSL gestartet; Port `4841/tcp` ist veröffentlicht. Ein Windows-asyncua-1.1.8-Client löste die Namespace-URI zu Index 2 auf und las `Sequence=1928`; der Containerclient las zuvor `Sequence=189`. Der Nutzer bestätigte den Zugriff aus Spoon über die WSL-IP. Anonyme Sessions dürfen laut gesetzter Rollenregel Browse/Read, aber nicht Write/Call. Die IP kann sich nach WSL-Neustarts ändern. Details stehen in `../docs/podman-opcua-simulator.md` und Proposed ADR-002.
+- Windows-Ende-zu-Ende-Lauf: Der Nutzer führte die Transformation in Spoon aus. OPC-UA-Daten wurden empfangen und erfolgreich in eine JSON-Datei geschrieben. NodeIds, Statusfelder und die genaue Transformationskonfiguration wurden in dieser Rückmeldung nicht spezifiziert.
 - Paket: `target/pdi-opcua-plugin-0.1.0-SNAPSHOT.zip` (ca. 18 MB, einschließlich Milo-Laufzeitabhängigkeiten).
 - Paket wurde mit `./scripts/install-local.sh` nach `../work/pdi-runtime/data-integration/plugins/pdi-opcua-plugin` installiert.
 - Der erste Dialog-Aufruf meldete `Unable to find class loader for plugin: OpcUaRead/OPC UA Read`. Die separate Klassenlader-Gruppe wurde entfernt und `getDialog(Shell, StepMetaInterface, TransMeta, String)` nach SDK-Muster ergänzt. Anschließend ließen sich Step und Transformation öffnen.
@@ -72,7 +73,7 @@ Das eigene Repository `kubischraumzentriert/opc_codesys_wiiremote` dient als Ref
 2. Simulator auf `Basic256Sha256_SignAndEncrypt` mit Testaccount konfigurieren und sichere Verbindung, ungültige Zugangsdaten, Zertifikatsfehler sowie `${OPCUA_PASSWORD}` manuell prüfen.
 3. Fehler- und Stop-Verhalten für Verbindungsabbrüche und Polling sauber behandeln.
 4. Danach typisierte PDI-Ausgabe, Subscriptions und Schreiben priorisieren.
-5. Einen begrenzten OPC-UA-Transformationslauf mit erwarteten Ausgabefeldern unter Windows bestätigen. Außerdem den Linux-Build nach den Plattformskript-Änderungen erneut nachvollziehen. Branch- und PR-Ablauf siehe `../docs/development/WORKFLOW.md`.
+5. Den Linux-Build und einen begrenzten OPC-UA-Transformationslauf nach den Plattformskript-Änderungen erneut nachvollziehen. Branch- und PR-Ablauf siehe `../docs/development/WORKFLOW.md`.
 
 ## Commit-Pflege
 
