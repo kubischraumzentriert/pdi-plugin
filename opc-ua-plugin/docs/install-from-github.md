@@ -24,6 +24,17 @@ cd pdi-plugin/opc-ua-plugin
 
 Nach dem Download des ZIP-Archivs entsprechend in das entpackte Verzeichnis `pdi-plugin-main/opc-ua-plugin/` wechseln.
 
+Wenn das Repository bereits geklont wurde, vor dem Build den neuesten Stand von GitHub holen:
+
+```sh
+cd /pfad/zu/pdi-plugin
+git fetch origin
+git pull --ff-only origin main
+cd opc-ua-plugin
+```
+
+`git fetch` aktualisiert die Remote-Referenzen. Der Fast-forward-Pull übernimmt anschließend `main` in den aktuellen lokalen Branch; bei lokalen Änderungen, die einen Fast-forward verhindern, diese zuerst sichern oder committen.
+
 ## 2. Vorhandene PDI- und JDK-Pfade setzen
 
 `PDI_HOME` muss auf das Installationsverzeichnis zeigen, in dem `spoon.sh`, `lib/` und `plugins/` liegen. `PDI_JAVA_HOME` zeigt auf ein JDK 11:
