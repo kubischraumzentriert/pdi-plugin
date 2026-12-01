@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wii-remote-adapter"
+version = "0.1.0"
+description = "Wii Remote measurements via OPC UA and PostgreSQL"
+requires-python = ">=3.11"
+dependencies = [
+    "asyncua>=1.1,<3",
+    "psycopg>=3.2,<4",
+]
+
+[project.optional-dependencies]
+raspberry = ["evdev>=1.7,<2"]
+test = ["pytest>=8,<10"]
+
+[project.scripts]
+wii-remote-adapter = "wii_adapter.app:main"
+wii-input-inspect = "wii_adapter.inspect_input:main"
+wii-calibrate = "wii_adapter.calibrate:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

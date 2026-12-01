@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+config.toml
+
+# Local OPC UA server identity (generated at runtime)
+opcua-certs/
+*.pem
+*.key

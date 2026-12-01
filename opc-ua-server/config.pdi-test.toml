@@ -1,0 +1,23 @@
+[adapter]
+id = "pdi-opcua-test"
+outputs = ["opcua"]
+
+[source]
+type = "simulator"
+simulation_hz = 10
+
+[calibration]
+offset_x = 0.0
+offset_y = 0.0
+offset_z = 0.0
+scale_x = 1.0
+scale_y = 1.0
+scale_z = 1.0
+
+[opcua]
+endpoint = "opc.tcp://127.0.0.1:4841/wii/"
+namespace = "urn:raspberry:wii-remote-adapter"
+security_policies = ["NoSecurity"]
+allow_anonymous = true
+certificate_path = "opcua-certs/server.der"
+private_key_path = "opcua-certs/server-key.pem"
