@@ -1,5 +1,6 @@
 package io.github.kubischraumzentriert.pdi.opcua;
 
+import java.util.Objects;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
@@ -207,12 +208,35 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     if (secure && serverCertificate.getText().trim().isEmpty()) { error("Für einen sicheren Endpunkt muss das Serverzertifikat ausgewählt werden."); return; }
     if (!secure && !username.getText().trim().isEmpty()) { error("Benutzername und Passwort können nicht mit Security policy None verwendet werden."); return; }
     if (variable && !password.getText().matches("\\$\\{[A-Za-z0-9_.-]+}")) { error("Als Passwortvariable bitte eine Referenz wie ${OPCUA_PASSWORD} eintragen."); return; }
-    meta.setEndpoint(endpoint.getText().trim()); meta.setNamespaceUri(namespaceUri.getText().trim());
-    meta.setNodeIds(nodeIds.getText().trim()); meta.setPollingEnabled(pollingEnabled.getSelection());
-    meta.setPollingIntervalMs(interval.getText().trim()); meta.setPollCount(pollCount.getText().trim());
-    meta.setSecurityPolicy(policy.getText()); meta.setSecurityMode(mode.getText());
-    meta.setUsername(username.getText().trim()); meta.setPassword(password.getText());
-    meta.setPasswordVariable(variable); meta.setServerCertificate(serverCertificate.getText().trim());
+    String endpointValue = endpoint.getText().trim();
+    String namespaceValue = namespaceUri.getText().trim();
+    String nodeIdsValue = nodeIds.getText().trim();
+    String intervalValue = interval.getText().trim();
+    String pollCountValue = pollCount.getText().trim();
+    String policyValue = policy.getText();
+    String modeValue = mode.getText();
+    String usernameValue = username.getText().trim();
+    String passwordValue = password.getText();
+    String certificateValue = serverCertificate.getText().trim();
+    boolean changed = !Objects.equals(meta.getEndpoint(), endpointValue)
+        || !Objects.equals(meta.getNamespaceUri(), namespaceValue)
+        || !Objects.equals(meta.getNodeIds(), nodeIdsValue)
+        || !Objects.equals(meta.getPollingIntervalMs(), intervalValue)
+        || !Objects.equals(meta.getPollCount(), pollCountValue)
+        || meta.isPollingEnabled() != pollingEnabled.getSelection()
+        || !Objects.equals(meta.getSecurityPolicy(), policyValue)
+        || !Objects.equals(meta.getSecurityMode(), modeValue)
+        || !Objects.equals(meta.getUsername(), usernameValue)
+        || !Objects.equals(meta.getPassword(), passwordValue)
+        || meta.isPasswordVariable() != variable
+        || !Objects.equals(meta.getServerCertificate(), certificateValue);
+    meta.setEndpoint(endpointValue); meta.setNamespaceUri(namespaceValue);
+    meta.setNodeIds(nodeIdsValue); meta.setPollingEnabled(pollingEnabled.getSelection());
+    meta.setPollingIntervalMs(intervalValue); meta.setPollCount(pollCountValue);
+    meta.setSecurityPolicy(policyValue); meta.setSecurityMode(modeValue);
+    meta.setUsername(usernameValue); meta.setPassword(passwordValue);
+    meta.setPasswordVariable(variable); meta.setServerCertificate(certificateValue);
+    if (changed) meta.setChanged();
     result = stepname; shell.close();
   }
 
