@@ -6,6 +6,8 @@ Ein Pentaho Data Integration Plugin für OPC UA auf Basis von Eclipse Milo.
 
 Der erste MVP-Schritt **OPC UA Read** ist lokal gebaut, in PDI installiert und in Spoon gegen den lokalen Simulator ausgeführt worden. Die Transformation las `Sequence` erfolgreich und gab den Wert mit Status `Good` im JSON-Output aus. Zielumgebung ist PDI CE 9.4.0.0-343 mit Java 11.
 
+Das GitHub-Sammelrepository ist [`kubischraumzentriert/pdi-plugin`](https://github.com/kubischraumzentriert/pdi-plugin). Dort liegt dieses Plugin in `opc-ua-plugin/`; der Testserver liegt daneben in `opc-ua-server/`.
+
 ## MVP-Funktion
 
 - Endpoint, Namespace-URI, kommaseparierte String-NodeIds, Polling-Intervall und Anzahl der Polls sind konfigurierbar.

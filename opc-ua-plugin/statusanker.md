@@ -12,7 +12,9 @@ Das eigene Repository `kubischraumzentriert/opc_codesys_wiiremote` dient als lok
 
 ## Lokale Umgebung
 
-- Plugin-Repository: `pdi-opcua-plugin`, Branch `main`, noch ohne Remote.
+- Plugin-Quellrepository lokal: `pdi-opcua-plugin`, Branch `main`; lokaler Git-Verlauf enthält den Security-Commit `43eb82e`.
+- GitHub-Sammelrepository: [`kubischraumzentriert/pdi-plugin`](https://github.com/kubischraumzentriert/pdi-plugin), Branch `main`. Plugin liegt unter `opc-ua-plugin/`, der Simulator unter `opc-ua-server/`.
+- Der vorhandene Plugin-Verlauf wurde mit seinen Commit-Nachrichten in den Unterordner übertragen. Wegen der Verschiebung unter `opc-ua-plugin/` haben die GitHub-Commits neue Hashes; der lokale Quellverlauf wurde nicht umgeschrieben. Das lokale Plugin-Repository hat weiterhin kein direktes `origin`, da ein gewöhnlicher Push dessen Dateien ins Sammelrepo-Wurzelverzeichnis legen würde.
 - MVP-Basiscommit: `e674c44` (`Implement OPC UA Read MVP`); er hat nur einen Titel. Der nachfolgende Browse-/Preview-Commit enthält Titel und ausführliche Beschreibung. Für weitere Commits gilt dasselbe Format: Motivation, wesentliche Änderungen und tatsächliches Prüfergebnis.
 - PDI CE **9.4.0.0-343**: `../work/pdi-runtime/data-integration`.
 - Temurin **JDK 11.0.33.1** und Apache Maven **3.10.2**: `../work/tools`; System-Java 25 bleibt unverändert.
@@ -57,6 +59,7 @@ Das eigene Repository `kubischraumzentriert/opc_codesys_wiiremote` dient als lok
 - Lokale Simulator-Kopie erweitert: Security Policies einstellbar; anonymer Zugriff konfigurierbar; Testbenutzer kommt ausschließlich aus `OPCUA_TEST_USERNAME` / `OPCUA_TEST_PASSWORD`; Authentifizierung wird nicht mit `NoSecurity` angeboten; Serverzertifikat und privater Schlüssel werden persistiert. `../work/opcua-wii-simulator.toml` bleibt standardmäßig anonym mit `NoSecurity`, um vorhandene Tests nicht umzustellen.
 - `./scripts/build.sh` ergab `BUILD SUCCESS` für das Plugin-ZIP; Maven übersprang Tests. Python-Syntaxprüfung (`compileall`) sowie Abgleich der Konfigurations- und Security-APIs gegen lokal vorhandene asyncua-1.1.8-Definitionen waren erfolgreich. `git diff --check` ist sauber. Der sichere End-to-End-Lauf in Spoon steht noch aus.
 - Das neue ZIP wurde mit `./scripts/install-local.sh` in `../work/pdi-runtime/data-integration/plugins/pdi-opcua-plugin` installiert. PDI beim nächsten Test vollständig neu starten, damit die Änderungen geladen werden.
+- Der Python-Testserver wurde zusätzlich als eigenständiges, auf den OPC-UA-Testbetrieb zugeschnittenes Unterprojekt nach `opc-ua-server/` ins GitHub-Sammelrepo aufgenommen. Enthalten sind der synthetische Daten-Generator, Servercode, Beispielkonfiguration, Tests und die Anleitung für `OPCUA_TEST_USERNAME` / `OPCUA_TEST_PASSWORD`. Virtuelle Python-Umgebungen und generierte private Zertifikate wurden ausgeschlossen; `opcua-certs/` ist ignoriert.
 - Anleitung für den sicheren Simulatorstart, Umgebungsvariablen, Zertifikatspfad und beide Passwortoptionen in `docs/local-setup.md` ergänzt; README und Fahrplan aktualisiert.
 
 ## Offene Punkte und nächste Schritte
@@ -66,7 +69,7 @@ Das eigene Repository `kubischraumzentriert/opc_codesys_wiiremote` dient als lok
 3. Simulator auf `Basic256Sha256_SignAndEncrypt` mit Testaccount konfigurieren und sichere Verbindung, ungültige Zugangsdaten, Zertifikatsfehler sowie `${OPCUA_PASSWORD}` manuell prüfen.
 4. Fehler- und Stop-Verhalten für Verbindungsabbrüche und Polling sauber behandeln.
 5. Danach typisierte PDI-Ausgabe, Subscriptions und Schreiben priorisieren.
-6. Erst später ein Remote-Repository einrichten.
+6. Sicheren Spoon-Lauf manuell prüfen und den lokalen Plugin-Arbeitsablauf für weitere Commits mit der GitHub-Unterordnerstruktur abstimmen.
 
 ## Commit-Pflege
 
