@@ -19,11 +19,14 @@
 - Passwortspeicher als PDI-`Encrypted` oder Umgebungsvariablen-Referenz wie `${OPCUA_PASSWORD}`. PDI-`Encrypted` ist reversible Verschleierung, kein Hash und kein starker Verschlüsselungsschutz.
 - Step-Dialog in **Verbindung & Lesen** und **Sicherheit** gegliedert. Polling ist optional; `poll count = 0` bedeutet unbegrenzt, positive Zahlen begrenzen die Durchläufe. Bei ausgeschaltetem Polling wird einmal gelesen.
 - Lokalen asyncua-Simulator um konfigurierbare moderne Security-Policies, optionalen anonymen Zugriff, Umgebungsvariablen für einen Testaccount und persistente Serverzertifikate erweitert. Bisherige anonyme NoSecurity-Einstellung bleibt Standard.
+- Podman-Container unter Ubuntu/WSL gebaut und gestartet. Windows erreicht den Server über die WSL-IP; ein OPC-UA-Client las `Sequence`, und der Nutzer bestätigte den Zugriff aus Spoon. Der anonyme Testzugriff ist auf Browse/Read ohne Write/Call beschränkt.
 - Plugin erfolgreich gepackt (Build übersprang Tests); sicherer Dialog wurde noch nicht manuell in Spoon gegen den neu konfigurierten Simulator durchgespielt.
 
-## Nächste Phase: Stabilisierung
+## Nächste Phase: Plattform-Validierung und Stabilisierung
 
 - Speichern-Hinweis für Änderungen im OPC-UA-Step in Spoon bestätigt; Polling-Einstellungen nach Speichern wirksam.
+- Windows-Build mit JDK 11 und passender SWT-API erfolgreich ausgeführt (1. Dezember 2026; Tests übersprungen). Der Nutzer bestätigte den Serverzugriff aus Spoon über die WSL-IP. Einen begrenzten OPC-UA-Lauf mit erwarteten Feldern noch nachweisen.
+- Den Linux-Build und Plugin-Lauf nach Einführung der parallelen Windows-Skripte erneut nachweisen.
 - Gebrowste NodeId-Angaben beim Speichern und Wiederöffnen einer `.ktr`-Transformation prüfen.
 - Fehlerpfade, ungültige NodeIds, Verbindungsabbrüche, Timeouts und Stop-Verhalten behandeln.
 - Polling und Ressourcenschließung bei mehreren Steps/Kopien prüfen.
@@ -35,7 +38,7 @@
 - Sichere Verbindung und neues Polling-Verhalten im Spoon gegen den Simulator prüfen, inklusive falscher Zugangsdaten, Zertifikatswechsel, Variable `${OPCUA_PASSWORD}`, endlicher und unendlicher Polls.
 - Erweiterte Browse/Discovery, Subscriptions und Schreibzugriff.
 - Laufzeit- und PDI-Versionen breiter dokumentieren und automatisierte Tests ergänzen.
-- Remote-Repository erst nach weiterem lokalem Fortschritt einrichten.
+- Weitere Code-, Build- und CI-Änderungen über Feature-Branch und PR nach `main` entwickeln; siehe `../../docs/development/WORKFLOW.md`.
 
 ## MVP-Entscheidung
 

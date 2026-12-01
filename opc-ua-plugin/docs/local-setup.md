@@ -1,6 +1,25 @@
 # Lokale Entwicklungsumgebung
 
-## Installierte Komponenten
+Das Plugin wird auf Windows und Linux aus derselben Java-Codebasis gebaut. Build- und Installationsskripte verwenden die jeweilige SWT-API aus der lokalen PDI-Installation; der Supportstatus und seine Nachweise stehen in [statusanker.md](../statusanker.md).
+
+Ausführliche Schritte für beide Systeme stehen in [install-from-github.md](install-from-github.md). `PDI_HOME` zeigt auf das Verzeichnis `data-integration`, `PDI_JAVA_HOME` auf ein JDK 11.
+
+## Windows
+
+PowerShell-Skripte und `.bat`-Starter sind verfügbar. Setze `PDI_HOME` und `PDI_JAVA_HOME`, wechsle nach `opc-ua-plugin/` und führe aus:
+
+```powershell
+$env:PDI_HOME = 'C:/Pfad/zu/data-integration'
+$env:PDI_JAVA_HOME = 'C:/Pfad/zu/jdk-11'
+.\scripts\build.bat
+.\scripts\install-local.bat
+```
+
+Spoon vor der Installation vollständig schließen. Ein vorhandener Plugin-Ordner wird als Sicherung erhalten. Spoon anschließend neu starten. Der Start über `spoon.bat` wurde auf der Windows-Entwicklungsinstallation bestätigt; der Plugin-Lauf dort ist noch nicht bestätigt.
+
+## Bisherige lokale Linux-Entwicklungsumgebung
+
+Die folgenden Pfade und Hinweise beschreiben den bisherigen Linux-Arbeitsplatz. Sie sind keine Pflichtpfade für Windows:
 
 | Komponente | Lokaler Pfad |
 |---|---|
@@ -11,31 +30,22 @@
 | Pentaho-Metastore | `../work/pdi-home/metastore` |
 | Beispieltransformationen | `../work/pdi-transformations` |
 
-Die Werkzeuge liegen im lokalen Workspace, nicht im Git-Repository und ändern weder das System-Java noch systemweite Pakete.
+Die Werkzeuge liegen außerhalb des Git-Repositories und ändern weder das System-Java noch systemweite Pakete.
 
-## Plugin bauen
-
-Vom Repository-Verzeichnis aus:
+### Linux-Build und Installation
 
 ```sh
+export PDI_HOME="/pfad/zu/data-integration"
+export PDI_JAVA_HOME="/pfad/zu/jdk-11"
 ./scripts/build.sh
-```
-
-Das Skript stellt zunächst die installierten PDI-9.4-JARs und SWT-Klassen in den projektbezogenen Maven-Cache `../work/m2`, dann baut es das Plugin-ZIP. Milo wird aus Maven Central bezogen. Die Pentaho `settings.xml` wird für diesen lokalen Build nicht benötigt.
-
-ZIP installieren (Spoon vorher schließen):
-
-```sh
 ./scripts/install-local.sh
 ```
 
-Danach Spoon über `../work/start-pdi.sh` starten. Das Plugin erscheint als Transformation-Step **OPC UA Read**, sofern die PDI-Plugin-Registrierung es korrekt erkannt hat.
+Das Build-Skript stellt PDI-9.4-JARs und Linux-SWT-Klassen im projektbezogenen Maven-Cache bereit. Milo wird aus Maven Central bezogen. Spoon vor der Installation vollständig schließen.
 
-Für Downloads aus GitHub und Installation in eine andere vorhandene PDI-9.4-Installation siehe [docs/install-from-github.md](install-from-github.md). Build- und Installationsskripte unterstützen dafür `PDI_HOME` und `PDI_JAVA_HOME`.
+### Spoon unter Linux starten
 
-## Spoon starten
-
-Vom Arbeitsbereich aus den lokalen Starter verwenden:
+Vom Workspace aus den lokalen Starter verwenden:
 
 ```sh
 ../work/start-pdi.sh
@@ -43,7 +53,7 @@ Vom Arbeitsbereich aus den lokalen Starter verwenden:
 
 Der Starter wählt JDK 11, das lokale PDI-Benutzerprofil und standardmäßig das helle `Kali-Light`-GTK-Theme, damit Spoon-Beschriftungen lesbar sind. Ein bereits gesetztes `GTK_THEME` wird beibehalten.
 
-Der Starter setzt `PENTAHO_METASTORE_FOLDER` auf `../work/pdi-home/metastore`, damit PDI seine Sperrdatei im Projektarbeitsbereich anlegt. Beispiel-Transformationen bitte im Ordner `../work/pdi-transformations` speichern; `Downloads` liegt außerhalb des beschreibbaren Projektbereichs.
+Der Starter setzt `PENTAHO_METASTORE_FOLDER` auf `../work/pdi-home/metastore`, damit PDI seine Sperrdatei im Projektarbeitsbereich anlegt. Beispieltransformationen bitte in `../work/pdi-transformations` speichern.
 
 Für den Start auf dieser Linux-Umgebung wurde das im PDI-ZIP enthaltene SWT-JAR unter `data-integration/libswt/linux/x86_64/` entpackt und der vom Launcher erwartete `../libswt`-Pfad als lokaler Symlink angelegt. Diese Anpassungen betreffen nur die Runtime unter `work/pdi-runtime` und werden nicht versioniert.
 
@@ -51,7 +61,9 @@ PDI 9.4 startet, kann aber das SWT-Browser-Widget nicht initialisieren: Die mitg
 
 ## OPC-UA-Testserver
 
-Als lokaler Testserver dient eine lokale Kopie des eigenen Referenz-Repositories `kubischraumzentriert/opc_codesys_wiiremote`. Der Simulator läuft ohne Wii-Hardware und ohne PostgreSQL. Er bindet nur an localhost.
+Der Testserver nutzt die synthetische Datenquelle und benötigt weder Wii-Hardware noch PostgreSQL. Für den Containerbetrieb mit Podman unter Windows/WSL und die aktuelle Endpoint-Adresse siehe [Podman-Simulatoranleitung](../../docs/podman-opcua-simulator.md).
+
+Für den direkten lokalen Start dient die vorhandene Arbeitskopie des Referenz-Repositories `kubischraumzentriert/opc_codesys_wiiremote`. Dieser Modus bindet nur an localhost.
 
 ```sh
 ../work/start-opcua-simulator.sh

@@ -23,48 +23,37 @@ Das GitHub-Sammelrepository ist [`kubischraumzentriert/pdi-plugin`](https://gith
 
 ## Voraussetzungen
 
-- PDI CE 9.4.0.0-343 (lokal entpackt, nicht Teil dieses Repositories)
-- Temurin JDK 11.0.33.1 für den SDK-Build (System-Java 25 bleibt unverändert)
-- Apache Maven 3.10.2
-- Pentaho Maven `settings.xml` gemäß SDK-Projekt (nur falls die PDI-Abhängigkeiten nicht aus dem lokalen Runtime-Ordner bezogen werden)
+- Pentaho PDI CE **9.4.0.0-343** (außerhalb dieses Repositories installiert)
+- JDK 11 und Maven 3.6 oder neuer
+- Für den Build die zur Plattform passende SWT-Datei der PDI-Installation:
+  - Windows x64: `PDI_HOME/libswt/win64/swt.jar`
+  - Linux x86_64: `PDI_HOME/libswt/linux/x86_64/swt.jar`
+- Netzwerkzugriff auf Maven Central für Eclipse Milo und weitere öffentliche Abhängigkeiten
 
-## Lokale Installation
+## Bauen und lokal installieren
 
-PDI liegt außerhalb dieses Repositories unter `../work/pdi-runtime/data-integration`. Der Runtime-Ordner ist absichtlich nicht versioniert.
+Der Build verwendet `PDI_HOME` als Verzeichnis `data-integration` und `PDI_JAVA_HOME` als JDK-11-Pfad. `MAVEN_BIN` kann gesetzt werden, wenn Maven nicht im `PATH` liegt. Das Build-Ergebnis ist ein gemeinsames ZIP; die lokale PDI-Installation bleibt betriebssystemspezifisch. Der Build- und Installationsablauf ist in [docs/install-from-github.md](docs/install-from-github.md) beschrieben.
 
-Die Start- und Einrichtungshinweise stehen in [docs/local-setup.md](docs/local-setup.md).
+Windows PowerShell (aus `opc-ua-plugin/`):
 
-Eine Schritt-für-Schritt-Anleitung für authentifizierte, verschlüsselte Simulatorverbindungen steht ebenfalls dort.
-
-Für das Herunterladen aus GitHub und die Integration in eine vorhandene PDI-Installation siehe [docs/install-from-github.md](docs/install-from-github.md).
-
-## Bauen
-
-Mit dem lokal eingerichteten PDI/JDK/Maven-Setup:
-
-```bash
-./scripts/build.sh
+```powershell
+$env:PDI_HOME = 'C:/Pfad/zu/data-integration'
+$env:PDI_JAVA_HOME = 'C:/Pfad/zu/jdk-11'
+.\scripts\build.bat
+.\scripts\install-local.bat
 ```
 
-Das Plugin-ZIP landet unter `target/pdi-opcua-plugin-0.1.0-SNAPSHOT.zip`. Der lokale Build installiert die PDI-JARs aus `../work/pdi-runtime/data-integration` in den projektbezogenen Maven-Cache `../work/m2` und lädt Milo aus Maven Central.
+Linux:
 
-Zum Ablegen in der lokalen PDI-Installation (Spoon vorher schließen):
-
-```bash
+```sh
+export PDI_HOME='/pfad/zu/data-integration'
+export PDI_JAVA_HOME='/pfad/zu/jdk-11'
+./scripts/build.sh
 ./scripts/install-local.sh
 ```
 
+Spoon vor der Installation vollständig schließen. Ein vorhandener Plugin-Ordner wird als Sicherung umbenannt; anschließend Spoon neu starten. Lokale Runtime-Dateien und Maven-Caches werden nicht versioniert.
+
+Die Start- und Einrichtungshinweise stehen außerdem in [docs/local-setup.md](docs/local-setup.md). Dort ist auch der authentifizierte Simulatorbetrieb dokumentiert.
+
 Der erste Step liest kommaseparierte NodeIds, pro Abfrage eine Zeile je Node. Manuell eingegebene IDs verwenden die konfigurierte Namespace-URI; im Browser ausgewählte IDs tragen ihre eigene URI. Standardmäßig ist `Sequence` aus dem lokalen Simulator konfiguriert. Das Feld `value` wird vorerst als String ausgegeben.
-
-## Commits
-
-Commits erhalten künftig einen kurzen Titel und einen Beschreibungstext mit Zweck, wesentlichen Änderungen und Prüfergebnis. Zum Beispiel:
-
-```text
-Harden OPC UA step initialization
-
-Exclude PDI-provided SLF4J from the plugin bundle to avoid a classloader
-conflict. Rebuild and install the plugin; verify a Sequence read in Spoon.
-```
-
-Prüfergebnisse müssen konkret benannt werden: etwa Build erfolgreich, manuelle Spoon-Ausführung erfolgreich oder Tests nicht ausgeführt. Der lokale MVP-Commit `e674c44` hat nur einen Titel und keinen Beschreibungstext.

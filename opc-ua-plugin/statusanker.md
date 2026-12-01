@@ -6,24 +6,20 @@ Bei künftiger Arbeit an diesem Projekt wird dieser Statusanker nach relevanten 
 
 ## Ziel und Rahmen
 
-Ein lokales Pentaho Data Integration Plugin für OPC UA auf Basis von Eclipse Milo entwickeln. PDI CE 9.4.0.0-343 und Java 11 bilden die erste Zielumgebung. Das Git-Repository bleibt vorerst lokal; ein Remote wird erst nach einem belastbaren Zwischenstand ergänzt.
+Ein lokales Pentaho Data Integration OPC-UA-Plugin auf Basis von Eclipse Milo entwickeln und auf Windows sowie Linux betreiben. Erste Zielumgebung ist PDI CE 9.4.0.0-343 mit Java 11.
 
-Das eigene Repository `kubischraumzentriert/opc_codesys_wiiremote` dient als lokaler OPC-UA-Testserver. Es ist eine Anregung und Testumgebung; sein Code wird nicht ins Plugin übernommen.
+Das kanonische Repository ist das öffentliche GitHub-Sammelrepository `kubischraumzentriert/pdi-plugin`; Plugin und Testserver liegen in `opc-ua-plugin/` und `opc-ua-server/`. Dieses lokale Projekt arbeitet direkt mit dem Sammelrepository und dessen `origin`.
+
+Accepted-Plattformstrategie gemäß ADR-001: eine Java-Codebasis und ein gemeinsames Plugin-ZIP, mit separaten Build-/Installationsskripten für Windows und Linux. Das ZIP wird in `PDI_HOME/plugins/pdi-opcua-plugin` entpackt; nach einem Spoon-Neustart ist der Step verfügbar. Der beidseitige Laufzeitsupport ist erst nach Build, Installation, Spoon-Dialog und einem begrenzten OPC-UA-Lauf je Plattform bestätigt.
+
+Das eigene Repository `kubischraumzentriert/opc_codesys_wiiremote` dient als Referenz für den lokalen OPC-UA-Testserver. Sein Code wird nicht ins Plugin übernommen.
 
 ## Lokale Umgebung
 
-- Plugin-Quellrepository lokal: `pdi-opcua-plugin`, Branch `main`; lokaler Git-Verlauf enthält den Security-Commit `43eb82e`.
-- GitHub-Sammelrepository: [`kubischraumzentriert/pdi-plugin`](https://github.com/kubischraumzentriert/pdi-plugin), Branch `main`. Plugin liegt unter `opc-ua-plugin/`, der Simulator unter `opc-ua-server/`.
-- Der vorhandene Plugin-Verlauf wurde mit seinen Commit-Nachrichten in den Unterordner übertragen. Wegen der Verschiebung unter `opc-ua-plugin/` haben die GitHub-Commits neue Hashes; der lokale Quellverlauf wurde nicht umgeschrieben. Das lokale Plugin-Repository hat weiterhin kein direktes `origin`, da ein gewöhnlicher Push dessen Dateien ins Sammelrepo-Wurzelverzeichnis legen würde.
-- MVP-Basiscommit: `e674c44` (`Implement OPC UA Read MVP`); er hat nur einen Titel. Der nachfolgende Browse-/Preview-Commit enthält Titel und ausführliche Beschreibung. Für weitere Commits gilt dasselbe Format: Motivation, wesentliche Änderungen und tatsächliches Prüfergebnis.
-- PDI CE **9.4.0.0-343**: `../work/pdi-runtime/data-integration`.
-- Temurin **JDK 11.0.33.1** und Apache Maven **3.10.2**: `../work/tools`; System-Java 25 bleibt unverändert.
-- Projektbezogener Maven-Cache: `../work/m2`.
-- Build-Skript erstellt ein Compile-JAR für die entpackten SWT-Klassen aus der lokalen PDI-Installation und installiert PDI-JARs in den Maven-Cache. Pentaho `settings.xml` ist für diesen lokalen Build nicht erforderlich.
-- Spoon-Starter: `../work/start-pdi.sh`; setzt JDK 11, `KETTLE_HOME=../work/pdi-home` und standardmäßig `GTK_THEME=Kali-Light`.
-- Spoon-Starter setzt jetzt außerdem `PENTAHO_METASTORE_FOLDER=../work/pdi-home/metastore` und erstellt `../work/pdi-transformations` als Speicherort für Test-KTRs. Dadurch bleibt die Metastore-Sperrdatei im Projektarbeitsbereich.
-- PDI-SWT-Nativbibliotheken wurden aus dem mitgelieferten SWT-JAR entpackt; die Launcher-Pfade unter `work/pdi-runtime` sind angepasst. Diese Runtime-Dateien sind nicht Teil des Git-Repositories.
-- Bekannte Startmeldungen: eingebettetes WebKitGTK wird nicht gefunden (für den OPC-UA-Step nicht erforderlich), dazu GTK-Warnungen zu `GDK_NATIVE_WINDOWS` und Separator-Breite. Spoon startet trotzdem.
+- Windows: PDI CE 9.4.0.0-343 ist außerhalb des Repositories installiert. Spoon startet über die vorhandene `.bat`. Portables Temurin JDK 11.0.33.1 und Apache Maven 3.10.2 liegen unter `../work/tools`; Java 25 bleibt das System-Java. Der Windows-Build gegen die lokale PDI- und SWT-API ist am 1. Dezember 2026 erfolgreich. Podman 4.9.3 läuft in Ubuntu/WSL; der OPC-UA-Testcontainer ist gestartet. Windows erreicht den Server über die aktuelle WSL-IP, nicht über `127.0.0.1`; ein isolierter Windows-asyncua-Client las `Sequence`. Der Nutzer bestätigte am 1. Dezember den Zugriff aus Spoon über die WSL-IP. Ein begrenzter Transformationslauf unter Windows steht noch aus.
+- Linux: frühere lokale Entwicklung nutzte PDI unter `../work/pdi-runtime/data-integration`, Temurin JDK 11.0.33.1 und Maven 3.10.2 unter `../work/tools`. Diese Runtime-Dateien sind nicht versioniert.
+- Für Skripte `PDI_HOME` auf `data-integration` und `PDI_JAVA_HOME` auf JDK 11 setzen. Betriebssystemspezifische Rechnerpfade bleiben außerhalb der dauerhaften Projektvorgaben.
+- Der frühere Plugin-Unterordnerverlauf wurde in `opc-ua-plugin/` integriert. Der aktuelle Git-Root ist das Sammelrepository, nicht ein separates Plugin-Repository.
 
 ## OPC-UA-Testserver
 
@@ -43,6 +39,8 @@ Das eigene Repository `kubischraumzentriert/opc_codesys_wiiremote` dient als lok
 - Ausgabe pro Node und Abfrage: `node_id`, `value`, `status`, `source_timestamp`. `value` ist in diesem MVP vorerst String.
 - Milo **0.6.16** ist als Java-11-kompatible Linie eingebunden. Milo 1.x benötigt Java 17+, daher passt diese Linie zur installierten PDI-Runtime.
 - Build erfolgreich mit `./scripts/build.sh`; Maven meldete `BUILD SUCCESS`. Maven übersprang Tests (`-DskipTests`); es wurden keine Tests hinzugefügt oder ausgeführt.
+- Windows-Build mit `scripts/build.ps1`, PDI CE 9.4.0.0-343, Temurin 11.0.33.1 und Maven 3.10.2 ergab am 1. Dezember 2026 `BUILD SUCCESS`. Maven lud die öffentlichen Abhängigkeiten aus Maven Central; der Build übersprang Tests (`-DskipTests`). Das ZIP `target/pdi-opcua-plugin-0.1.0-SNAPSHOT.zip` wurde erzeugt und der Paketinhalt beginnt mit `pdi-opcua-plugin/`. Eine PowerShell-7-Inkompatibilität bei der stderr-Ausgabe von `java -version` wurde im Buildskript behoben. Build-Erfolg belegt noch keinen Plugin-Lauf in Spoon.
+- Podman-Simulator: Image aus `opc-ua-server/Containerfile` mit asyncua 1.1.8 gebaut und Container `pdi-opcua-simulator` in Ubuntu/WSL gestartet; Port `4841/tcp` ist veröffentlicht. Ein Windows-asyncua-1.1.8-Client löste die Namespace-URI zu Index 2 auf und las `Sequence=1928`; der Containerclient las zuvor `Sequence=189`. Der Nutzer bestätigte den Zugriff aus Spoon über die WSL-IP. Anonyme Sessions dürfen laut gesetzter Rollenregel Browse/Read, aber nicht Write/Call. Die IP kann sich nach WSL-Neustarts ändern. Details stehen in `../docs/podman-opcua-simulator.md` und Proposed ADR-002.
 - Paket: `target/pdi-opcua-plugin-0.1.0-SNAPSHOT.zip` (ca. 18 MB, einschließlich Milo-Laufzeitabhängigkeiten).
 - Paket wurde mit `./scripts/install-local.sh` nach `../work/pdi-runtime/data-integration/plugins/pdi-opcua-plugin` installiert.
 - Der erste Dialog-Aufruf meldete `Unable to find class loader for plugin: OpcUaRead/OPC UA Read`. Die separate Klassenlader-Gruppe wurde entfernt und `getDialog(Shell, StepMetaInterface, TransMeta, String)` nach SDK-Muster ergänzt. Anschließend ließen sich Step und Transformation öffnen.
@@ -74,7 +72,7 @@ Das eigene Repository `kubischraumzentriert/opc_codesys_wiiremote` dient als lok
 2. Simulator auf `Basic256Sha256_SignAndEncrypt` mit Testaccount konfigurieren und sichere Verbindung, ungültige Zugangsdaten, Zertifikatsfehler sowie `${OPCUA_PASSWORD}` manuell prüfen.
 3. Fehler- und Stop-Verhalten für Verbindungsabbrüche und Polling sauber behandeln.
 4. Danach typisierte PDI-Ausgabe, Subscriptions und Schreiben priorisieren.
-5. Sicheren Spoon-Lauf manuell prüfen und den lokalen Plugin-Arbeitsablauf für weitere Commits mit der GitHub-Unterordnerstruktur abstimmen.
+5. Einen begrenzten OPC-UA-Transformationslauf mit erwarteten Ausgabefeldern unter Windows bestätigen. Außerdem den Linux-Build nach den Plattformskript-Änderungen erneut nachvollziehen. Branch- und PR-Ablauf siehe `../docs/development/WORKFLOW.md`.
 
 ## Commit-Pflege
 

@@ -11,7 +11,6 @@
     <maven.compiler.release>11</maven.compiler.release>
     <pdi.version>9.4.0.0-343</pdi.version>
     <milo.version>0.6.16</milo.version>
-    <pdi.home>${project.basedir}/../work/pdi-runtime/data-integration</pdi.home>
   </properties>
   <dependencies>
     <dependency>
