@@ -4,7 +4,7 @@ Ein Pentaho Data Integration Plugin für OPC UA auf Basis von Eclipse Milo.
 
 ## Status
 
-Der Step **OPC UA Read** unterstützt Einzel-Lesevorgang, Polling und optionalen Trigger-Modus über eine Milo-Subscription. Trigger-/Snapshot-Logik und positives Deadband wurden gegen den lokalen Simulator integriert getestet; Unit-/Regressionstests und Java-11-Build sind erfolgreich. Spoon-Validierung dieser neuen Trigger-Einstellungen steht noch aus. Zielumgebung ist PDI CE 9.4.0.0-343 mit Java 11.
+Release **0.1.0** des Steps **OPC UA Read** unterstützt Einzel-Lesevorgang, Polling und optionalen Trigger-Modus über eine Milo-Subscription. Trigger, Deadband, Batch-Zustellung und Snapshot-Ausgabe wurden mit Spoon und `pan` gegen den lokalen Simulator geprüft. Zielumgebung ist PDI CE 9.4.0.0-343 mit Java 11; Details und bekannte Prüfumgebung stehen in [CHANGELOG.md](CHANGELOG.md).
 
 Das GitHub-Sammelrepository ist [`kubischraumzentriert/pdi-plugin`](https://github.com/kubischraumzentriert/pdi-plugin). Dort liegt dieses Plugin in `opc-ua-plugin/`; der Testserver liegt daneben in `opc-ua-server/`.
 
@@ -50,7 +50,7 @@ Mit dem lokal eingerichteten PDI/JDK/Maven-Setup:
 
 Der Build führt die Unit- und Regressionstests aus. Der Milo-Integrationstest wird übersprungen, sofern `OPCUA_INTEGRATION_TEST=true` nicht gesetzt ist.
 
-Das Plugin-ZIP landet unter `target/pdi-opcua-plugin-0.1.0-SNAPSHOT.zip`. Der lokale Build installiert die PDI-JARs aus `../../work/pdi-runtime/data-integration` in den projektbezogenen Maven-Cache `../../work/m2` und lädt Milo aus Maven Central.
+Das Plugin-ZIP landet unter `target/pdi-opcua-plugin-0.1.0.zip`. Der GitHub-Release stellt dieses ZIP als Installationspaket bereit. Der lokale Build installiert die PDI-JARs aus `../../work/pdi-runtime/data-integration` in den projektbezogenen Maven-Cache `../../work/m2` und lädt Milo aus Maven Central.
 
 Den Integrationstest gegen den laufenden lokalen Simulator explizit starten:
 

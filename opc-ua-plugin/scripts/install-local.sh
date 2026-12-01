@@ -8,7 +8,15 @@ if [[ ! -d "$workspace_dir/work/pdi-runtime/data-integration" \
   workspace_dir="$(cd "$workspace_dir/.." && pwd)"
 fi
 pdi_home="${PDI_HOME:-$workspace_dir/work/pdi-runtime/data-integration}"
-archive="$repo_dir/target/pdi-opcua-plugin-0.1.0-SNAPSHOT.zip"
+plugin_version="$(python3 - "$repo_dir/pom.xml" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+root = ET.parse(sys.argv[1]).getroot()
+print(root.findtext("{http://maven.apache.org/POM/4.0.0}version"))
+PY
+)"
+archive="$repo_dir/target/pdi-opcua-plugin-$plugin_version.zip"
 plugin_dir="$pdi_home/plugins/pdi-opcua-plugin"
 
 if [[ ! -f "$archive" ]]; then

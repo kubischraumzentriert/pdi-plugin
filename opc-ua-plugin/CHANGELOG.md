@@ -1,0 +1,16 @@
+# Changelog
+
+## 0.1.0 — 2026-12-01
+
+Erste versionierte Veröffentlichung des OPC-UA-Read-Steps für PDI CE 9.4.0.0-343 und Java 11.
+
+- Einmaliges Lesen und zeitgesteuertes Polling mit endlicher oder unbegrenzter Anzahl.
+- Optionale Milo-Subscription mit Trigger-Node, absolutem Deadband und Snapshot-Lesen der ausgewählten Datenknoten.
+- `capture_id` gruppiert die Ausgabezeilen eines Polling-Zyklus oder einer Trigger-Aufnahme.
+- Browse, Preview, OPC-UA-Benutzeranmeldung sowie sichere Policies und Zertifikatsprüfung.
+- Passwortspeicher als PDI-`Encrypted`-Wert oder Umgebungsvariablen-Referenz.
+- Ausführbare PDI-KTR-Fixtures, JUnit-Tests und Pan-Regressionen.
+
+Prüfung: Java-11-Build mit 6 erfolgreichen Unit-/Regressionstests; beide opt-in Milo-Integrationstests und alle fünf Pan-Szenarien gegen den Simulator bestanden. Der Build und die Spoon-Prüfung erfolgten unter Linux mit PDI 9.4.0.0-343. Windows-Buildskripte und ein vollständiger Windows-Spoon-Lauf sind noch nicht validiert.
+
+SHA-256 des Release-ZIPs: `db35c926a25167299396e874968a5e37438e894f4cbf89ee681e32977f61d090`.

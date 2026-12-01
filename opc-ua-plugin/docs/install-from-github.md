@@ -1,6 +1,15 @@
 # Plugin aus GitHub herunterladen und installieren
 
-Diese Anleitung baut das OPC-UA-Plugin aus dem GitHub-Quellcode und installiert es in eine vorhandene Linux-PDI-Installation.
+Diese Anleitung beschreibt den Download des OPC-UA-Plugin-ZIPs aus einem GitHub-Release oder den Bau aus dem Quellcode. Die Build-Schritte setzen eine Linux-PDI-Installation voraus.
+
+## Release-ZIP installieren
+
+1. Öffne die [Releases des PDI-Sammelrepositories](https://github.com/kubischraumzentriert/pdi-plugin/releases) und lade `pdi-opcua-plugin-0.1.0.zip` herunter.
+2. Schließe Spoon vollständig.
+3. Entpacke die ZIP-Datei in `<PDI-Installation>/data-integration/plugins/`.
+4. Starte Spoon erneut. Der Step **OPC UA Read** erscheint unter **Input**.
+
+Das Plugin-ZIP enthält seine Milo-Laufzeitabhängigkeiten. PDI und SWT sind Bestandteil der jeweiligen PDI-Installation und werden nicht mit dem Plugin ausgeliefert.
 
 ## Voraussetzungen
 
@@ -13,27 +22,27 @@ Andere PDI-Versionen und Plattformen wurden mit diesem Plugin-Build noch nicht g
 
 ## 1. Quellcode herunterladen
 
-Öffne das [GitHub-Sammelrepository](https://github.com/kubischraumzentriert/pdi-plugin), klicke **Code → Download ZIP** und entpacke das Archiv. Das Plugin liegt im Unterverzeichnis `opc-ua-plugin/`.
+Für exakt den Quellstand des Releases `0.1.0` den Tag `v0.1.0` herunterladen oder auschecken. Das Plugin liegt im Unterverzeichnis `opc-ua-plugin/`.
 
 Alternativ im Terminal:
 
 ```sh
-git clone https://github.com/kubischraumzentriert/pdi-plugin.git
+git clone --branch v0.1.0 --depth 1 https://github.com/kubischraumzentriert/pdi-plugin.git
 cd pdi-plugin/opc-ua-plugin
 ```
 
 Nach dem Download des ZIP-Archivs entsprechend in das entpackte Verzeichnis `pdi-plugin-main/opc-ua-plugin/` wechseln.
 
-Wenn das Repository bereits geklont wurde, vor dem Build den neuesten Stand von GitHub holen:
+Wenn das Repository bereits geklont wurde, den Release-Tag abrufen und auschecken:
 
 ```sh
 cd /pfad/zu/pdi-plugin
-git fetch origin
-git pull --ff-only origin main
+git fetch origin --tags
+git checkout v0.1.0
 cd opc-ua-plugin
 ```
 
-`git fetch` aktualisiert die Remote-Referenzen. Der Fast-forward-Pull übernimmt anschließend `main` in den aktuellen lokalen Branch; bei lokalen Änderungen, die einen Fast-forward verhindern, diese zuerst sichern oder committen.
+Damit baust du exakt den Quellstand des Releases. Für einen späteren Entwicklungsstand kann stattdessen der jeweilige Feature-Branch ausgecheckt werden.
 
 ## 2. Vorhandene PDI- und JDK-Pfade setzen
 
@@ -61,7 +70,7 @@ Im Verzeichnis `opc-ua-plugin/`:
 Das fertige Paket liegt anschließend hier:
 
 ```text
-target/pdi-opcua-plugin-0.1.0-SNAPSHOT.zip
+target/pdi-opcua-plugin-0.1.0.zip
 ```
 
 Der Build verwendet die PDI-JARs aus `PDI_HOME`, sodass keine Pentaho-Zugangsdaten für ein Maven-Repository benötigt werden. Milo und weitere öffentliche Abhängigkeiten werden aus Maven Central geladen.
@@ -79,7 +88,7 @@ Das Skript ersetzt den vorhandenen Plugin-Ordner `PDI_HOME/plugins/pdi-opcua-plu
 Alternativ das ZIP selbst entpacken:
 
 ```sh
-unzip -o target/pdi-opcua-plugin-0.1.0-SNAPSHOT.zip -d "$PDI_HOME/plugins"
+unzip -o target/pdi-opcua-plugin-0.1.0.zip -d "$PDI_HOME/plugins"
 ```
 
 Danach Spoon aus derselben PDI-Installation starten:

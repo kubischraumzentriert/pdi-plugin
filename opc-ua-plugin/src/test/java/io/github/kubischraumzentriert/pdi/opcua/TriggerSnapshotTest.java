@@ -1,6 +1,7 @@
 package io.github.kubischraumzentriert.pdi.opcua;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue;
 import org.eclipse.milo.opcua.stack.core.types.builtin.NodeId;
@@ -12,13 +13,14 @@ class TriggerSnapshotTest {
     NodeId sequence = new NodeId(2, "Sequence");
     NodeId accelX = new NodeId(2, "AccelX");
     DataValue eventSequence = value(15L);
-    DataValue[] snapshot = {value(18L), value(0.25)};
+    DataValue accelValue = value(0.25);
+    DataValue[] snapshot = {value(18L), accelValue};
 
     TriggerSnapshot.replaceTriggerNodeValue(snapshot,
         new NodeId[] {sequence, accelX}, sequence, eventSequence);
 
     assertEquals(eventSequence, snapshot[0]);
-    assertEquals(value(0.25), snapshot[1]);
+    assertSame(accelValue, snapshot[1]);
   }
 
   @Test void triggerValueReplacesEverySelectedAliasOfTheTriggerNode() {
