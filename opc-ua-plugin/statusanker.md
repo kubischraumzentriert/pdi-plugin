@@ -32,6 +32,7 @@ Das eigene Repository `kubischraumzentriert/opc_codesys_wiiremote` dient als lok
 - Isolierte Python-3.12.16-Umgebung mit `asyncua` 1.1.8; synthetische Daten, kein Wii-Controller und kein PostgreSQL.
 - Konfiguration: `../../work/opcua-wii-simulator.toml`; Starter: `../../work/start-opcua-simulator.sh`.
 - Endpoint: `opc.tcp://127.0.0.1:4841/wii/`; Namespace-URI: `urn:raspberry:wii-remote-adapter`.
+- Beim aktuellen lokalen Check war der Simulator auf Port 4841 bereits aktiv. Ein OPC-UA-Client verband sich erfolgreich und las `Sequence` (Beispielwert `155869`); keinen zusätzlichen Prozess starten, solange dieser Server erreichbar ist.
 - Relevante String-NodeIds: `Sequence`, `AccelX`, `AccelY`, `AccelZ`, `RawX`, `RawY`, `RawZ`, `CapturedAt`, `Connected` sowie Session-/Button-Knoten.
 - Frühere Python-Client-Verbindung war erfolgreich; Sequenz- und Beschleunigungswerte änderten sich. Der Namespace-Index wird dynamisch über die URI aufgelöst.
 
