@@ -28,8 +28,10 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
   private final OpcUaReadMeta meta;
   private Text stepNameInput;
   private Text endpoint, namespaceUri, nodeIds, interval, pollCount, username, password, serverCertificate;
+  private Text triggerNodeId, triggerDeadband, triggerPublishingInterval;
+  private Label countLabel;
   private Combo policy, mode, passwordStore;
-  private Button pollingEnabled;
+  private Button pollingEnabled, triggerEnabled;
   private String result;
 
   public OpcUaReadDialog(Shell parent, StepMetaInterface stepMeta, TransMeta transMeta, String stepName) {
@@ -55,6 +57,7 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     TabFolder tabs = new TabFolder(shell, SWT.NONE);
     tabs.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
     buildConnectionTab(tabs);
+    buildTriggerTab(tabs);
     buildSecurityTab(tabs);
 
     Composite buttons = new Composite(shell, SWT.NONE);
@@ -93,11 +96,48 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     pollingEnabled.setSelection(meta.isPollingEnabled());
     pollingEnabled.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
     interval = addText(page, "Polling interval (ms)", meta.getPollingIntervalMs());
-    pollCount = addText(page, "Polling count", meta.getPollCount());
+    countLabel = new Label(page, SWT.NONE);
+    countLabel.setText("Polling count");
+    pollCount = new Text(page, SWT.BORDER);
+    pollCount.setText(nvl(meta.getPollCount()));
+    pollCount.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    new Label(page, SWT.NONE);
     Label countHint = new Label(page, SWT.WRAP);
     countHint.setText("Bei aktiviertem Polling: 0 = unbegrenzt; eine positive Zahl = Anzahl der Durchläufe. Das Intervall liegt zwischen vollständigen Durchläufen aller NodeIds.");
     countHint.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
-    pollingEnabled.addListener(SWT.Selection, event -> updatePollingControls());
+    pollingEnabled.addListener(SWT.Selection, event -> {
+      if (pollingEnabled.getSelection() && triggerEnabled != null) triggerEnabled.setSelection(false);
+      updatePollingControls();
+    });
+    updatePollingControls();
+  }
+
+  private void buildTriggerTab(TabFolder tabs) {
+    Composite page = tab(tabs, "Trigger & Subscription");
+    page.setLayout(new GridLayout(3, false));
+    triggerEnabled = new Button(page, SWT.CHECK);
+    triggerEnabled.setText("Trigger-Modus aktivieren");
+    triggerEnabled.setSelection(meta.isTriggerEnabled());
+    if (triggerEnabled.getSelection()) pollingEnabled.setSelection(false);
+    triggerEnabled.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
+
+    new Label(page, SWT.NONE).setText("Trigger-NodeId");
+    triggerNodeId = new Text(page, SWT.BORDER);
+    triggerNodeId.setText(nvl(meta.getTriggerNodeId()));
+    triggerNodeId.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    Button browseTrigger = new Button(page, SWT.PUSH);
+    browseTrigger.setText("Browse…");
+    browseTrigger.addListener(SWT.Selection, event -> browseTrigger());
+
+    triggerDeadband = addText(page, "Absolutes Toleranzband", meta.getTriggerDeadband());
+    triggerPublishingInterval = addText(page, "Subscription-Intervall (ms)", meta.getTriggerPublishingIntervalMs());
+    Label note = new Label(page, SWT.WRAP);
+    note.setText("Nach der ersten Subscription-Baseline löst jede Trigger-Änderung eine gemeinsame Momentaufnahme aller oben ausgewählten NodeIds aus. Toleranzband 0 meldet jede Wertänderung. Ein positives absolutes Band meldet numerische Änderungen nur, wenn der Betrag der Änderung größer als der Grenzwert ist: Bei 1 wird eine Sequenzänderung um genau 1 also unterdrückt. Das Subscription-Intervall ist der angeforderte Zustellzyklus; der Server kann mehrere gepufferte Änderungen gemeinsam senden. Poll count begrenzt die Anzahl der Momentaufnahmen (0 = unbegrenzt). capture_id gruppiert die Zeilen einer Momentaufnahme.");
+    note.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false, 3, 1));
+    triggerEnabled.addListener(SWT.Selection, event -> {
+      if (triggerEnabled.getSelection()) pollingEnabled.setSelection(false);
+      updatePollingControls();
+    });
     updatePollingControls();
   }
 
@@ -157,9 +197,16 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
   }
 
   private void updatePollingControls() {
-    boolean enabled = pollingEnabled.getSelection();
-    interval.setEnabled(enabled);
-    pollCount.setEnabled(enabled);
+    boolean trigger = triggerEnabled != null && triggerEnabled.getSelection();
+    pollingEnabled.setEnabled(!trigger);
+    interval.setEnabled(pollingEnabled.getSelection() && !trigger);
+    pollCount.setEnabled(trigger || pollingEnabled.getSelection());
+    if (countLabel != null) countLabel.setText(trigger ? "Trigger capture count" : "Polling count");
+    if (triggerNodeId != null) {
+      triggerNodeId.setEnabled(trigger);
+      triggerDeadband.setEnabled(trigger);
+      triggerPublishingInterval.setEnabled(trigger);
+    }
   }
 
   private void policyChanged() {
@@ -187,6 +234,12 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     if (selected != null && !selected.isEmpty()) appendNodeId(selected);
   }
 
+  private void browseTrigger() {
+    String selected = OpcUaBrowseDialog.open(shell, resolved(endpoint.getText()), policy.getText(), mode.getText(),
+        resolved(username.getText()), resolved(password.getText()), resolved(serverCertificate.getText()));
+    if (selected != null && !selected.isEmpty()) triggerNodeId.setText(selected);
+  }
+
   private void preview() {
     OpcUaPreviewDialog.open(shell, resolved(endpoint.getText()), namespaceUri.getText().trim(), nodeIds.getText().trim(),
         policy.getText(), mode.getText(), resolved(username.getText()), resolved(password.getText()),
@@ -206,6 +259,19 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     if (stepNameValue.isEmpty()) { error("Step name must not be empty."); return; }
     boolean secure = !"None".equals(policy.getText());
     boolean variable = PASSWORD_STORES[1].equals(passwordStore.getText());
+    boolean trigger = triggerEnabled.getSelection();
+    if (trigger) {
+      if (triggerNodeId.getText().trim().isEmpty()) { error("Für den Trigger-Modus muss eine Trigger-NodeId gewählt werden."); return; }
+      try {
+        String countValue = resolved(pollCount.getText()).trim();
+        if (!isVariableReference(countValue) && Integer.parseInt(countValue) < 0) throw new NumberFormatException();
+        double deadband = Double.parseDouble(resolved(triggerDeadband.getText()).trim());
+        long publishing = Long.parseLong(resolved(triggerPublishingInterval.getText()).trim());
+        if (Double.isNaN(deadband) || Double.isInfinite(deadband) || deadband < 0 || publishing < 1) throw new NumberFormatException();
+      } catch (NumberFormatException e) {
+        error("Das Toleranzband muss eine endliche Zahl ab 0 und das Subscription-Intervall mindestens 1 ms sein."); return;
+      }
+    }
     if (pollingEnabled.getSelection()) {
       try {
         String countValue = resolved(pollCount.getText()).trim();
@@ -229,12 +295,19 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     String usernameValue = username.getText().trim();
     String passwordValue = password.getText();
     String certificateValue = serverCertificate.getText().trim();
+    String triggerNodeValue = triggerNodeId.getText().trim();
+    String triggerDeadbandValue = triggerDeadband.getText().trim();
+    String triggerPublishingValue = triggerPublishingInterval.getText().trim();
     boolean changed = !Objects.equals(meta.getEndpoint(), endpointValue)
         || !Objects.equals(meta.getNamespaceUri(), namespaceValue)
         || !Objects.equals(meta.getNodeIds(), nodeIdsValue)
         || !Objects.equals(meta.getPollingIntervalMs(), intervalValue)
         || !Objects.equals(meta.getPollCount(), pollCountValue)
         || meta.isPollingEnabled() != pollingEnabled.getSelection()
+        || meta.isTriggerEnabled() != trigger
+        || !Objects.equals(meta.getTriggerNodeId(), triggerNodeValue)
+        || !Objects.equals(meta.getTriggerDeadband(), triggerDeadbandValue)
+        || !Objects.equals(meta.getTriggerPublishingIntervalMs(), triggerPublishingValue)
         || !Objects.equals(meta.getSecurityPolicy(), policyValue)
         || !Objects.equals(meta.getSecurityMode(), modeValue)
         || !Objects.equals(meta.getUsername(), usernameValue)
@@ -243,6 +316,8 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
         || !Objects.equals(meta.getServerCertificate(), certificateValue);
     meta.setEndpoint(endpointValue); meta.setNamespaceUri(namespaceValue);
     meta.setNodeIds(nodeIdsValue); meta.setPollingEnabled(pollingEnabled.getSelection());
+    meta.setTriggerEnabled(trigger); meta.setTriggerNodeId(triggerNodeValue);
+    meta.setTriggerDeadband(triggerDeadbandValue); meta.setTriggerPublishingIntervalMs(triggerPublishingValue);
     meta.setPollingIntervalMs(intervalValue); meta.setPollCount(pollCountValue);
     meta.setSecurityPolicy(policyValue); meta.setSecurityMode(modeValue);
     meta.setUsername(usernameValue); meta.setPassword(passwordValue);

@@ -33,6 +33,10 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
   private String pollingIntervalMs = "1000";
   private String pollCount = "1";
   private boolean pollingEnabled;
+  private boolean triggerEnabled;
+  private String triggerNodeId = "";
+  private String triggerDeadband = "0";
+  private String triggerPublishingIntervalMs = "250";
   private String securityPolicy = "None";
   private String securityMode = "None";
   private String username = "";
@@ -47,6 +51,10 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
     pollingIntervalMs = "1000";
     pollCount = "1";
     pollingEnabled = false;
+    triggerEnabled = false;
+    triggerNodeId = "";
+    triggerDeadband = "0";
+    triggerPublishingIntervalMs = "250";
     securityPolicy = "None";
     securityMode = "None";
     username = "";
@@ -62,6 +70,10 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
         + XMLHandler.addTagValue("pollingIntervalMs", pollingIntervalMs)
         + XMLHandler.addTagValue("pollCount", pollCount)
         + XMLHandler.addTagValue("pollingEnabled", pollingEnabled)
+        + XMLHandler.addTagValue("triggerEnabled", triggerEnabled)
+        + XMLHandler.addTagValue("triggerNodeId", triggerNodeId)
+        + XMLHandler.addTagValue("triggerDeadband", triggerDeadband)
+        + XMLHandler.addTagValue("triggerPublishingIntervalMs", triggerPublishingIntervalMs)
         + XMLHandler.addTagValue("securityPolicy", securityPolicy)
         + XMLHandler.addTagValue("securityMode", securityMode)
         + XMLHandler.addTagValue("username", username)
@@ -79,7 +91,11 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
     pollingIntervalMs = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "pollingIntervalMs"));
     pollCount = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "pollCount"));
     String storedPollingEnabled = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "pollingEnabled"));
-    pollingEnabled = parseXmlBoolean(storedPollingEnabled);
+    pollingEnabled = PdiXmlBoolean.parse(storedPollingEnabled);
+    triggerEnabled = PdiXmlBoolean.parse(XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "triggerEnabled")));
+    triggerNodeId = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "triggerNodeId"));
+    triggerDeadband = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "triggerDeadband"));
+    triggerPublishingIntervalMs = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "triggerPublishingIntervalMs"));
     securityPolicy = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "securityPolicy"));
     securityMode = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "securityMode"));
     username = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "username"));
@@ -88,22 +104,21 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
     String storedPasswordVariable = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "passwordVariable"));
     passwordVariable = storedPasswordVariable == null
         ? password != null && password.matches("\\$\\{[A-Za-z0-9_.-]+}")
-        : parseXmlBoolean(storedPasswordVariable);
+        : PdiXmlBoolean.parse(storedPasswordVariable);
     serverCertificate = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "serverCertificate"));
     if (endpoint == null) endpoint = "opc.tcp://127.0.0.1:4841/wii/";
     if (namespaceUri == null) namespaceUri = "urn:raspberry:wii-remote-adapter";
     if (nodeIds == null) nodeIds = "Sequence";
     if (pollingIntervalMs == null) pollingIntervalMs = "1000";
     if (pollCount == null) pollCount = "1";
+    if (triggerNodeId == null) triggerNodeId = "";
+    if (triggerDeadband == null) triggerDeadband = "0";
+    if (triggerPublishingIntervalMs == null) triggerPublishingIntervalMs = "250";
     if (securityPolicy == null) securityPolicy = "None";
     if (securityMode == null) securityMode = "None";
     if (username == null) username = "";
     if (password == null) password = "";
     if (serverCertificate == null) serverCertificate = "";
-  }
-
-  private static boolean parseXmlBoolean(String value) {
-    return "Y".equalsIgnoreCase(value) || "true".equalsIgnoreCase(value) || "1".equals(value);
   }
 
   @Override public void getFields(RowMetaInterface rowMeta, String origin, RowMetaInterface[] info,
@@ -112,6 +127,7 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
     addField(rowMeta, "value", origin);
     addField(rowMeta, "status", origin);
     addField(rowMeta, "source_timestamp", origin);
+    addField(rowMeta, "capture_id", origin);
   }
 
   private void addField(RowMetaInterface rowMeta, String name, String origin) {
@@ -144,6 +160,14 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
   public void setPollCount(String pollCount) { this.pollCount = pollCount; }
   public boolean isPollingEnabled() { return pollingEnabled; }
   public void setPollingEnabled(boolean pollingEnabled) { this.pollingEnabled = pollingEnabled; }
+  public boolean isTriggerEnabled() { return triggerEnabled; }
+  public void setTriggerEnabled(boolean triggerEnabled) { this.triggerEnabled = triggerEnabled; }
+  public String getTriggerNodeId() { return triggerNodeId; }
+  public void setTriggerNodeId(String triggerNodeId) { this.triggerNodeId = triggerNodeId; }
+  public String getTriggerDeadband() { return triggerDeadband; }
+  public void setTriggerDeadband(String triggerDeadband) { this.triggerDeadband = triggerDeadband; }
+  public String getTriggerPublishingIntervalMs() { return triggerPublishingIntervalMs; }
+  public void setTriggerPublishingIntervalMs(String value) { this.triggerPublishingIntervalMs = value; }
   public String getSecurityPolicy() { return securityPolicy; }
   public void setSecurityPolicy(String securityPolicy) { this.securityPolicy = securityPolicy; }
   public String getSecurityMode() { return securityMode; }

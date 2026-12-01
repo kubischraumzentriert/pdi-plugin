@@ -4,13 +4,13 @@ Ein Pentaho Data Integration Plugin für OPC UA auf Basis von Eclipse Milo.
 
 ## Status
 
-Der erste MVP-Schritt **OPC UA Read** ist lokal gebaut, in PDI installiert und in Spoon gegen den lokalen Simulator ausgeführt worden. Die Transformation las `Sequence` erfolgreich und gab den Wert mit Status `Good` im JSON-Output aus. Zielumgebung ist PDI CE 9.4.0.0-343 mit Java 11.
+Der Step **OPC UA Read** unterstützt Einzel-Lesevorgang, Polling und optionalen Trigger-Modus über eine Milo-Subscription. Trigger-/Snapshot-Logik und positives Deadband wurden gegen den lokalen Simulator integriert getestet; Unit-/Regressionstests und Java-11-Build sind erfolgreich. Spoon-Validierung dieser neuen Trigger-Einstellungen steht noch aus. Zielumgebung ist PDI CE 9.4.0.0-343 mit Java 11.
 
 Das GitHub-Sammelrepository ist [`kubischraumzentriert/pdi-plugin`](https://github.com/kubischraumzentriert/pdi-plugin). Dort liegt dieses Plugin in `opc-ua-plugin/`; der Testserver liegt daneben in `opc-ua-server/`.
 
-## MVP-Funktion
+## Funktionen
 
-- Der Dialog ist in **Verbindung & Lesen** und **Sicherheit** gegliedert.
+- Der Dialog ist in **Verbindung & Lesen**, **Trigger & Subscription** und **Sicherheit** gegliedert.
 - Endpoint, Namespace-URI und kommaseparierte String-NodeIds sind konfigurierbar. Polling ist optional: aus bedeutet ein Durchlauf; an bedeutet eine positive Polling-Anzahl oder `0` für unbegrenzte Durchläufe, mit Intervall dazwischen.
 - Der Step löst die Namespace-URI zur Laufzeit auf und verbindet sich mit Eclipse Milo 0.6.16.
 - **Browse…** öffnet den Server-Adressraum unter `Objects`; Variablen lassen sich auswählen und übernehmen. Ausgewählte NodeIds speichern ihre Namespace-URI, nicht nur den veränderlichen Namespace-Index.
@@ -18,8 +18,10 @@ Das GitHub-Sammelrepository ist [`kubischraumzentriert/pdi-plugin`](https://gith
 - Wählbare OPC-UA-Security-Policies: `None`, `Basic256Sha256`, `Aes128_Sha256_RsaOaep` und `Aes256_Sha256_RsaPss`; dazu `Sign` oder `SignAndEncrypt`.
 - Benutzername/Passwort sind für sichere Policies möglich. Das Passwortfeld ist maskiert. Zertifikatsprüfung erfolgt über ein vom Nutzer ausgewähltes Serverzertifikat; der Client erstellt seine Anwendungsidentität lokal unter `KETTLE_HOME/opcua-security`.
 - Passwortspeicher: PDI-`Encrypted` oder Referenz wie `${OPCUA_PASSWORD}`. PDI-`Encrypted` wird von Pentaho reversibel verschleiert, ist kein kryptografischer Schutz und kein Hash. Für produktive Deployments kann die Variable aus der Laufzeitumgebung bereitgestellt werden.
-- Für jede gelesene Node und Abfrage wird eine PDI-Zeile mit `node_id`, `value`, `status` und `source_timestamp` ausgegeben.
-- `value` wird vorerst als String ausgegeben. Erweiterte Browse/Discovery, Subscriptions und Schreiben sind noch offen.
+- Optional kann im eigenen Register **Trigger & Subscription** ein Trigger-Knoten gewählt werden. Nach der initialen Baseline löst jede Wertänderung ein gemeinsames Lesen aller ausgewählten Datenknoten aus. Bei Deadband `0` werden Wertänderungen ohne serverseitigen Filter gemeldet. Ein positives absolutes Toleranzband meldet numerische Änderungen nur, wenn der Betrag der Wertänderung **größer** als der Grenzwert ist: `1` unterdrückt deshalb Änderungen um genau `+1` oder `-1`. Das Subscription-Intervall ist der angeforderte Zustellzyklus; der Server kann mehrere gepufferte Änderungen gesammelt liefern.
+- `Polling count` beziehungsweise `Trigger capture count` begrenzt vollständige Durchläufe oder Trigger-Aufnahmen; `0` bedeutet unbegrenzt. Trigger- und Polling-Modus schließen sich gegenseitig aus.
+- Für jede gelesene Node wird eine PDI-Zeile mit `node_id`, `value`, `status`, `source_timestamp` und `capture_id` ausgegeben. Zeilen derselben Momentaufnahme teilen eine `capture_id`.
+- `value` wird vorerst als String ausgegeben. Trigger-Modus nutzt eine Subscription nur für den Auslöser und liest dann alle ausgewählten Knoten als Snapshot; dadurch werden auch unveränderte Datenknoten erfasst. Wenn der Trigger-Knoten selbst ausgewählt ist, stammt seine ausgegebene Zeile aus genau der dazugehörigen Subscription-Benachrichtigung. So bleiben gepufferte Sequenzwerte unterscheidbar, auch wenn Benachrichtigungen gesammelt eintreffen.
 
 ## Voraussetzungen
 
@@ -46,7 +48,25 @@ Mit dem lokal eingerichteten PDI/JDK/Maven-Setup:
 ./scripts/build.sh
 ```
 
+Der Build führt die Unit- und Regressionstests aus. Der Milo-Integrationstest wird übersprungen, sofern `OPCUA_INTEGRATION_TEST=true` nicht gesetzt ist.
+
 Das Plugin-ZIP landet unter `target/pdi-opcua-plugin-0.1.0-SNAPSHOT.zip`. Der lokale Build installiert die PDI-JARs aus `../../work/pdi-runtime/data-integration` in den projektbezogenen Maven-Cache `../../work/m2` und lädt Milo aus Maven Central.
+
+Den Integrationstest gegen den laufenden lokalen Simulator explizit starten:
+
+```bash
+OPCUA_INTEGRATION_TEST=true JAVA_HOME=../../work/tools/java11 \
+  ../../work/tools/maven/bin/mvn -Dmaven.repo.local=../../work/m2 \
+  -Dtest=OpcUaTriggerReaderIntegrationTest test
+```
+
+Wiederholbare PDI-Laufzeitregressionen mit `pan` starten. Dafür muss derselbe Simulator auf Port `4841` laufen:
+
+```bash
+./scripts/test-pan-regression.sh
+```
+
+Die ausführbaren KTR-Fixtures liegen unter `src/test/resources/pdi/`. Der Lauf prüft Deadband `0`, positives Deadband `0.5`, gebündelte Benachrichtigungen bei einem 5-Sekunden-Intervall (Triggerwerte müssen je Capture verschieden bleiben), endliches Polling, unbegrenzte Trigger-Aufnahme bis zum äußeren Stop sowie exakte Count-Zahlen und `capture_id`-Gruppierung.
 
 Zum Ablegen in der lokalen PDI-Installation (Spoon vorher schließen):
 

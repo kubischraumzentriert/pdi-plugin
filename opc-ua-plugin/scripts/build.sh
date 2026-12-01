@@ -62,4 +62,4 @@ install_local_jar pentaho-kettle kettle-ui-swt 9.4.0.0-343 "$pdi_home/lib/kettle
 install_local_jar org.eclipse.platform org.eclipse.swt 3.121.0 "$work_dir/pdi-swt-compile.jar"
 
 JAVA_HOME="$java_home" "$maven" -f "$repo_dir/pom.xml" \
-  -Dmaven.repo.local="$local_repo" -DskipTests package
+  -Dmaven.repo.local="$local_repo" package

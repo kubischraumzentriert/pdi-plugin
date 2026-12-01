@@ -11,7 +11,7 @@
     <maven.compiler.release>11</maven.compiler.release>
     <pdi.version>9.4.0.0-343</pdi.version>
     <milo.version>0.6.16</milo.version>
-    <pdi.home>${project.basedir}/../work/pdi-runtime/data-integration</pdi.home>
+    <pdi.home>${project.basedir}/../../work/pdi-runtime/data-integration</pdi.home>
   </properties>
   <dependencies>
     <dependency>
@@ -33,12 +33,21 @@
         <exclusion><groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId></exclusion>
       </exclusions>
     </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.10.2</version><scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId><version>1.7.12</version><scope>test</scope>
+    </dependency>
   </dependencies>
   <build>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.13.0</version>
         <configuration><release>11</release></configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.6.1</version>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId><artifactId>maven-assembly-plugin</artifactId><version>3.7.1</version>
