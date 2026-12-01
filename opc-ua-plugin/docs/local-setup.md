@@ -25,12 +25,14 @@ Das PDI SDK verlangt außerdem seine Pentaho Maven `settings.xml` im Maven-Konfi
 
 ## Spoon starten
 
+Vom Arbeitsbereich aus den lokalen Starter verwenden:
+
 ```sh
-export PENTAHO_JAVA_HOME="$(realpath ../work/tools/java11)"
-export KETTLE_HOME="$(realpath ../work/pdi-home)"
-../work/pdi-runtime/data-integration/spoon.sh
+../work/start-pdi.sh
 ```
+
+Der Starter wählt JDK 11, das lokale PDI-Benutzerprofil und standardmäßig das helle `Kali-Light`-GTK-Theme, damit Spoon-Beschriftungen lesbar sind. Ein bereits gesetztes `GTK_THEME` wird beibehalten.
 
 Für den Start auf dieser Linux-Umgebung wurde das im PDI-ZIP enthaltene SWT-JAR unter `data-integration/libswt/linux/x86_64/` entpackt und der vom Launcher erwartete `../libswt`-Pfad als lokaler Symlink angelegt. Diese Anpassungen betreffen nur die Runtime unter `work/pdi-runtime` und werden nicht versioniert.
 
-Beim Start weist PDI auf das fehlende alte `libwebkitgtk-1.0` hin. Die Oberfläche startet; einzelne eingebettete Browser-Funktionen können eingeschränkt sein.
+PDI 9.4 startet, kann aber das SWT-Browser-Widget nicht initialisieren: Die mitgelieferte SWT-Bibliothek sucht nach WebKitGTK 4.0 bzw. 1.0; Kali stellt WebKitGTK 4.1 und 6.0 bereit. Der Fehler betrifft eingebettete Browser-Inhalte und ist für die OPC-UA-Step-Entwicklung nicht erforderlich. Die GTK-Meldungen zu `GDK_NATIVE_WINDOWS` und einer negativen Trennlinienbreite sind kosmetische Laufzeitwarnungen.
