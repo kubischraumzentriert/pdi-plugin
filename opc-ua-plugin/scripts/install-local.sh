@@ -65,7 +65,9 @@ if [[ ! -d "$staged_plugin" ]]; then
 fi
 
 if [[ -e "$plugin_dir" ]]; then
-  backup_dir="$plugin_dir.backup-$(date +%Y%m%d%H%M%S)"
+  backup_root="$pdi_home/plugin-backups"
+  mkdir -p "$backup_root"
+  backup_dir="$backup_root/pdi-opcua-plugin.backup-$(date +%Y%m%d%H%M%S)"
   if [[ -e "$backup_dir" ]]; then
     backup_dir="$backup_dir-$$"
   fi

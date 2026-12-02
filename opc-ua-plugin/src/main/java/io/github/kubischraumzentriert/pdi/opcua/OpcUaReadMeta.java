@@ -23,7 +23,7 @@ import org.pentaho.di.trans.step.StepMeta;
 import org.pentaho.di.trans.step.StepMetaInterface;
 import org.w3c.dom.Node;
 
-@Step(id = "OpcUaRead", name = "OPC UA Read", description = "Read selected OPC UA nodes into PDI rows",
+@Step(id = "OpcUaRead", name = "OPC UA Read", description = "OPC UA Read v0.1.2-SNAPSHOT: Reads selected nodes by polling or trigger subscription. Trust All is in the Sicherheit tab.",
     categoryDescription = "i18n:org.pentaho.di.trans.step:BaseStep.Category.Input",
     image = "io/github/kubischraumzentriert/pdi/opcua/opcua.svg")
 public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
