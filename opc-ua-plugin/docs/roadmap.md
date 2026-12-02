@@ -46,9 +46,16 @@
 
 ## Spätere Erweiterungen
 
-- Typisierte PDI-Ausgabefelder statt String-Konvertierung.
+- **Vorschlag für die nächste Ausbaustufe, noch keine Implementierungsfreigabe:**
+  1. Subscription- und Verbindungsfehler robuster behandeln: Wiederaufbau nach Verbindungsabbruch, erkennbare Datenlücken bei verlorenen Benachrichtigungen, sauberes Stop-/Timeout-Verhalten und aussagekräftige Diagnose für verworfene Queue-Ereignisse.
+  2. OPC-UA-Werte typisiert in PDI ausgeben, statt alles nach String zu konvertieren. Vorher festlegen, wie Arrays, Statuscodes, Zeitstempel und gemischte Typen auf ein stabiles PDI-Zeilenschema abgebildet werden.
+  3. NodeIds optional aus eingehenden PDI-Zeilen beziehen, damit eine vorgelagerte Transformation Tag- oder Anlagenlisten dynamisch übergeben kann. NodeId und Namespace-URI müssen dabei gemeinsam aufgelöst werden.
+- **Weitere, getrennte Erweiterungen:**
+  - OPC-UA-Events und Alarme abonnieren und die gewünschten Eventfelder/Filter auswählen.
+  - Historische Werte über `HistoryRead` lesen; nur verfügbar, wenn der Server historische Daten unterstützt, einschließlich Behandlung von Continuation Points und partiellen Ergebnissen.
+  - Schreibzugriff als eigenen `OPC UA Write`-Step untersuchen. Nicht mit dem Read-Step vermischen, da Seiteneffekte, Typkonvertierung, Wiederholungen und Statusbehandlung einen eigenen Ablauf erfordern.
+- Prozent-Deadband über `EURange` und weitere Subscription-Optionen prüfen.
 - Sichere Verbindung gegen den Simulator prüfen, inklusive falscher Zugangsdaten, Zertifikatswechsel und Variable `${OPCUA_PASSWORD}`.
-- Prozent-Deadband über `EURange`, zusätzliche Subscription-Optionen und Schreibzugriff.
 - Laufzeit- und PDI-Versionen breiter dokumentieren.
 - Diagnosetest gegen die zwei entfernten OPC-UA-Server wiederholen und angekündigten Endpoint mit verwendetem Transport-Endpoint vergleichen.
 
