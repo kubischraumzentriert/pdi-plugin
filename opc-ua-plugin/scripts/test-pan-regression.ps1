@@ -53,13 +53,13 @@ function Start-PanCase {
     $log = Join-Path $testDir "$CaseName.log"
     $commandFile = Join-Path $testDir "$CaseName.cmd"
     $arguments = @(
-        ('-file="{0}"' -f $Ktr),
-        '-level=Basic',
-        ('-param:OPCUA_TEST_COUNT={0}' -f $Count),
-        ('-param:OPCUA_TEST_ENDPOINT="{0}"' -f $Endpoint),
-        ('-param:OPCUA_TEST_DEADBAND={0}' -f $Deadband),
-        ('-param:OPCUA_TEST_INTERVAL={0}' -f $Interval),
-        ('-param:OPCUA_TEST_OUTPUT="{0}"' -f $OutputBase)
+        ('/file:"{0}"' -f $Ktr),
+        '/level:Basic',
+        ('"/param:OPCUA_TEST_COUNT={0}"' -f $Count),
+        ('"/param:OPCUA_TEST_ENDPOINT={0}"' -f $Endpoint),
+        ('"/param:OPCUA_TEST_DEADBAND={0}"' -f $Deadband),
+        ('"/param:OPCUA_TEST_INTERVAL={0}"' -f $Interval),
+        ('"/param:OPCUA_TEST_OUTPUT={0}"' -f $OutputBase)
     )
     $command = 'call "{0}" {1} > "{2}" 2>&1' -f $pan, ($arguments -join ' '), $log
     Set-Content -LiteralPath $commandFile -Value @('@echo off', $command, 'exit /b %ERRORLEVEL%') -Encoding Ascii

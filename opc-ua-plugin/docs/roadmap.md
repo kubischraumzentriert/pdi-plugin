@@ -34,7 +34,8 @@
 
 - Speichern-Hinweis für Änderungen im OPC-UA-Step in Spoon bestätigt; Polling-Einstellungen nach Speichern wirksam.
 - Neue Trigger-Register in Spoon prüfen, Transformation speichern und wieder öffnen.
-- Die Windows-Runnerdatei `scripts/test-pan-regression.ps1` gegen die lokale PDI-Installation und den erreichbaren Podman-Simulator ausführen. Die Suite und beide plattformspezifischen Runner sind versioniert; der Windows-Lauf bleibt offen, da JDK 11/Maven im aktuellen Kontext fehlen und der Simulator gestoppt ist. Ergebnisse getrennt vom bereits bestätigten Linux-Pan-Lauf dokumentieren.
+- Windows- und Linux-Builds, JUnit-/Milo-Integrationstests und jeweils fünf Pan-Regressionsszenarien sind am 2. Dezember 2026 erfolgreich durchgelaufen. Linux verwendete eine native WSL-Kopie derselben PDI-9.4.0.0-343-Installation. Prüfdetails und Artefaktbeleg stehen im Statusanker.
+- Verbleibend: Trigger-Register in Spoon auf beiden Plattformen öffnen, Transformation speichern/wieder öffnen und den JSON-Output im kombinierten Stand prüfen. Pan belegt den headless Lauf, nicht den Spoon-Dialog.
 - PDI-Stop-Verhalten bei mehreren Step-Kopien prüfen; endliche und unbegrenzte Counts sowie `capture_id`-Gruppierung werden bereits durch die Pan-Suite geprüft.
 - Namespace-URIs, nichtnumerische Trigger bei Deadband `0`, ungültige NodeIds, Verbindungsabbrüche, Timeouts und Stop-Verhalten prüfen.
 - Polling und Ressourcenschließung bei mehreren Steps/Kopien in PDI prüfen.

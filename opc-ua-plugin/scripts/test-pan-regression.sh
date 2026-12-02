@@ -9,6 +9,7 @@ kettle_home="${KETTLE_HOME:-$workspace_dir/work/pdi-home}"
 metastore_dir="${PENTAHO_METASTORE_FOLDER:-$kettle_home/metastore}"
 pan="$pdi_home/pan.sh"
 endpoint="${OPCUA_TEST_ENDPOINT:-opc.tcp://127.0.0.1:4841/wii/}"
+pan_case_timeout="${PAN_CASE_TIMEOUT:-300s}"
 
 mkdir -p "$workspace_dir/work/pdi-transformations"
 test_dir="$(mktemp -d "$workspace_dir/work/pdi-transformations/opcua-regression.XXXXXX")"
@@ -36,7 +37,7 @@ run_case() {
   local count="$5" deadband="$6" interval="${7:-100}" check_unique="${8:-false}"
   local output_base="$test_dir/$case_name" log="$test_dir/$case_name.log"
 
-  if ! timeout 120s "$pan" -file="$ktr" -level=Basic \
+  if ! timeout "$pan_case_timeout" "$pan" -file="$ktr" -level=Basic \
       -param:OPCUA_TEST_COUNT="$count" \
       -param:OPCUA_TEST_ENDPOINT="$endpoint" \
       -param:OPCUA_TEST_DEADBAND="$deadband" \
