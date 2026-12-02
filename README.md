@@ -9,5 +9,6 @@
 - [Entwicklungs- und PR-Ablauf](docs/development/WORKFLOW.md) beschreibt Branches, Pull Requests und Prüfnachweise.
 - [ADRs](docs/adr/README.md) halten dauerhafte technische Entscheidungen fest.
 - Das [Verteidigungsregister](docs/governance/Architekturentscheidungen_Verteidigungsregister.md) verbindet wichtige Entscheidungen mit ihrer Prüfung und dem vorhandenen Nachweis.
+- [Planung und Ideen](planning/README.md) sammelt mögliche Erweiterungen und deren Erkundungsstand.
 
 Das Plugin wird auf Windows und Linux aus derselben Java-Codebasis gebaut. Betriebssystemspezifische Skripte erzeugen dasselbe Plugin-ZIP und installieren es in `PDI_HOME/plugins/pdi-opcua-plugin`. Das ZIP-Paketformat ist entschieden; der tatsächliche Supportstatus der Laufzeit steht im [Statusanker](opc-ua-plugin/statusanker.md).
