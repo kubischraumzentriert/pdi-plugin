@@ -4,7 +4,7 @@ Dieses Verzeichnis enthält den Python-OPC-UA-Server aus dem Wii-Remote-Adapter.
 
 ## Podman unter Windows/WSL
 
-Für den Containerstart aus WSL und den Zugriff aus Spoon unter Windows siehe [Podman-Simulatoranleitung](../docs/podman-opcua-simulator.md). Der Container lauscht auf `0.0.0.0:4841`; verwende in Spoon die aktuelle WSL-IP als Host im Endpoint. Unter Windows anzeigen:
+Für den Containerstart aus WSL und den Zugriff aus Spoon unter Windows siehe [Podman-Simulatoranleitung](../docs/podman-opcua-simulator.md). Der Container lauscht auf allen Netzwerkschnittstellen an Port 4841; verwende in Spoon die aktuelle WSL-Adresse als Host im Endpoint. Unter Windows anzeigen:
 
 ```powershell
 (wsl.exe -d Ubuntu --exec hostname -I).Trim().Split(' ')[0]
@@ -37,7 +37,7 @@ uv sync
 uv run wii-remote-adapter --config config.pdi-test.toml
 ```
 
-Standard-Endpunkt für den manuellen lokalen Start: `opc.tcp://127.0.0.1:4841/wii/`; Namespace-URI: `urn:raspberry:wii-remote-adapter`. Die Beispielkonfiguration startet anonym mit `NoSecurity`, passend zum bisherigen lokalen PDI-Test. Anonyme Sessions erhalten nur Lese-/Browse-Dienste, keine OPC-UA-Schreib- oder Methodenaufrufe.
+Standard-Endpunkt für den manuellen lokalen Start: `opc.tcp://localhost:4841/wii/`; Namespace-URI: `urn:raspberry:wii-remote-adapter`. Die Beispielkonfiguration startet anonym mit `NoSecurity`, passend zum bisherigen lokalen PDI-Test. Anonyme Sessions erhalten nur Lese-/Browse-Dienste, keine OPC-UA-Schreib- oder Methodenaufrufe.
 
 ## Username/Passwort und Verschlüsselung einschalten
 

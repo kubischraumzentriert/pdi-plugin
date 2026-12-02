@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Ignore local workspaces and generated build output, not source files."
+paths = [
+  '''(^|/)work/''',
+  '''(^|/)target/''',
+]

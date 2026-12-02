@@ -25,5 +25,5 @@ Das Plugin nimmt `Basic128Rsa15` zur Kompatibilität in die Auswahl auf. Die UI 
 ## Verteidigung und Evidence
 
 - Die Policy ist im Dialog sichtbar als Legacy-Wahl und löst vor der Aktivierung eine Warnung aus.
-- Milo 0.6.16 enthält `SecurityPolicy.Basic128Rsa15`; die Zuordnung im Plugin muss beim Build und mit dem Zielserver praktisch geprüft werden.
-- Security Policy und Message Security Mode müssen exakt zu einem vom Server angebotenen Endpoint passen.
+- Milo 0.6.16 enthält `SecurityPolicy.Basic128Rsa15`; Windows- und Linux-Builds bestanden am 2. Dezember 2026. Der Nutzer konnte `Basic128Rsa15` und `Sign` auswählen und Browse mit Zugangsdaten sowie Trust-All starten; die Verbindung scheiterte dennoch. Die Interoperabilität mit dem konkreten Zielserver ist daher nicht belegt.
+- Security Policy und Message Security Mode müssen exakt zu einem vom Server angebotenen Endpoint passen. Der praktische Zielservertest bleibt offen.

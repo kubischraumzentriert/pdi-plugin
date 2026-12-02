@@ -68,7 +68,7 @@ Windows PowerShell aus `opc-ua-plugin/` (PDI muss nicht über Spoon geöffnet se
 ```powershell
 $env:PDI_HOME = 'C:/Users/Andre/Programme/data-integration'
 $env:PDI_JAVA_HOME = 'C:/Pfad/zu/jdk-11'
-$env:OPCUA_TEST_ENDPOINT = 'opc.tcp://127.0.0.1:4841/wii/'
+$env:OPCUA_TEST_ENDPOINT = 'opc.tcp://localhost:4841/wii/'
 .\scripts\test-pan-regression.ps1
 ```
 
@@ -77,11 +77,11 @@ Linux aus `opc-ua-plugin/`:
 ```sh
 export PDI_HOME='/pfad/zu/data-integration'
 export PDI_JAVA_HOME='/pfad/zu/jdk-11'
-export OPCUA_TEST_ENDPOINT='opc.tcp://127.0.0.1:4841/wii/'
+export OPCUA_TEST_ENDPOINT='opc.tcp://localhost:4841/wii/'
 ./scripts/test-pan-regression.sh
 ```
 
-Bei Podman unter Windows/WSL statt `127.0.0.1` die aktuelle WSL-IP verwenden. Die URL wird an beide KTR-Fixtures substituiert. Die Suite prüft Trigger mit Deadband `0` und `0.5`, gebündelte Benachrichtigungen bei fünf Sekunden, endliches Polling, unbegrenzte Trigger-Aufnahme bis zum äußeren Stop, Zeilenanzahl und `capture_id`-Gruppierung. Logs und CSV-Dateien landen unter `work/pdi-transformations/opcua-regression.*`.
+Bei Podman unter Windows/WSL statt `localhost` die aktuelle WSL-IP verwenden. Die URL wird an beide KTR-Fixtures substituiert. Die Suite prüft Trigger mit Deadband `0` und `0.5`, gebündelte Benachrichtigungen bei fünf Sekunden, endliches Polling, unbegrenzte Trigger-Aufnahme bis zum äußeren Stop, Zeilenanzahl und `capture_id`-Gruppierung. Logs und CSV-Dateien landen unter `work/pdi-transformations/opcua-regression.*`.
 
 Der zusätzliche Milo-Integrationstest läuft nur auf ausdrückliche Aktivierung mit `OPCUA_INTEGRATION_TEST=true`; er benötigt ebenfalls einen erreichbaren Simulator. Ohne diese Variable werden beim normalen Build die sechs JUnit-Tests ausgeführt, die Live-Integrationstests übersprungen.
 
@@ -95,7 +95,7 @@ Für den direkten lokalen Start dient die vorhandene Arbeitskopie des Referenz-R
 ../work/start-opcua-simulator.sh
 ```
 
-- Endpoint: `opc.tcp://127.0.0.1:4841/wii/`
+- Endpoint: `opc.tcp://localhost:4841/wii/`
 - Namespace-URI: `urn:raspberry:wii-remote-adapter`
 - String-NodeIds: `Sequence`, `AccelX`, `AccelY`, `AccelZ`, `RawX`, `RawY`, `RawZ`, `CapturedAt`, `Connected`
 - Die synthetischen Werte werden 10-mal pro Sekunde aktualisiert.
@@ -105,7 +105,7 @@ Der Server vergibt den Namespace-Index. Der Client soll beim Verbinden die Names
 
 ### Verbindung prüfen
 
-Der Simulator muss auf `127.0.0.1:4841` erreichbar sein, bevor die Transformation ausgeführt wird. Falls beim Start `address already in use` erscheint, belegt bereits ein Prozess den Port. Prüfe, ob das der Simulator ist; starte keinen zweiten, wenn er bereits läuft.
+Der Simulator muss auf `localhost:4841` erreichbar sein, bevor die Transformation ausgeführt wird. Falls beim Start `address already in use` erscheint, belegt bereits ein Prozess den Port. Prüfe, ob das der Simulator ist; starte keinen zweiten, wenn er bereits läuft.
 
 Der manuelle MVP-Lauf in Spoon war erfolgreich: `OPC UA Read` las die Node `Sequence` mit Status `Good`, und der JSON-Output-Step erzeugte eine Datei. Der aktuelle Wert ändert sich bei jedem Lauf.
 

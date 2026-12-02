@@ -44,7 +44,7 @@ In Spoon als Endpoint die angezeigte IP einsetzen:
 opc.tcp://<WSL-IP>:4841/wii/
 ```
 
-Die WSL-IP kann sich nach einem WSL-Neustart ändern. Wenn der Port nicht über Windows-`127.0.0.1` erreichbar ist, verwende die aktuelle WSL-IP. In der hier geprüften Konfiguration war nur die WSL-IP erreichbar.
+Die WSL-IP kann sich nach einem WSL-Neustart ändern. Wenn der Port nicht über Windows-`localhost` erreichbar ist, verwende die aktuelle WSL-IP. In der hier geprüften Konfiguration war nur die WSL-IP erreichbar.
 
 Namespace-URI:
 

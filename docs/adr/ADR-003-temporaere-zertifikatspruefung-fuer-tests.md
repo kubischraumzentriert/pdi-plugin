@@ -30,4 +30,5 @@ Die Option hebt weder die Prüfung auf, dass Username/Passwort nicht über einen
 
 - Im Step-Dialog ist das Kästchen standardmäßig aus; Aktivierung zeigt eine Bestätigungswarnung.
 - Die Auswahl wird im KTR-XML serialisiert. Der Laufzeit-Step protokolliert bei aktiver Option eine Sicherheitswarnung.
-- Die Implementierung ist im Java-11-Build zu prüfen; ein erfolgreicher Build ersetzt keinen manuellen Spoon-Test mit sicherem OPC-UA-Endpoint und bestätigtem Zertifikatsbypass.
+- Windows- und Linux-Builds mit Java 11 sowie die jeweiligen Unit-, Live-Integration- und Pan-Suiten bestanden am 2. Dezember 2026. Diese Prüfungen belegen nicht gezielt den Trust-All-Pfad. Ein manueller Spoon-Test mit sicherem OPC-UA-Endpoint und bestätigtem Zertifikatsbypass bleibt offen.
+- Follow-up am 2. Dezember: Checkbox zur besseren Sichtbarkeit direkt unter Policy/Mode verschoben und mit `Trust All` bezeichnet. Windows-Build sowie 7 Unit-/Regressionstests bestanden; der JUnit-Test prüft `Y`/`N`-Dekodierung. Sichtbarkeit und KTR-Wiederöffnung im Spoon-Dialog bleiben manuell zu bestätigen.

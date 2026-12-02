@@ -147,22 +147,8 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     page.setLayout(new GridLayout(3, false));
     policy = addCombo(page, "Security policy", POLICIES, meta.getSecurityPolicy());
     mode = addCombo(page, "Message security mode", MODES, meta.getSecurityMode());
-    username = addText(page, "Username", meta.getUsername());
-    passwordStore = addCombo(page, "Password storage", PASSWORD_STORES,
-        meta.isPasswordVariable() ? PASSWORD_STORES[1] : PASSWORD_STORES[0]);
-    new Label(page, SWT.NONE).setText("Password (masked)");
-    password = new Text(page, SWT.BORDER | SWT.PASSWORD);
-    password.setText(nvl(meta.getPassword()));
-    password.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-    new Label(page, SWT.NONE);
-    new Label(page, SWT.NONE).setText("Trusted server certificate");
-    serverCertificate = new Text(page, SWT.BORDER);
-    serverCertificate.setText(nvl(meta.getServerCertificate()));
-    serverCertificate.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-    chooseCertificate = new Button(page, SWT.PUSH); chooseCertificate.setText("Browse…");
-    chooseCertificate.addListener(SWT.Selection, event -> chooseCertificate());
     trustAllServerCertificates = new Button(page, SWT.CHECK);
-    trustAllServerCertificates.setText("Serverzertifikat ungeprüft akzeptieren (Trust-All, unsicher; nur Tests)");
+    trustAllServerCertificates.setText("Trust All: Serverzertifikat ungeprüft akzeptieren (unsicher; nur Tests)");
     trustAllServerCertificates.setSelection(meta.isTrustAllServerCertificates());
     trustAllServerCertificates.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
     trustAllServerCertificates.addListener(SWT.Selection, event -> {
@@ -181,6 +167,20 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     trustAllHint.setText("Trust-All wird mit der Transformation gespeichert. Für Produktion ausgeschaltet lassen; "
         + "bei Security policy None gibt es keine Serverzertifikatsprüfung.");
     trustAllHint.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
+    username = addText(page, "Username", meta.getUsername());
+    passwordStore = addCombo(page, "Password storage", PASSWORD_STORES,
+        meta.isPasswordVariable() ? PASSWORD_STORES[1] : PASSWORD_STORES[0]);
+    new Label(page, SWT.NONE).setText("Password (masked)");
+    password = new Text(page, SWT.BORDER | SWT.PASSWORD);
+    password.setText(nvl(meta.getPassword()));
+    password.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    new Label(page, SWT.NONE);
+    new Label(page, SWT.NONE).setText("Trusted server certificate");
+    serverCertificate = new Text(page, SWT.BORDER);
+    serverCertificate.setText(nvl(meta.getServerCertificate()));
+    serverCertificate.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    chooseCertificate = new Button(page, SWT.PUSH); chooseCertificate.setText("Browse…");
+    chooseCertificate.addListener(SWT.Selection, event -> chooseCertificate());
     Label passwordHint = new Label(page, SWT.WRAP);
     passwordHint.setText("PDI Encrypted ist reversible Verschleierung. Für produktive Deployments kann stattdessen eine Umgebungsvariable wie ${OPCUA_PASSWORD} verwendet werden.");
     passwordHint.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));

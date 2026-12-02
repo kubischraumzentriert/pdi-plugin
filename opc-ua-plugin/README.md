@@ -63,7 +63,7 @@ Linux aus `opc-ua-plugin/`:
 ./scripts/install-local.sh
 ```
 
-Der Development-Build führt die JUnit-Unit-/Regressionstests aus. Das Plugin-ZIP landet unter `target/pdi-opcua-plugin-0.1.0-SNAPSHOT.zip`; das veröffentlichte Release `v0.1.0` bleibt unverändert verfügbar.
+Der Development-Build führt die JUnit-Unit-/Regressionstests aus. Das Plugin-ZIP landet unter `target/pdi-opcua-plugin-<version>.zip`, wobei `<version>` aus der `pom.xml` kommt; das veröffentlichte Release `v0.1.0` bleibt unverändert verfügbar.
 
 Den Integrationstest gegen den laufenden lokalen Simulator explizit starten:
 
@@ -82,7 +82,7 @@ Wiederholbare PDI-Laufzeitregressionen mit `pan` starten. Dafür muss derselbe S
 ```powershell
 $env:PDI_HOME = 'C:/Pfad/zu/data-integration'
 $env:PDI_JAVA_HOME = 'C:/Pfad/zu/jdk-11'
-$env:OPCUA_TEST_ENDPOINT = 'opc.tcp://127.0.0.1:4841/wii/'
+$env:OPCUA_TEST_ENDPOINT = 'opc.tcp://localhost:4841/wii/'
 .\scripts\test-pan-regression.ps1
 ```
 

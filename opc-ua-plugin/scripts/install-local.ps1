@@ -4,12 +4,14 @@ param([string]$PdiHome)
 $ErrorActionPreference = 'Stop'
 $repoDir = Split-Path -Parent $PSScriptRoot
 $workspaceDir = Split-Path -Parent $repoDir
+$pom = [xml](Get-Content -LiteralPath (Join-Path $repoDir 'pom.xml') -Raw)
+$pluginVersion = $pom.project.version
 
 if (-not $PdiHome) { $PdiHome = $env:PDI_HOME }
 if (-not $PdiHome) { $PdiHome = Join-Path $workspaceDir 'work\pdi-runtime\data-integration' }
 $PdiHome = [System.IO.Path]::GetFullPath($PdiHome)
 
-$archive = Join-Path $repoDir 'target\pdi-opcua-plugin-0.1.0-SNAPSHOT.zip'
+$archive = Join-Path $repoDir "target\pdi-opcua-plugin-$pluginVersion.zip"
 if (-not (Test-Path -LiteralPath $archive -PathType Leaf)) {
     throw "Plugin ZIP not found. Run scripts/build.ps1 first: $archive"
 }
