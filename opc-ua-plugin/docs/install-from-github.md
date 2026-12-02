@@ -1,110 +1,97 @@
 # Plugin aus GitHub herunterladen und installieren
 
-Diese Anleitung beschreibt den Download des OPC-UA-Plugin-ZIPs aus einem GitHub-Release oder den Bau aus dem Quellcode. Die Build-Schritte setzen eine Linux-PDI-Installation voraus.
+Diese Anleitung baut das OPC-UA-Plugin aus dem Sammelrepository und installiert es in eine vorhandene PDI-Installation unter Windows oder Linux.
 
-## Release-ZIP installieren
+## Voraussetzungen und Supportgrenze
 
-1. Öffne die [Releases des PDI-Sammelrepositories](https://github.com/kubischraumzentriert/pdi-plugin/releases) und lade `pdi-opcua-plugin-0.1.0.zip` herunter.
-2. Schließe Spoon vollständig.
-3. Entpacke die ZIP-Datei in `<PDI-Installation>/data-integration/plugins/`.
-4. Starte Spoon erneut. Der Step **OPC UA Read** erscheint unter **Input**.
-
-Das Plugin-ZIP enthält seine Milo-Laufzeitabhängigkeiten. PDI und SWT sind Bestandteil der jeweiligen PDI-Installation und werden nicht mit dem Plugin ausgeliefert.
-
-## Voraussetzungen
-
-- Pentaho Data Integration **9.4.0.0-343**
+- Pentaho Data Integration CE **9.4.0.0-343**
 - JDK 11 für den Build
-- Maven 3.6 oder neuer und Netzwerkzugriff auf Maven Central
-- eine Linux-x86_64-PDI-Installation mit den Dateien `lib/kettle-core-9.4.0.0-343.jar`, `lib/kettle-engine-9.4.0.0-343.jar`, `lib/kettle-ui-swt-9.4.0.0-343.jar` und `libswt/linux/x86_64/swt.jar`
+- Maven 3.6 oder neuer
+- Netzwerkzugriff auf Maven Central für Eclipse Milo und weitere öffentliche Abhängigkeiten
+- Eine PDI-Installation mit den drei 9.4.0.0-343-JARs unter `lib/`
+- Das plattformspezifische SWT-JAR:
+  - Windows x64: `libswt/win64/swt.jar`
+  - Linux x86_64: `libswt/linux/x86_64/swt.jar`
 
-Andere PDI-Versionen und Plattformen wurden mit diesem Plugin-Build noch nicht geprüft.
+Der Quellcode und das erzeugte ZIP sind gemeinsam. Build-/Installationsskripte und SWT-Compile-Klassen sind plattformspezifisch. Das ZIP enthält den Plugin-Ordner `pdi-opcua-plugin/` als oberstes Verzeichnis. Das Installationsskript entpackt es nach `PDI_HOME/plugins/`; Spoon lädt den Step nach einem vollständigen Neustart. Das Paketformat ist Accepted, der beidseitige Spoon-Lauf wird noch separat validiert; den aktuellen Nachweisstand nennt `../statusanker.md`.
 
-## 1. Quellcode herunterladen
+## 1. Quellcode laden
 
-Für exakt den Quellstand des Releases `0.1.0` den Tag `v0.1.0` herunterladen oder auschecken. Das Plugin liegt im Unterverzeichnis `opc-ua-plugin/`.
+```text
+https://github.com/kubischraumzentriert/pdi-plugin
+```
 
-Alternativ im Terminal:
+Klonen und in das Plugin-Projekt wechseln:
 
 ```sh
-git clone --branch v0.1.0 --depth 1 https://github.com/kubischraumzentriert/pdi-plugin.git
+git clone https://github.com/kubischraumzentriert/pdi-plugin.git
 cd pdi-plugin/opc-ua-plugin
 ```
 
-Nach dem Download des ZIP-Archivs entsprechend in das entpackte Verzeichnis `pdi-plugin-main/opc-ua-plugin/` wechseln.
+## 2. Pfade setzen
 
-Wenn das Repository bereits geklont wurde, den Release-Tag abrufen und auschecken:
+`PDI_HOME` zeigt direkt auf `data-integration`, also auf das Verzeichnis mit `lib/`, `plugins/` und dem Spoon-Starter. `PDI_JAVA_HOME` zeigt auf ein JDK 11. `MAVEN_BIN` ist optional, wenn Maven im `PATH` liegt. `PDI_MAVEN_REPO` kann optional einen anderen lokalen Maven-Cache setzen. Der Windows-Build verwendet standardmäßig einen eigenen Cache unter `work/m2-windows`.
 
-```sh
-cd /pfad/zu/pdi-plugin
-git fetch origin --tags
-git checkout v0.1.0
-cd opc-ua-plugin
+### Windows PowerShell
+
+```powershell
+$env:PDI_HOME = 'C:/Pfad/zu/data-integration'
+$env:PDI_JAVA_HOME = 'C:/Pfad/zu/jdk-11'
+$env:MAVEN_BIN = 'C:/Pfad/zu/apache-maven/bin/mvn.cmd'
 ```
 
-Damit baust du exakt den Quellstand des Releases. Für einen späteren Entwicklungsstand kann stattdessen der jeweilige Feature-Branch ausgecheckt werden.
-
-## 2. Vorhandene PDI- und JDK-Pfade setzen
-
-`PDI_HOME` muss auf das Installationsverzeichnis zeigen, in dem `spoon.sh`, `lib/` und `plugins/` liegen. `PDI_JAVA_HOME` zeigt auf ein JDK 11:
+### Linux
 
 ```sh
-export PDI_HOME="/pfad/zu/data-integration"
-export PDI_JAVA_HOME="/pfad/zu/jdk-11"
-```
-
-Wenn Maven nicht im `PATH` liegt, zusätzlich den Pfad zur Maven-Ausführungsdatei setzen:
-
-```sh
-export MAVEN_BIN="/pfad/zu/apache-maven/bin/mvn"
+export PDI_HOME='/pfad/zu/data-integration'
+export PDI_JAVA_HOME='/pfad/zu/jdk-11'
+export MAVEN_BIN='/pfad/zu/apache-maven/bin/mvn'
 ```
 
 ## 3. Plugin-ZIP bauen
 
 Im Verzeichnis `opc-ua-plugin/`:
 
+Windows:
+
+```powershell
+.\scripts\build.bat
+```
+
+Linux:
+
 ```sh
 ./scripts/build.sh
 ```
 
-Das fertige Paket liegt anschließend hier:
+Das Paket entsteht unter `target/pdi-opcua-plugin-0.1.0-SNAPSHOT.zip`. Die Skripte installieren die PDI-API-JARs aus `PDI_HOME` in den lokalen Maven-Cache; Eclipse Milo wird aus Maven Central geladen. Es werden keine Pentaho-Maven-Zugangsdaten benötigt.
 
-```text
-target/pdi-opcua-plugin-0.1.0.zip
-```
-
-Der Build verwendet die PDI-JARs aus `PDI_HOME`, sodass keine Pentaho-Zugangsdaten für ein Maven-Repository benötigt werden. Milo und weitere öffentliche Abhängigkeiten werden aus Maven Central geladen.
+Der Build führt die versionierten JUnit-Unit-/Regressionstests mit aus. Die ausführbaren PDI-Transformationen liegen unter `src/test/resources/pdi/`; zum Ausführen mit Pan siehe [local-setup.md](local-setup.md). Windows verwendet `test-pan-regression.ps1` und `pan.bat`, Linux `test-pan-regression.sh` und `pan.sh`. Beide Runner können mit `OPCUA_TEST_ENDPOINT` auf die vom jeweiligen PDI-Rechner erreichbare Simulatoradresse gesetzt werden.
 
 ## 4. In PDI installieren
 
-Spoon vollständig schließen. Im selben Terminal, in dem `PDI_HOME` gesetzt ist, ausführen:
+Spoon vollständig schließen. Installieren:
+
+Windows:
+
+```powershell
+.\scripts\install-local.bat
+```
+
+Linux:
 
 ```sh
 ./scripts/install-local.sh
 ```
 
-Das Skript ersetzt den vorhandenen Plugin-Ordner `PDI_HOME/plugins/pdi-opcua-plugin`. Falls du dort eigene Dateien abgelegt hast, vorher eine Kopie dieses Ordners anlegen.
-
-Alternativ das ZIP selbst entpacken:
-
-```sh
-unzip -o target/pdi-opcua-plugin-0.1.0.zip -d "$PDI_HOME/plugins"
-```
-
-Danach Spoon aus derselben PDI-Installation starten:
-
-```sh
-export PENTAHO_JAVA_HOME="$PDI_JAVA_HOME"
-"$PDI_HOME/spoon.sh"
-```
-
-Der Schritt **OPC UA Read** sollte in der Kategorie **Input** erscheinen. Spoon muss nach jeder Plugin-Installation neu gestartet werden.
+Ein vorhandener Ordner `PDI_HOME/plugins/pdi-opcua-plugin` wird vor der Installation als datierter Sicherungsordner behalten. Nach einer erfolgreichen Installation Spoon neu starten. Unter Windows startet die vorhandene Installation typischerweise über `spoon.bat`; unter Linux über `spoon.sh`.
 
 ## Fehlerbehebung
 
 - **PDI-JAR nicht gefunden:** `PDI_HOME` muss direkt auf `data-integration/` zeigen, nicht auf den übergeordneten PDI-Ordner.
-- **JDK 11 nicht gefunden:** `PDI_JAVA_HOME` muss auf das JDK-Verzeichnis zeigen, das den Ordner `bin/` enthält.
-- **SWT-JAR nicht gefunden:** Diese Anleitung setzt Linux x86_64 voraus und erwartet `PDI_HOME/libswt/linux/x86_64/swt.jar`.
-- **Step erscheint nicht:** Prüfen, ob das ZIP im Verzeichnis `PDI_HOME/plugins/pdi-opcua-plugin/` entpackt wurde, und Spoon vollständig neu starten.
+- **JDK 11 nicht gefunden:** `PDI_JAVA_HOME` muss auf ein JDK-Verzeichnis mit `bin/java` und `bin/jar` zeigen. Ein neueres System-Java genügt nicht.
+- **SWT-JAR nicht gefunden:** Prüfe den passenden Pfad `PDI_HOME/libswt/win64/swt.jar` oder `PDI_HOME/libswt/linux/x86_64/swt.jar`.
+- **Maven nicht gefunden:** Setze `MAVEN_BIN` auf `mvn.cmd` (Windows) beziehungsweise `mvn` (Linux) oder füge Maven dem `PATH` hinzu.
+- **Step erscheint nicht:** Prüfe `PDI_HOME/plugins/pdi-opcua-plugin/` und starte Spoon vollständig neu.
 
-Die Beschreibung der Security- und Polling-Einstellungen sowie des optionalen Testservers steht in [local-setup.md](local-setup.md).
+Die Security- und Polling-Einstellungen sowie den Testserver beschreibt [local-setup.md](local-setup.md).

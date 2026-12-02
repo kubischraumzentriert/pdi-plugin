@@ -1,0 +1,2 @@
+# Match the version used by the local simulator environment and its checks.
+asyncua==1.1.8

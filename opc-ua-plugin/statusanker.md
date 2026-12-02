@@ -1,19 +1,19 @@
 # Statusanker: PDI OPC UA Plugin
 
-**Stand: 1. Dezember 2026**
+**Stand: 2. Dezember 2026**
 
 Bei künftiger Arbeit an diesem Projekt wird dieser Statusanker nach relevanten Entscheidungen, Umgebungsänderungen und Implementierungsschritten fortgeschrieben.
 
 ## Ziel und Rahmen
 
-Ein lokales Pentaho Data Integration Plugin für OPC UA auf Basis von Eclipse Milo entwickeln. PDI CE 9.4.0.0-343 und Java 11 bilden die erste Zielumgebung. Das Git-Repository bleibt vorerst lokal; ein Remote wird erst nach einem belastbaren Zwischenstand ergänzt.
+Ein Pentaho Data Integration Plugin für OPC UA auf Basis von Eclipse Milo entwickeln. PDI CE 9.4.0.0-343 und Java 11 bilden die erste Zielumgebung. Das kanonische Sammelrepository ist `kubischraumzentriert/pdi-plugin`; Plugin und OPC-UA-Simulator liegen in `opc-ua-plugin/` und `opc-ua-server/`.
 
 Das eigene Repository `kubischraumzentriert/opc_codesys_wiiremote` dient als lokaler OPC-UA-Testserver. Es ist eine Anregung und Testumgebung; sein Code wird nicht ins Plugin übernommen.
 
 ## Lokale Umgebung
 
 - Kanonische lokale Arbeitskopie: `../../pdi-plugin`, Branch `main`, mit regulärem `origin` für Fetch und Push. Darin liegt das Plugin unter `opc-ua-plugin/` und der Simulator unter `opc-ua-server/`; beide können gemeinsam im Sammelrepository bearbeitet werden.
-- Aktuelle Feature-Arbeitskopie: `../../pdi-plugin`, Branch `feature/opcua-trigger-subscription`, erstellt von sauberem `main`-Stand `9d3097c`. Branch ist auch auf dem GitHub-Remote angelegt. Featureänderungen bleiben zunächst hier; noch nicht committed oder gepusht.
+- Aktuelle lokale Integrationsarbeitskopie: `../../pdi-plugin`, Branch `feat/opcua-trigger-diagnostics`, basiert auf `origin/feature/opcua-trigger-subscription` und führt diesen Stand mit `feat/windows-linux-build-and-governance` zusammen. Der lokale Merge ist noch nicht committed oder gepusht.
 - Das bisherige separate Plugin-Repository `../../pdi-opcua-plugin` bleibt als Sicherung erhalten. Sein Remote `github-aggregate` ist nur zum Fetchen konfiguriert; die Push-URL ist deaktiviert, damit kein Plugin-Commit versehentlich das Sammelrepo-Wurzelverzeichnis überschreibt.
 - Die neu geklonte Arbeitskopie wurde auf GitHub `main` geholt. Ihr `opc-ua-plugin/`-Tree stimmte vor den lokalen Anpassungen mit dem Tree des separaten Plugin-Backups überein.
 - Die Build- und Installationsskripte erkennen die Arbeitskopie in `pdi-plugin/opc-ua-plugin` und lösen die gemeinsame `work/`-Runtime eine Verzeichnisebene höher auf. Build aus dem Sammel-Klon war erfolgreich; das Plugin wurde in die PDI-Runtime installiert. Die installierte und gebaute Plugin-JAR haben dieselbe SHA-256-Prüfsumme. Spoon muss nach der Installation neu gestartet werden.
@@ -26,6 +26,7 @@ Das eigene Repository `kubischraumzentriert/opc_codesys_wiiremote` dient als lok
 - Spoon-Starter setzt jetzt außerdem `PENTAHO_METASTORE_FOLDER=../../work/pdi-home/metastore` und erstellt `../../work/pdi-transformations` als Speicherort für Test-KTRs. Dadurch bleibt die Metastore-Sperrdatei im Projektarbeitsbereich.
 - PDI-SWT-Nativbibliotheken wurden aus dem mitgelieferten SWT-JAR entpackt; die Launcher-Pfade unter `work/pdi-runtime` sind angepasst. Diese Runtime-Dateien sind nicht Teil des Git-Repositories.
 - Bekannte Startmeldungen: eingebettetes WebKitGTK wird nicht gefunden (für den OPC-UA-Step nicht erforderlich), dazu GTK-Warnungen zu `GDK_NATIVE_WINDOWS` und Separator-Breite. Spoon startet trotzdem.
+- Windows-Entwicklungsinstallation des Nutzers: PDI CE 9.4.0.0-343 unter `C:\Users\Andre\Programme\data-integration`; Spoon startet per `spoon.bat`, Temurin JDK 11 und Maven 3.10.2 liegen im lokalen Workspace. Build-Pfade werden über `PDI_HOME` und `PDI_JAVA_HOME` gesetzt.
 
 ## OPC-UA-Testserver
 
@@ -42,6 +43,7 @@ Das eigene Repository `kubischraumzentriert/opc_codesys_wiiremote` dient als lok
 - GitHub Release `v0.1.0` ist veröffentlicht: https://github.com/kubischraumzentriert/pdi-plugin/releases/tag/v0.1.0. Das Release enthält `pdi-opcua-plugin-0.1.0.zip` (SHA-256 `db35c926a25167299396e874968a5e37438e894f4cbf89ee681e32977f61d090`). Der Branch-Stand mit Release-Metadaten wurde als Commit `7f219a8` gepusht; dieses lokale Repository folgt demselben Branch. Java-11-Build: 6 Unit-/Regressionstests bestanden; 2 opt-in Integrationstests wurden im Standard-Build übersprungen und bestanden danach separat gegen den Simulator. Das installierte Paket bestand alle fünf Pan-Szenarien.
 
 - Geprüfte Plattform für 0.1.0: Linux, PDI CE 9.4.0.0-343, Java 11. Die Plugin-ZIP selbst enthält keine SWT/PDI-Laufzeit; Windows Build-Skripte und Windows-Spoon wurden noch nicht geprüft.
+- Der Nutzer bestätigte zusätzlich einen Windows-Transformationslauf mit OPC-UA-Daten im JSON-Output. Der Trigger-Modus unter Windows ist damit noch nicht validiert.
 - Rückfrage des Nutzers, ob nach der Installation wirklich die aktuelle Plugin-JAR geladen wird: `../../work/start-pdi.sh` zeigt auf genau `../../work/pdi-runtime/data-integration`; dort stimmt die installierte JAR mit dem zuletzt gebauten Artefakt überein (SHA-256 `470d3a2ec3213559bbe5ad87939bbe822d341ac2608887cbf75b3e5b84ab07ed`). Pan hatte mit der Logikversion unmittelbar davor im 5-Sekunden-Test mehrere gebündelte, aber unterschiedliche `Sequence`-Benachrichtigungen (`253982`, `253983`, `253984`) mit je eigener `capture_id` ausgegeben.
 - 18 Ausgabezeilen bei zwei ausgewählten Datenknoten entsprechen neun Trigger-Aufnahmen. Mehrere Notifications können im Publishing-Zyklus gemeinsam vom Server eintreffen; die Anzahl der Zeilen alleine weist nicht auf einen veralteten Step hin. Bei der Spoon-Prüfung deshalb `Sequence`-Werte über `capture_id` vergleichen. Spoon muss nach Plugin-Installation neu gestartet werden, um eine neue JAR zu laden.
 - Step-Hilfetext und Dokumentation erklären jetzt, dass das Subscription-Intervall den angeforderten Zustell-/Publishing-Zyklus setzt und der Server darin mehrere gepufferte Änderungen gemeinsam zustellen kann. Die Dokumentation verweist auf OPC UA Part 4, Abschnitt 5.13.1 und Abschnitt 7.22.2.
@@ -61,6 +63,10 @@ Das eigene Repository `kubischraumzentriert/opc_codesys_wiiremote` dient als lok
 - `./scripts/build.sh` ergab zunächst `BUILD SUCCESS`, inklusive Plugin-ZIP. Der aktuelle Java-11-Build führte 6 Unit-/Regressionstests erfolgreich aus und übersprang die zwei Opt-in-Integrationstests ohne gesetzte Umgebungsvariable.
 - Plugin wurde nach Bestätigung, dass Spoon geschlossen ist, in `work/pdi-runtime/data-integration/plugins/pdi-opcua-plugin` installiert. Installierte Plugin-JAR und Build-JAR haben dieselbe SHA-256-Prüfsumme `6fa5fa814e14b73b05a9e58fd389b598e9eb6f77a4bb999bad09c10007074e33`.
 - Der Trigger-Step wurde headless mit `pan` Ende-zu-Ende ausgeführt; drei Trigger-Aufnahmen ergaben sechs Zeilen für zwei Datenknoten und endeten mit Erfolg. Spoon-UI-Prüfung des neuen Registers, Speichern/Wiederöffnen und JSON-Output bleibt offen. Der Secure-Mode-Lauf gegen den Simulator bleibt ebenfalls ein manueller Regressionstest.
+- Der integrierte Diagnose-/Security-Code enthält Trust-All mit Warnbestätigung, die Legacy-Policy `Basic128Rsa15`, Client-Application-URI-Abgleich, kopierbare Ursachenketten und den Vergleich von angekündigtem Endpoint mit Transport-URL. Bei einer eingegebenen IP wird ein abweichender vom Server angekündigter Hostname für die gewählte Verbindung überschrieben. Ein Nutzerfehler auf weiterem Zielsystem meldet dennoch einen Hostnamen; dessen Diagnosewerte sind noch mit dem kombinierten Build zu vergleichen.
+- Gemeinsame KTR-Test-Fixtures bleiben versioniert im Repository. `test-pan-regression.sh` ruft `pan.sh` auf Linux auf; `test-pan-regression.ps1` ruft `pan.bat` auf Windows auf. Beide verwenden `OPCUA_TEST_ENDPOINT`, sodass Loopback oder eine vom PDI erreichbare WSL-IP konfiguriert werden kann. Die JUnit-Tests laufen im normalen Maven-Build; Live-Milo-Integrationstests bleiben opt-in. Der Windows-Pan-Lauf auf dem Integrationsbranch ist offen.
+
+- Cross-Plattform-Teststrategie im Integrationsbranch geprüft: beide Pan-Runner verwenden dieselben versionierten KTR-Fixtures und prüfen Trigger-Deadband `0`/`0.5`, gebündelte 5-Sekunden-Notifications, Polling, unbegrenzte Trigger-Aufnahme und `capture_id`-Gruppierung. Der Maven-Build führt die JUnit-Suite ohne Skip-Flag aus. Ein Windows-Build-/Pan-Lauf konnte in der aktuellen Sitzung nicht ausgeführt werden: unter dem Nutzerprofil ist nur JDK 25 auffindbar, Maven fehlt im PATH und unter dem notierten `work/`-Pfad; der OPC-UA-Container ist gestoppt und Port 4841 nicht erreichbar. Windows-Laufzeitnachweis bleibt daher offen.
 
 - Nutzer meldete nach dem Spoon-Start, dass das Step-Namensfeld fehlt. `OpcUaReadDialog` hatte Endpoint- und Leseoptionen, aber kein sichtbares Feld für den Namen. Das Feld **Step name** ist ergänzt; beim Bestätigen gibt der Dialog den Namen an Spoon zurück. Java-11-Build erfolgreich. Nach dem Schließen von Spoon wurde das Plugin aus dem kanonischen Klon in die `start-pdi.sh`-Runtime installiert; gebaute und installierte Plugin-JAR haben dieselbe SHA-256-Prüfsumme. Nutzer bestätigte nach Installation und Neustart, dass das Step-Namensfeld sichtbar ist.
 

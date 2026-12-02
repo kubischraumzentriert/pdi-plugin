@@ -1,0 +1,10 @@
+# Local development workspace and generated artifacts
+/work/
+**/target/
+*.zip
+*.log
+
+# Local OPC UA identities and certificates
+**/opcua-certs/
+**/client-identity/
+**/trust-list/

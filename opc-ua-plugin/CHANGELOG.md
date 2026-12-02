@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Sicherheitsdialog um ausdrücklich bestätigtes Trust-All für kontrollierte Tests und Legacy-Policy `Basic128Rsa15` mit Warnung ergänzt.
+- Verbindungsfehler zeigen bereinigte Ursachenkette, Endpoint-Auflösung und Transport-URL. Bei einer eingegebenen IP wird ein abweichender vom Server angekündigter Hostname für die gewählte Verbindung ersetzt.
+- Windows-Build und Installation ergänzt; Maven-Builds führen JUnit-Regressionstests plattformübergreifend aus.
+- Gemeinsame Pan-KTR-Suite um Windows-Runner für `pan.bat` ergänzt. Endpoint-Overrides ermöglichen den Test mit lokalen oder über WSL erreichbaren Simulatoren.
+
 ## 0.1.0 — 2026-12-01
 
 Erste versionierte Veröffentlichung des OPC-UA-Read-Steps für PDI CE 9.4.0.0-343 und Java 11.

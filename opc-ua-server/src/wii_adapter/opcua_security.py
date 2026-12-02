@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 
 from asyncua import ua
 from asyncua.crypto.cert_gen import setup_self_signed_certificate
+from asyncua.crypto.permission_rules import SimpleRoleRuleset, USER_TYPES
 from asyncua.server.user_managers import User, UserManager, UserRole
 from cryptography.x509.oid import ExtendedKeyUsageOID
 
@@ -16,6 +17,25 @@ from .config import AppConfig
 
 LOGGER = logging.getLogger(__name__)
 _PBKDF2_ITERATIONS = 310_000
+
+
+class SimulatorPermissionRuleset(SimpleRoleRuleset):
+    """Allow anonymous browsing and reads while denying write and call services."""
+
+    _anonymous_allowed = {
+        ua.NodeId(type_id)
+        for type_id in USER_TYPES
+        if type_id
+        not in {
+            ua.ObjectIds.WriteRequest_Encoding_DefaultBinary,
+            ua.ObjectIds.CallRequest_Encoding_DefaultBinary,
+        }
+    }
+
+    def check_validity(self, user, action_type_id, body):
+        if user.role is UserRole.Anonymous:
+            return action_type_id in self._anonymous_allowed
+        return super().check_validity(user, action_type_id, body)
 
 
 class SimulatorUserManager(UserManager):
@@ -53,7 +73,10 @@ class SimulatorUserManager(UserManager):
 
 async def configure_opcua_security(server, config: AppConfig) -> None:
     policies = [getattr(ua.SecurityPolicyType, name) for name in config.opcua_security_policies]
-    server.set_security_policy(policies)
+    server.set_security_policy(
+        policies,
+        permission_ruleset=SimulatorPermissionRuleset(),
+    )
 
     tokens = []
     if config.opcua_allow_anonymous:
@@ -75,7 +98,8 @@ async def configure_opcua_security(server, config: AppConfig) -> None:
             [ExtendedKeyUsageOID.SERVER_AUTH],
             {"countryName": "DE", "organizationName": "Local OPC UA Simulator"},
         )
-        os.chmod(config.opcua_private_key_path, 0o600)
+        if os.name == "posix":
+            os.chmod(config.opcua_private_key_path, 0o600)
         await server.load_certificate(config.opcua_certificate_path)
         await server.load_private_key(config.opcua_private_key_path)
 

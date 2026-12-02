@@ -25,12 +25,16 @@
 - JUnit-Regressionsprüfungen decken Baseline-Unterdrückung, Queue-Überlauf und PDI-XML-Boolean-Schreibweisen ab. Ein Opt-in-Integrationstest prüft Deadband `0` und positives absolutes Deadband gegen den lokalen Simulator.
 - Versionierte, ausführbare KTR-Fixtures unter `src/test/resources/pdi/` und `scripts/test-pan-regression.sh` prüfen den tatsächlichen PDI-Lauf mit `pan`: Trigger mit Deadband `0`, positivem Deadband, 5-Sekunden-Subscriptionintervall samt eindeutigen Sequenzwerten, Polling und unbegrenzte Trigger-Aufnahme bis zum äußeren Stop. Die Suite kontrolliert exakte Aufnahme-/Durchlaufzahlen, Zeilenanzahl und gemeinsame `capture_id`-Gruppierung.
 - `./scripts/build.sh` führt Unit- und Regressionstests aus. `OPCUA_INTEGRATION_TEST=true` aktiviert den zusätzlichen Test gegen den laufenden Simulator.
+- Diagnose- und Sicherheitsänderungen aus `feat/windows-linux-build-and-governance` werden mit dem Trigger-Branch integriert: explizite Trust-All-Option, Legacy-Policy-Warnung, angeglichene Client-Application-URI, Endpoint-IP-Korrektur und kopierbarer Verbindungsfehlerblock.
+- Die KTR-Testtransformationen bleiben plattformneutral im Repository. Linux nutzt `test-pan-regression.sh`/`pan.sh`, Windows `test-pan-regression.ps1`/`pan.bat`; beide Runner erlauben eine Endpoint-Überschreibung über `OPCUA_TEST_ENDPOINT`.
+- Die Maven-Builds führen Unit-/Regressionstests auch unter Windows aus. Die Milo-Live-Integration bleibt opt-in; Pan testet die versionierten KTR-Fixtures separat gegen einen erreichbaren Simulator.
 - Plugin erfolgreich gepackt. Der sichere Dialog wurde noch nicht manuell in Spoon gegen den Secure-Mode-Simulator durchgespielt; `OpcUaConnection` blieb in der Trigger-Phase unverändert.
 
 ## Nächste Phase: UI- und Security-Regressionen prüfen
 
 - Speichern-Hinweis für Änderungen im OPC-UA-Step in Spoon bestätigt; Polling-Einstellungen nach Speichern wirksam.
 - Neue Trigger-Register in Spoon prüfen, Transformation speichern und wieder öffnen.
+- Die Windows-Runnerdatei `scripts/test-pan-regression.ps1` gegen die lokale PDI-Installation und den erreichbaren Podman-Simulator ausführen. Die Suite und beide plattformspezifischen Runner sind versioniert; der Windows-Lauf bleibt offen, da JDK 11/Maven im aktuellen Kontext fehlen und der Simulator gestoppt ist. Ergebnisse getrennt vom bereits bestätigten Linux-Pan-Lauf dokumentieren.
 - PDI-Stop-Verhalten bei mehreren Step-Kopien prüfen; endliche und unbegrenzte Counts sowie `capture_id`-Gruppierung werden bereits durch die Pan-Suite geprüft.
 - Namespace-URIs, nichtnumerische Trigger bei Deadband `0`, ungültige NodeIds, Verbindungsabbrüche, Timeouts und Stop-Verhalten prüfen.
 - Polling und Ressourcenschließung bei mehreren Steps/Kopien in PDI prüfen.
@@ -42,7 +46,7 @@
 - Sichere Verbindung gegen den Simulator prüfen, inklusive falscher Zugangsdaten, Zertifikatswechsel und Variable `${OPCUA_PASSWORD}`.
 - Prozent-Deadband über `EURange`, zusätzliche Subscription-Optionen und Schreibzugriff.
 - Laufzeit- und PDI-Versionen breiter dokumentieren.
-- Remote-Repository erst nach weiterem lokalem Fortschritt einrichten.
+- Diagnosetest gegen die zwei entfernten OPC-UA-Server wiederholen und angekündigten Endpoint mit verwendetem Transport-Endpoint vergleichen.
 
 ## MVP-Entscheidung
 

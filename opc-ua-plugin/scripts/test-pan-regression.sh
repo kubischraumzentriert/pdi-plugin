@@ -8,6 +8,7 @@ java_home="${PDI_JAVA_HOME:-$workspace_dir/work/tools/java11}"
 kettle_home="${KETTLE_HOME:-$workspace_dir/work/pdi-home}"
 metastore_dir="${PENTAHO_METASTORE_FOLDER:-$kettle_home/metastore}"
 pan="$pdi_home/pan.sh"
+endpoint="${OPCUA_TEST_ENDPOINT:-opc.tcp://127.0.0.1:4841/wii/}"
 
 mkdir -p "$workspace_dir/work/pdi-transformations"
 test_dir="$(mktemp -d "$workspace_dir/work/pdi-transformations/opcua-regression.XXXXXX")"
@@ -37,6 +38,7 @@ run_case() {
 
   if ! timeout 120s "$pan" -file="$ktr" -level=Basic \
       -param:OPCUA_TEST_COUNT="$count" \
+      -param:OPCUA_TEST_ENDPOINT="$endpoint" \
       -param:OPCUA_TEST_DEADBAND="$deadband" \
       -param:OPCUA_TEST_INTERVAL="$interval" \
       -param:OPCUA_TEST_OUTPUT="$output_base" >"$log" 2>&1; then
@@ -90,6 +92,7 @@ setsid "$pan" \
   -file="$repo_dir/src/test/resources/pdi/opcua-trigger-regression.ktr" \
   -level=Basic \
   -param:OPCUA_TEST_COUNT=0 \
+  -param:OPCUA_TEST_ENDPOINT="$endpoint" \
   -param:OPCUA_TEST_DEADBAND=0 \
   -param:OPCUA_TEST_OUTPUT="$unlimited_output" >"$unlimited_log" 2>&1 &
 unlimited_pid=$!

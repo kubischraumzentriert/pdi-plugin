@@ -21,23 +21,24 @@ import org.pentaho.di.ui.trans.step.BaseStepDialog;
 
 public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogInterface {
   private static final String[] POLICIES = {
-      "None", "Basic256Sha256", "Aes128_Sha256_RsaOaep", "Aes256_Sha256_RsaPss"
+      "None", "Basic128Rsa15", "Basic256Sha256", "Aes128_Sha256_RsaOaep", "Aes256_Sha256_RsaPss"
   };
   private static final String[] MODES = {"None", "Sign", "SignAndEncrypt"};
   private static final String[] PASSWORD_STORES = {"PDI Encrypted", "Environment variable"};
   private final OpcUaReadMeta meta;
-  private Text stepNameInput;
-  private Text endpoint, namespaceUri, nodeIds, interval, pollCount, username, password, serverCertificate;
+  private Text stepNameInput, endpoint, namespaceUri, nodeIds, interval, pollCount, username, password, serverCertificate;
   private Text triggerNodeId, triggerDeadband, triggerPublishingInterval;
   private Label countLabel;
   private Combo policy, mode, passwordStore;
-  private Button pollingEnabled, triggerEnabled;
+  private Button pollingEnabled, triggerEnabled, trustAllServerCertificates, chooseCertificate;
   private String result;
+  private String previousPolicy;
 
   public OpcUaReadDialog(Shell parent, StepMetaInterface stepMeta, TransMeta transMeta, String stepName) {
     super(parent, stepMeta, transMeta, stepName);
     this.meta = (OpcUaReadMeta) stepMeta;
     this.stepname = stepName;
+    this.previousPolicy = nvl(meta.getSecurityPolicy());
   }
 
   @Override public String open() {
@@ -46,11 +47,11 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     shell.setText("OPC UA Read");
     shell.setLayout(new GridLayout(1, false));
 
-    Composite nameRow = new Composite(shell, SWT.NONE);
-    nameRow.setLayout(new GridLayout(2, false));
-    nameRow.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-    new Label(nameRow, SWT.NONE).setText("Step name");
-    stepNameInput = new Text(nameRow, SWT.BORDER);
+    Composite heading = new Composite(shell, SWT.NONE);
+    heading.setLayout(new GridLayout(2, false));
+    heading.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    new Label(heading, SWT.NONE).setText("Step name");
+    stepNameInput = new Text(heading, SWT.BORDER);
     stepNameInput.setText(nvl(stepname));
     stepNameInput.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
 
@@ -158,8 +159,28 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     serverCertificate = new Text(page, SWT.BORDER);
     serverCertificate.setText(nvl(meta.getServerCertificate()));
     serverCertificate.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-    Button chooseCert = new Button(page, SWT.PUSH); chooseCert.setText("Browse…");
-    chooseCert.addListener(SWT.Selection, event -> chooseCertificate());
+    chooseCertificate = new Button(page, SWT.PUSH); chooseCertificate.setText("Browse…");
+    chooseCertificate.addListener(SWT.Selection, event -> chooseCertificate());
+    trustAllServerCertificates = new Button(page, SWT.CHECK);
+    trustAllServerCertificates.setText("Serverzertifikat ungeprüft akzeptieren (Trust-All, unsicher; nur Tests)");
+    trustAllServerCertificates.setSelection(meta.isTrustAllServerCertificates());
+    trustAllServerCertificates.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
+    trustAllServerCertificates.addListener(SWT.Selection, event -> {
+      if (trustAllServerCertificates.getSelection()) {
+        MessageBox warning = new MessageBox(shell, SWT.ICON_WARNING | SWT.OK | SWT.CANCEL);
+        warning.setText("Unsichere OPC-UA-Verbindung");
+        warning.setMessage("Trust-All wird in der Transformation gespeichert und auch bei jedem Lauf "
+            + "sowie in Browse und Preview verwendet. Das Serverzertifikat wird nicht geprüft; "
+            + "ein Angreifer könnte sich als Server ausgeben und möglicherweise Zugangsdaten erhalten. "
+            + "Nur in einer kontrollierten Testumgebung fortfahren?");
+        if (warning.open() != SWT.OK) trustAllServerCertificates.setSelection(false);
+      }
+      updateTrustAllControls();
+    });
+    Label trustAllHint = new Label(page, SWT.WRAP);
+    trustAllHint.setText("Trust-All wird mit der Transformation gespeichert. Für Produktion ausgeschaltet lassen; "
+        + "bei Security policy None gibt es keine Serverzertifikatsprüfung.");
+    trustAllHint.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
     Label passwordHint = new Label(page, SWT.WRAP);
     passwordHint.setText("PDI Encrypted ist reversible Verschleierung. Für produktive Deployments kann stattdessen eine Umgebungsvariable wie ${OPCUA_PASSWORD} verwendet werden.");
     passwordHint.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
@@ -210,10 +231,31 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
   }
 
   private void policyChanged() {
+    String selectedPolicy = policy.getText();
+    if ("Basic128Rsa15".equals(selectedPolicy) && !"Basic128Rsa15".equals(previousPolicy)) {
+      MessageBox warning = new MessageBox(shell, SWT.ICON_WARNING | SWT.OK | SWT.CANCEL);
+      warning.setText("Veraltete OPC-UA-Security-Policy");
+      warning.setMessage("Basic128Rsa15 ist veraltet und sollte nur verwendet werden, wenn der Server "
+          + "keine aktuelle Policy anbietet. Wenn möglich, konfiguriere Basic256Sha256 oder eine neuere Policy. "
+          + "Basic128Rsa15 trotzdem für diesen Kompatibilitätstest auswählen?");
+      if (warning.open() != SWT.OK) {
+        policy.setText(previousPolicy);
+        selectedPolicy = previousPolicy;
+      }
+    }
+    previousPolicy = selectedPolicy;
     boolean secure = policy.getText().length() > 0 && !"None".equals(policy.getText());
     if (!secure) { mode.select(0); mode.setEnabled(false); }
     else { mode.setEnabled(true); if ("None".equals(mode.getText())) mode.setText("SignAndEncrypt"); }
-    serverCertificate.setEnabled(secure);
+    updateTrustAllControls();
+  }
+
+  private void updateTrustAllControls() {
+    boolean secure = policy != null && policy.getText().length() > 0 && !"None".equals(policy.getText());
+    boolean strictCertificateCheck = secure && !trustAllServerCertificates.getSelection();
+    serverCertificate.setEnabled(strictCertificateCheck);
+    chooseCertificate.setEnabled(strictCertificateCheck);
+    trustAllServerCertificates.setEnabled(secure);
   }
 
   private void updatePasswordHint() {
@@ -230,20 +272,22 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
 
   private void browse() {
     String selected = OpcUaBrowseDialog.open(shell, resolved(endpoint.getText()), policy.getText(), mode.getText(),
-        resolved(username.getText()), resolved(password.getText()), resolved(serverCertificate.getText()));
+        resolved(username.getText()), resolved(password.getText()), resolved(serverCertificate.getText()),
+        trustAllServerCertificates.getSelection());
     if (selected != null && !selected.isEmpty()) appendNodeId(selected);
   }
 
   private void browseTrigger() {
     String selected = OpcUaBrowseDialog.open(shell, resolved(endpoint.getText()), policy.getText(), mode.getText(),
-        resolved(username.getText()), resolved(password.getText()), resolved(serverCertificate.getText()));
+        resolved(username.getText()), resolved(password.getText()), resolved(serverCertificate.getText()),
+        trustAllServerCertificates.getSelection());
     if (selected != null && !selected.isEmpty()) triggerNodeId.setText(selected);
   }
 
   private void preview() {
     OpcUaPreviewDialog.open(shell, resolved(endpoint.getText()), namespaceUri.getText().trim(), nodeIds.getText().trim(),
         policy.getText(), mode.getText(), resolved(username.getText()), resolved(password.getText()),
-        resolved(serverCertificate.getText()));
+        resolved(serverCertificate.getText()), trustAllServerCertificates.getSelection());
   }
 
   private String resolved(String value) { return transMeta.environmentSubstitute(value == null ? "" : value); }
@@ -256,7 +300,7 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
 
   private void save() {
     String stepNameValue = stepNameInput.getText().trim();
-    if (stepNameValue.isEmpty()) { error("Step name must not be empty."); return; }
+    if (stepNameValue.isEmpty()) { error("Bitte einen Namen für den Step eingeben."); return; }
     boolean secure = !"None".equals(policy.getText());
     boolean variable = PASSWORD_STORES[1].equals(passwordStore.getText());
     boolean trigger = triggerEnabled.getSelection();
@@ -282,7 +326,9 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
         error("Bei aktiviertem Polling muss Polling count mindestens 0 und das Intervall mindestens 1 ms sein."); return;
       }
     }
-    if (secure && serverCertificate.getText().trim().isEmpty()) { error("Für einen sicheren Endpunkt muss das Serverzertifikat ausgewählt werden."); return; }
+    if (secure && !trustAllServerCertificates.getSelection() && serverCertificate.getText().trim().isEmpty()) {
+      error("Für einen sicheren Endpunkt muss das Serverzertifikat ausgewählt werden, wenn Trust-All ausgeschaltet ist."); return;
+    }
     if (!secure && !username.getText().trim().isEmpty()) { error("Benutzername und Passwort können nicht mit Security policy None verwendet werden."); return; }
     if (variable && !password.getText().matches("\\$\\{[A-Za-z0-9_.-]+}")) { error("Als Passwortvariable bitte eine Referenz wie ${OPCUA_PASSWORD} eintragen."); return; }
     String endpointValue = endpoint.getText().trim();
@@ -298,6 +344,7 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     String triggerNodeValue = triggerNodeId.getText().trim();
     String triggerDeadbandValue = triggerDeadband.getText().trim();
     String triggerPublishingValue = triggerPublishingInterval.getText().trim();
+    boolean trustAllValue = trustAllServerCertificates.getSelection();
     boolean changed = !Objects.equals(meta.getEndpoint(), endpointValue)
         || !Objects.equals(meta.getNamespaceUri(), namespaceValue)
         || !Objects.equals(meta.getNodeIds(), nodeIdsValue)
@@ -313,7 +360,8 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
         || !Objects.equals(meta.getUsername(), usernameValue)
         || !Objects.equals(meta.getPassword(), passwordValue)
         || meta.isPasswordVariable() != variable
-        || !Objects.equals(meta.getServerCertificate(), certificateValue);
+        || !Objects.equals(meta.getServerCertificate(), certificateValue)
+        || meta.isTrustAllServerCertificates() != trustAllValue;
     meta.setEndpoint(endpointValue); meta.setNamespaceUri(namespaceValue);
     meta.setNodeIds(nodeIdsValue); meta.setPollingEnabled(pollingEnabled.getSelection());
     meta.setTriggerEnabled(trigger); meta.setTriggerNodeId(triggerNodeValue);
@@ -322,6 +370,7 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     meta.setSecurityPolicy(policyValue); meta.setSecurityMode(modeValue);
     meta.setUsername(usernameValue); meta.setPassword(passwordValue);
     meta.setPasswordVariable(variable); meta.setServerCertificate(certificateValue);
+    meta.setTrustAllServerCertificates(trustAllValue);
     if (changed) meta.setChanged();
     stepname = stepNameValue;
     result = stepNameValue;

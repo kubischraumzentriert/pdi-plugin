@@ -43,6 +43,7 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
   private String password = "";
   private boolean passwordVariable;
   private String serverCertificate = "";
+  private boolean trustAllServerCertificates;
 
   @Override public void setDefault() {
     endpoint = "opc.tcp://127.0.0.1:4841/wii/";
@@ -61,6 +62,7 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
     password = "";
     passwordVariable = false;
     serverCertificate = "";
+    trustAllServerCertificates = false;
   }
 
   @Override public String getXML() throws KettleException {
@@ -80,7 +82,8 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
         + XMLHandler.addTagValue("password", password == null || password.isEmpty()
             ? "" : Encr.encryptPasswordIfNotUsingVariables(password))
         + XMLHandler.addTagValue("passwordVariable", passwordVariable)
-        + XMLHandler.addTagValue("serverCertificate", serverCertificate);
+        + XMLHandler.addTagValue("serverCertificate", serverCertificate)
+        + XMLHandler.addTagValue("trustAllServerCertificates", trustAllServerCertificates);
   }
 
   @Override public void loadXML(Node stepNode, List<DatabaseMeta> databases, java.util.Map<String, org.pentaho.di.core.Counter> counters)
@@ -106,6 +109,8 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
         ? password != null && password.matches("\\$\\{[A-Za-z0-9_.-]+}")
         : PdiXmlBoolean.parse(storedPasswordVariable);
     serverCertificate = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "serverCertificate"));
+    trustAllServerCertificates = PdiXmlBoolean.parse(
+        XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "trustAllServerCertificates")));
     if (endpoint == null) endpoint = "opc.tcp://127.0.0.1:4841/wii/";
     if (namespaceUri == null) namespaceUri = "urn:raspberry:wii-remote-adapter";
     if (nodeIds == null) nodeIds = "Sequence";
@@ -180,4 +185,8 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
   public void setPasswordVariable(boolean passwordVariable) { this.passwordVariable = passwordVariable; }
   public String getServerCertificate() { return serverCertificate; }
   public void setServerCertificate(String serverCertificate) { this.serverCertificate = serverCertificate; }
+  public boolean isTrustAllServerCertificates() { return trustAllServerCertificates; }
+  public void setTrustAllServerCertificates(boolean trustAllServerCertificates) {
+    this.trustAllServerCertificates = trustAllServerCertificates;
+  }
 }

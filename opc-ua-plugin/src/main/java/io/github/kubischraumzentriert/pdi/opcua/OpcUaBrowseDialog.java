@@ -20,6 +20,7 @@ import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Shell;
+import org.eclipse.swt.widgets.Text;
 import org.eclipse.swt.widgets.Tree;
 import org.eclipse.swt.widgets.TreeItem;
 
@@ -27,6 +28,7 @@ import org.eclipse.swt.widgets.TreeItem;
 final class OpcUaBrowseDialog {
   private final Shell parent;
   private final String endpoint, policy, mode, username, password, serverCertificate;
+  private final boolean trustAllServerCertificates;
   private final ExecutorService worker = Executors.newSingleThreadExecutor(task -> {
     Thread thread = new Thread(task, "pdi-opcua-browser");
     thread.setDaemon(true);
@@ -34,7 +36,7 @@ final class OpcUaBrowseDialog {
   });
   private Shell shell;
   private Tree tree;
-  private Label status;
+  private Text status;
   private Label preview;
   private Button useButton;
   private volatile OpcUaConnection connection;
@@ -42,16 +44,18 @@ final class OpcUaBrowseDialog {
   private String result;
 
   private OpcUaBrowseDialog(Shell parent, String endpoint, String policy, String mode,
-      String username, String password, String serverCertificate) {
+      String username, String password, String serverCertificate, boolean trustAllServerCertificates) {
     this.parent = parent;
     this.endpoint = endpoint;
     this.policy = policy; this.mode = mode; this.username = username;
     this.password = password; this.serverCertificate = serverCertificate;
+    this.trustAllServerCertificates = trustAllServerCertificates;
   }
 
   static String open(Shell parent, String endpoint, String policy, String mode,
-      String username, String password, String serverCertificate) {
-    return new OpcUaBrowseDialog(parent, endpoint, policy, mode, username, password, serverCertificate).open();
+      String username, String password, String serverCertificate, boolean trustAllServerCertificates) {
+    return new OpcUaBrowseDialog(parent, endpoint, policy, mode, username, password, serverCertificate,
+        trustAllServerCertificates).open();
   }
 
   private String open() {
@@ -64,9 +68,11 @@ final class OpcUaBrowseDialog {
     preview = new Label(shell, SWT.BORDER | SWT.WRAP);
     preview.setText("Wähle einen Variablenknoten, um den aktuellen Wert anzuzeigen.");
     preview.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
-    status = new Label(shell, SWT.NONE);
+    status = new Text(shell, SWT.BORDER | SWT.MULTI | SWT.READ_ONLY | SWT.V_SCROLL | SWT.WRAP);
     status.setText("Verbinde mit " + endpoint + " …");
-    status.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
+    GridData statusData = new GridData(SWT.FILL, SWT.FILL, true, false, 2, 1);
+    statusData.heightHint = 92;
+    status.setLayoutData(statusData);
 
     Button use = new Button(shell, SWT.PUSH);
     use.setText("Knoten übernehmen");
@@ -104,12 +110,15 @@ final class OpcUaBrowseDialog {
   private void connect() {
     worker.execute(() -> {
       try {
-        OpcUaConnection connected = OpcUaConnection.create(endpoint, policy, mode, username, password, serverCertificate);
-        connected.getClient().connect().get(15, TimeUnit.SECONDS);
+        OpcUaConnection connected = OpcUaConnection.create(endpoint, policy, mode, username, password,
+            serverCertificate, trustAllServerCertificates);
         connection = connected;
+        connected.getClient().connect().get(15, TimeUnit.SECONDS);
         parent.getDisplay().asyncExec(() -> {
           if (shell.isDisposed()) return;
-          status.setText("Verbunden. Öffne den Objekten-Ordner und wähle eine Variable.");
+          status.setText(trustAllServerCertificates && !"None".equalsIgnoreCase(policy.trim())
+              ? "WARNUNG: Serverzertifikat ungeprüft. Nur temporäre Testverbindung. Öffne Objects und wähle eine Variable."
+              : "Verbunden. Öffne den Objekten-Ordner und wähle eine Variable.");
           TreeItem root = new TreeItem(tree, SWT.NONE);
           root.setText("Objects");
           root.setData(new NodeEntry(Identifiers.ObjectsFolder, 0));
@@ -118,7 +127,7 @@ final class OpcUaBrowseDialog {
           loadChildren(root);
         });
       } catch (Exception e) {
-        showError("Verbindung fehlgeschlagen", e);
+        showError(e);
       }
     });
   }
@@ -148,7 +157,8 @@ final class OpcUaBrowseDialog {
         });
       } catch (Exception e) {
         parent.getDisplay().asyncExec(() -> {
-          if (!shell.isDisposed()) status.setText("Knoten konnten nicht geladen werden: " + message(e));
+          if (!shell.isDisposed()) status.setText("Knoten konnten nicht geladen werden:\n"
+              + OpcUaConnection.describeFailure(e, username, password));
         });
       }
     });
@@ -179,7 +189,8 @@ final class OpcUaBrowseDialog {
         });
       } catch (Exception e) {
         parent.getDisplay().asyncExec(() -> {
-          if (!shell.isDisposed()) preview.setText("Lesen fehlgeschlagen: " + message(e));
+          if (!shell.isDisposed()) preview.setText("Lesen fehlgeschlagen:\n"
+              + OpcUaConnection.describeFailure(e, username, password));
         });
       }
     });
@@ -196,9 +207,12 @@ final class OpcUaBrowseDialog {
         : node.getDisplayName().getText();
   }
 
-  private void showError(String title, Exception error) {
+  private void showError(Exception error) {
+    String diagnostic = OpcUaConnection.describeConnectionFailure(error, "Browse/Verbindung",
+        endpoint, policy, mode, username, password, serverCertificate, trustAllServerCertificates,
+        connection);
     parent.getDisplay().asyncExec(() -> {
-      if (!shell.isDisposed()) status.setText(title + ": " + message(error));
+      if (!shell.isDisposed()) status.setText(diagnostic);
     });
   }
 
@@ -209,12 +223,6 @@ final class OpcUaBrowseDialog {
       disconnect.setDaemon(true);
       disconnect.start();
     }
-  }
-
-  private static String message(Exception error) {
-    Throwable cause = error;
-    while (cause.getCause() != null) cause = cause.getCause();
-    return cause.getMessage() == null ? cause.toString() : cause.getMessage();
   }
 
   private static final class NodeEntry {
