@@ -1,5 +1,6 @@
 package io.github.kubischraumzentriert.pdi.opcua;
 
+import java.util.Date;
 import java.util.concurrent.TimeUnit;
 import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue;
 import org.eclipse.milo.opcua.stack.core.types.builtin.NodeId;
@@ -71,29 +72,22 @@ final class OpcUaReadStep extends BaseStep {
       String password = environmentSubstitute(meta.getPassword());
       String serverCertificate = environmentSubstitute(meta.getServerCertificate());
       try {
-        data.connection = OpcUaConnection.create(endpoint, securityPolicy, securityMode,
-            username, password, serverCertificate, meta.isTrustAllServerCertificates());
-        data.connection.getClient().connect().get(15, TimeUnit.SECONDS);
+        connect(data, meta);
       } catch (Exception e) {
+        if (OpcUaReconnectPolicy.isTransient(e)) {
+          try {
+            if (!reconnect(data, meta, e)) return false;
+          } catch (KettleException reconnectFailure) {
+            logError(reconnectFailure.getMessage(), reconnectFailure);
+            closeClient(data);
+            return false;
+          }
+        }
         logError(OpcUaConnection.describeConnectionFailure(e, "Step-Verbindung", endpoint,
             securityPolicy, securityMode, username, password, serverCertificate,
             meta.isTrustAllServerCertificates(), data.connection));
         closeClient(data);
         return false;
-      }
-      String defaultNamespaceUri = environmentSubstitute(meta.getNamespaceUri());
-      data.resolvedNodeIds = new NodeId[data.nodeIds.length];
-      for (int i = 0; i < data.nodeIds.length; i++) {
-        String specification = data.nodeIds[i];
-        if (specification.trim().isEmpty()) throw new IllegalArgumentException("NodeId list contains an empty entry");
-        data.resolvedNodeIds[i] = NodeIdSpec.resolve(specification, defaultNamespaceUri, data.connection.getClient());
-      }
-      if (data.triggerMode) {
-        NodeId triggerNode = NodeIdSpec.resolve(environmentSubstitute(meta.getTriggerNodeId()),
-            defaultNamespaceUri, data.connection.getClient());
-        double deadband = Double.parseDouble(environmentSubstitute(meta.getTriggerDeadband()).trim());
-        data.triggerReader = new OpcUaTriggerReader(data.connection.getClient(), triggerNode,
-            data.resolvedNodeIds, deadband, data.pollingIntervalMs);
       }
       outputRowMeta = new RowMeta();
       meta.getFields(outputRowMeta, getStepname(), null, null, this);
@@ -125,11 +119,8 @@ final class OpcUaReadStep extends BaseStep {
       String specification = data.nodeIds[data.nodeIndex].trim();
       NodeId nodeId = data.resolvedNodeIds[data.nodeIndex];
       DataValue value = data.connection.getClient().readValue(0.0, TimestampsToReturn.Both, nodeId).get(15, TimeUnit.SECONDS);
-      Object raw = value.getValue() == null ? null : value.getValue().getValue();
-      String timestamp = value.getSourceTime() == null ? null : value.getSourceTime().toString();
       if (data.nodeIndex == 0) data.currentCaptureId = String.valueOf(data.completedPolls + 1);
-      putRow(outputRowMeta, new Object[] { NodeIdSpec.display(specification, nodeId), raw == null ? null : String.valueOf(raw),
-          value.getStatusCode().toString(), timestamp, data.currentCaptureId });
+      putRow(outputRowMeta, toRow(specification, nodeId, value, data.currentCaptureId));
       incrementLinesOutput();
 
       data.nodeIndex++;
@@ -146,6 +137,7 @@ final class OpcUaReadStep extends BaseStep {
       setOutputDone();
       return false;
     } catch (Exception e) {
+      if (OpcUaReconnectPolicy.isTransient(e)) return reconnect(data, meta, e);
       throw new KettleException(OpcUaConnection.describeConnectionFailure(e,
           data.triggerMode ? "Trigger-Snapshot" : "Lesen",
           environmentSubstitute(meta.getEndpoint()),
@@ -169,6 +161,11 @@ final class OpcUaReadStep extends BaseStep {
         data.reportedDroppedTriggerEvents = dropped;
       }
       if (data.currentSnapshot == null) {
+        long now = System.currentTimeMillis();
+        if (now - data.lastConnectivityCheckMs >= 5_000) {
+          data.triggerReader.checkConnection();
+          data.lastConnectivityCheckMs = now;
+        }
         if (isStopped()) setOutputDone();
         return !isStopped();
       }
@@ -179,11 +176,7 @@ final class OpcUaReadStep extends BaseStep {
     DataValue value = data.currentSnapshot[index];
     String specification = data.nodeIds[index].trim();
     NodeId nodeId = data.resolvedNodeIds[index];
-    Object raw = value.getValue() == null ? null : value.getValue().getValue();
-    String timestamp = value.getSourceTime() == null ? null : value.getSourceTime().toString();
-    putRow(outputRowMeta, new Object[] { NodeIdSpec.display(specification, nodeId),
-        raw == null ? null : String.valueOf(raw), value.getStatusCode().toString(), timestamp,
-        data.currentCaptureId });
+    putRow(outputRowMeta, toRow(specification, nodeId, value, data.currentCaptureId));
     incrementLinesOutput();
     data.snapshotIndex++;
     if (data.snapshotIndex >= data.currentSnapshot.length) {
@@ -192,6 +185,94 @@ final class OpcUaReadStep extends BaseStep {
       data.completedPolls++;
     }
     return true;
+  }
+
+  private Object[] toRow(String specification, NodeId nodeId, DataValue value, String captureId) {
+    Object raw = value.getValue() == null ? null : value.getValue().getValue();
+    Date sourceTime = value.getSourceTime() == null ? null : value.getSourceTime().getJavaDate();
+    return new Object[] { NodeIdSpec.display(specification, nodeId), raw == null ? null : String.valueOf(raw),
+        OpcUaValueMapper.toPdiValue(raw), OpcUaValueMapper.typeName(raw),
+        value.getStatusCode().toString(), value.getSourceTime() == null ? null : value.getSourceTime().toString(),
+        sourceTime, captureId };
+  }
+
+  private void connect(OpcUaReadData data, OpcUaReadMeta meta) throws Exception {
+    closeClient(data);
+    String endpoint = environmentSubstitute(meta.getEndpoint());
+    String namespaceUri = environmentSubstitute(meta.getNamespaceUri());
+    data.connection = OpcUaConnection.create(endpoint,
+        environmentSubstitute(meta.getSecurityPolicy()),
+        environmentSubstitute(meta.getSecurityMode()), environmentSubstitute(meta.getUsername()),
+        environmentSubstitute(meta.getPassword()), environmentSubstitute(meta.getServerCertificate()),
+        meta.isTrustAllServerCertificates());
+    data.connection.getClient().connect().get(15, TimeUnit.SECONDS);
+
+    data.resolvedNodeIds = new NodeId[data.nodeIds.length];
+    for (int i = 0; i < data.nodeIds.length; i++) {
+      String specification = data.nodeIds[i];
+      if (specification.trim().isEmpty()) {
+        throw new IllegalArgumentException("NodeId list contains an empty entry");
+      }
+      data.resolvedNodeIds[i] = NodeIdSpec.resolve(specification, namespaceUri,
+          data.connection.getClient());
+    }
+    if (data.triggerMode) {
+      NodeId triggerNode = NodeIdSpec.resolve(environmentSubstitute(meta.getTriggerNodeId()),
+          namespaceUri, data.connection.getClient());
+      double deadband = Double.parseDouble(environmentSubstitute(meta.getTriggerDeadband()).trim());
+      data.triggerReader = new OpcUaTriggerReader(data.connection.getClient(), triggerNode,
+          data.resolvedNodeIds, deadband, data.pollingIntervalMs);
+    }
+    data.lastConnectivityCheckMs = System.currentTimeMillis();
+  }
+
+  private boolean reconnect(OpcUaReadData data, OpcUaReadMeta meta, Exception cause)
+      throws KettleException {
+    String operation = data.triggerMode ? "Trigger-Snapshot" : "Lesen";
+    String endpoint = environmentSubstitute(meta.getEndpoint());
+    String outageDetails = OpcUaConnection.describeConnectionFailure(cause,
+        "Verbindungsunterbrechung während " + operation, endpoint,
+        environmentSubstitute(meta.getSecurityPolicy()), environmentSubstitute(meta.getSecurityMode()),
+        environmentSubstitute(meta.getUsername()), environmentSubstitute(meta.getPassword()),
+        environmentSubstitute(meta.getServerCertificate()), meta.isTrustAllServerCertificates(),
+        data.connection);
+    logBasic("WARNING: " + outageDetails
+        + "\nAutomatic reconnection is starting. Trigger events or values during the outage may be lost.");
+    int attempt = 0;
+    while (!isStopped()) {
+      attempt++;
+      long delay = OpcUaReconnectPolicy.delayForAttempt(attempt);
+      try {
+        long remaining = delay;
+        while (remaining > 0 && !isStopped()) {
+          long sleep = Math.min(remaining, 250);
+          Thread.sleep(sleep);
+          remaining -= sleep;
+        }
+        if (isStopped()) break;
+        connect(data, meta);
+        logBasic("OPC UA connection restored after " + attempt
+            + " reconnect attempt(s). The trigger subscription was recreated; events during the outage may have been lost.");
+        return true;
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        setOutputDone();
+        return false;
+      } catch (Exception retryFailure) {
+        if (!OpcUaReconnectPolicy.isTransient(retryFailure)) {
+          throw new KettleException(OpcUaConnection.describeConnectionFailure(retryFailure,
+              "Wiederverbindung", endpoint, environmentSubstitute(meta.getSecurityPolicy()),
+              environmentSubstitute(meta.getSecurityMode()), environmentSubstitute(meta.getUsername()),
+              environmentSubstitute(meta.getPassword()), environmentSubstitute(meta.getServerCertificate()),
+              meta.isTrustAllServerCertificates(), data.connection), null);
+        }
+        logBasic("WARNING: OPC UA reconnect attempt " + attempt + " failed for " + endpoint
+            + "; retrying after " + OpcUaReconnectPolicy.delayForAttempt(attempt + 1) + " ms. Cause: "
+            + retryFailure.getMessage());
+      }
+    }
+    setOutputDone();
+    return false;
   }
 
   @Override public void dispose(org.pentaho.di.trans.step.StepMetaInterface meta,

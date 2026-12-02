@@ -20,4 +20,5 @@ final class OpcUaReadData extends BaseStepData implements StepDataInterface {
   int snapshotIndex;
   String currentCaptureId;
   long reportedDroppedTriggerEvents;
+  long lastConnectivityCheckMs;
 }

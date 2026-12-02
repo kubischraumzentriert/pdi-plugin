@@ -9,7 +9,6 @@ import org.pentaho.di.core.exception.KettleXMLException;
 import org.pentaho.di.core.encryption.Encr;
 import org.pentaho.di.core.row.RowMetaInterface;
 import org.pentaho.di.core.row.ValueMetaInterface;
-import org.pentaho.di.core.row.value.ValueMetaString;
 import org.pentaho.di.core.variables.VariableSpace;
 import org.pentaho.di.core.xml.XMLHandler;
 import org.eclipse.swt.widgets.Shell;
@@ -23,7 +22,7 @@ import org.pentaho.di.trans.step.StepMeta;
 import org.pentaho.di.trans.step.StepMetaInterface;
 import org.w3c.dom.Node;
 
-@Step(id = "OpcUaRead", name = "OPC UA Read", description = "OPC UA Read v0.1.2-SNAPSHOT: Reads selected nodes by polling or trigger subscription. Trust All is in the Sicherheit tab.",
+@Step(id = "OpcUaRead", name = "OPC UA Read", description = "OPC UA Read v0.2.0-SNAPSHOT: Reads selected nodes by polling or trigger subscription. Trust All is in the Sicherheit tab.",
     categoryDescription = "i18n:org.pentaho.di.trans.step:BaseStep.Category.Input",
     image = "io/github/kubischraumzentriert/pdi/opcua/opcua.svg")
 public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
@@ -128,17 +127,7 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
 
   @Override public void getFields(RowMetaInterface rowMeta, String origin, RowMetaInterface[] info,
       StepMeta nextStep, VariableSpace space) throws KettleStepException {
-    addField(rowMeta, "node_id", origin);
-    addField(rowMeta, "value", origin);
-    addField(rowMeta, "status", origin);
-    addField(rowMeta, "source_timestamp", origin);
-    addField(rowMeta, "capture_id", origin);
-  }
-
-  private void addField(RowMetaInterface rowMeta, String name, String origin) {
-    ValueMetaInterface field = new ValueMetaString(name);
-    field.setOrigin(origin);
-    rowMeta.addValueMeta(field);
+    for (ValueMetaInterface field : OpcUaOutputSchema.fields(origin)) rowMeta.addValueMeta(field);
   }
 
   @Override public StepInterface getStep(StepMeta stepMeta, StepDataInterface stepData,

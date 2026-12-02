@@ -63,6 +63,10 @@ with open(path, newline="", encoding="utf-8") as source:
     rows = list(csv.DictReader(source, delimiter=";"))
 
 assert len(rows) == cycles * 2, f"expected {cycles * 2} rows, got {len(rows)}"
+for row in rows:
+    assert row["value_type"], f"missing OPC UA type for {row['node_id']}"
+    assert row["value_native"], f"missing native value for {row['node_id']}"
+    assert row["source_time"], f"missing typed source timestamp for {row['node_id']}"
 groups = {}
 for row in rows:
     groups.setdefault(row["capture_id"], []).append(row["node_id"])

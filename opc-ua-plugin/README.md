@@ -4,7 +4,7 @@ Ein Pentaho Data Integration Plugin für OPC UA auf Basis von Eclipse Milo.
 
 ## Status
 
-Release **0.1.0** des Steps **OPC UA Read** unterstützt Einzel-Lesevorgang, Polling und optionalen Trigger-Modus über eine Milo-Subscription. Trigger, Deadband, Batch-Zustellung und Snapshot-Ausgabe wurden mit Spoon und `pan` gegen den lokalen Simulator geprüft. Zielumgebung ist PDI CE 9.4.0.0-343 mit Java 11; Details und bekannte Prüfumgebung stehen in [CHANGELOG.md](CHANGELOG.md).
+Release **0.1.0** des Steps **OPC UA Read** unterstützt Einzel-Lesevorgang, Polling und optionalen Trigger-Modus über eine Milo-Subscription. Der aktuelle Entwicklungsstand **0.2.0-SNAPSHOT** ergänzt Wiederverbindung nach Transport-/Sessionausfällen und zusätzliche typisierte Ausgabefelder. Trigger, Deadband, Batch-Zustellung und Snapshot-Ausgabe wurden mit Spoon und `pan` gegen den lokalen Simulator geprüft. Zielumgebung ist PDI CE 9.4.0.0-343 mit Java 11; Details und bekannte Prüfumgebung stehen in [CHANGELOG.md](CHANGELOG.md).
 
 Das GitHub-Sammelrepository ist [`kubischraumzentriert/pdi-plugin`](https://github.com/kubischraumzentriert/pdi-plugin). Dort liegt dieses Plugin in `opc-ua-plugin/`; der Testserver liegt daneben in `opc-ua-server/`.
 
@@ -23,8 +23,9 @@ Das GitHub-Sammelrepository ist [`kubischraumzentriert/pdi-plugin`](https://gith
 - Passwortspeicher: PDI-`Encrypted` oder Referenz wie `${OPCUA_PASSWORD}`. PDI-`Encrypted` wird von Pentaho reversibel verschleiert, ist kein kryptografischer Schutz und kein Hash. Für produktive Deployments kann die Variable aus der Laufzeitumgebung bereitgestellt werden.
 - Optional kann im eigenen Register **Trigger & Subscription** ein Trigger-Knoten gewählt werden. Nach der initialen Baseline löst jede Wertänderung ein gemeinsames Lesen aller ausgewählten Datenknoten aus. Bei Deadband `0` werden Wertänderungen ohne serverseitigen Filter gemeldet. Ein positives absolutes Toleranzband meldet numerische Änderungen nur, wenn der Betrag der Wertänderung **größer** als der Grenzwert ist: `1` unterdrückt deshalb Änderungen um genau `+1` oder `-1`. Das Subscription-Intervall ist der angeforderte Zustellzyklus; der Server kann mehrere gepufferte Änderungen gesammelt liefern.
 - `Polling count` beziehungsweise `Trigger capture count` begrenzt vollständige Durchläufe oder Trigger-Aufnahmen; `0` bedeutet unbegrenzt. Trigger- und Polling-Modus schließen sich gegenseitig aus.
-- Für jede gelesene Node wird eine PDI-Zeile mit `node_id`, `value`, `status`, `source_timestamp` und `capture_id` ausgegeben. Zeilen derselben Momentaufnahme teilen eine `capture_id`.
-- `value` wird vorerst als String ausgegeben. Trigger-Modus nutzt eine Subscription nur für den Auslöser und liest dann alle ausgewählten Knoten als Snapshot; dadurch werden auch unveränderte Datenknoten erfasst. Wenn der Trigger-Knoten selbst ausgewählt ist, stammt seine ausgegebene Zeile aus genau der dazugehörigen Subscription-Benachrichtigung. So bleiben gepufferte Sequenzwerte unterscheidbar, auch wenn Benachrichtigungen gesammelt eintreffen.
+- Bei einem Transport- oder Sessionabbruch während der Transformation baut der Step die Verbindung und eine Trigger-Subscription automatisch neu auf. Die Wartezeit steigt von 1 Sekunde exponentiell bis auf 30 Sekunden. Im Trigger-Modus prüft der Step bei ausbleibenden Ereignissen alle 5 Sekunden die Verbindung. Logs nennen fehlgeschlagene Wiederverbindungen und weisen auf mögliche Datenlücken während der Unterbrechung hin. Ungültige Zugangsdaten, Zertifikate oder NodeIds werden als Konfigurationsfehler gemeldet, nicht endlos wiederholt.
+- Für jede gelesene Node wird eine PDI-Zeile ausgegeben. `value` und `source_timestamp` behalten ihr bisheriges Textformat. Zusätzlich enthält `value_native` den nativen, PDI-serialisierbaren Java-Wert, `value_type` den OPC-UA-Datentyp und `source_time` den Zeitstempel als PDI-Datum. OPC-UA-Unsigned-Zahlen werden ohne Werteverlust auf Java-Zahltypen abgebildet; Arrays werden zu serialisierbaren Listen. Nicht unterstützte strukturierte Werte haben einen Textwert in `value_native`, während `value_type` den Ausgangstyp angibt. Zeilen derselben Momentaufnahme teilen eine `capture_id`.
+- Trigger-Modus nutzt eine Subscription nur für den Auslöser und liest dann alle ausgewählten Knoten als Snapshot; dadurch werden auch unveränderte Datenknoten erfasst. Wenn der Trigger-Knoten selbst ausgewählt ist, stammt seine ausgegebene Zeile aus genau der dazugehörigen Subscription-Benachrichtigung. So bleiben gepufferte Sequenzwerte unterscheidbar, auch wenn Benachrichtigungen gesammelt eintreffen.
 
 ## Voraussetzungen
 
@@ -94,7 +95,7 @@ Zum Ablegen in der lokalen PDI-Installation (Spoon vorher schließen):
 ./scripts/install-local.sh
 ```
 
-Der erste Step liest kommaseparierte NodeIds, pro Abfrage eine Zeile je Node. Manuell eingegebene IDs verwenden die konfigurierte Namespace-URI; im Browser ausgewählte IDs tragen ihre eigene URI. Standardmäßig ist `Sequence` aus dem lokalen Simulator konfiguriert. Das Feld `value` wird vorerst als String ausgegeben.
+Der erste Step liest kommaseparierte NodeIds, pro Abfrage eine Zeile je Node. Manuell eingegebene IDs verwenden die konfigurierte Namespace-URI; im Browser ausgewählte IDs tragen ihre eigene URI. Standardmäßig ist `Sequence` aus dem lokalen Simulator konfiguriert. Für bestehende Transformationen bleiben `value` und `source_timestamp` Textfelder; `value_native`, `value_type` und `source_time` liefern zusätzlich die typisierte Ausgabe.
 
 ## Commits
 

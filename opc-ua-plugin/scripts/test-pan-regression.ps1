@@ -100,6 +100,17 @@ function Assert-CaptureOutput {
     if ($rows.Count -ne $expectedRows) {
         throw "${CaseName}: expected $expectedRows rows, found $($rows.Count)."
     }
+    foreach ($row in $rows) {
+        if ([string]::IsNullOrWhiteSpace($row.value_type)) {
+            throw "${CaseName}: missing OPC UA value_type for $($row.node_id)."
+        }
+        if ([string]::IsNullOrWhiteSpace($row.value_native)) {
+            throw "${CaseName}: missing value_native for $($row.node_id)."
+        }
+        if ([string]::IsNullOrWhiteSpace($row.source_time)) {
+            throw "${CaseName}: missing typed source_time for $($row.node_id)."
+        }
+    }
     for ($cycle = 1; $cycle -le $ExpectedCycles; $cycle++) {
         $group = @($rows | Where-Object { $_.capture_id -eq [string]$cycle })
         if ($group.Count -ne 2 -or $group[0].node_id -ne 'Sequence' -or $group[1].node_id -ne 'AccelX') {

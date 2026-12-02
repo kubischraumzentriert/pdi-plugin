@@ -46,9 +46,9 @@
 
 ## Spätere Erweiterungen
 
-- **Vorschlag für die nächste Ausbaustufe, noch keine Implementierungsfreigabe:**
-  1. Subscription- und Verbindungsfehler robuster behandeln: Wiederaufbau nach Verbindungsabbruch, erkennbare Datenlücken bei verlorenen Benachrichtigungen, sauberes Stop-/Timeout-Verhalten und aussagekräftige Diagnose für verworfene Queue-Ereignisse.
-  2. OPC-UA-Werte typisiert in PDI ausgeben, statt alles nach String zu konvertieren. Vorher festlegen, wie Arrays, Statuscodes, Zeitstempel und gemischte Typen auf ein stabiles PDI-Zeilenschema abgebildet werden.
+- **Ausbaustufen nach `0.2.0-SNAPSHOT`:**
+  1. **Umgesetzt in `0.2.0-SNAPSHOT`:** Wiederverbindung bei Transport-/Sessionfehlern mit Backoff von 1 bis 30 Sekunden, periodischer Verbindungstest im ruhenden Trigger-Modus, explizite Warnung bei möglichen Datenlücken und bestehende Queue-Überlaufmeldung. Ungültige Zugangsdaten/Zertifikate/NodeIds werden nicht als vorübergehende Netzwerkfehler wiederholt.
+  2. **Umgesetzt in `0.2.0-SNAPSHOT`:** `value_native` transportiert Java/PDI-Serializable-Werte, `value_type` benennt den OPC-UA-Typ und `source_time` ist ein PDI-Datum. Bestehende Textfelder `value` und `source_timestamp` bleiben erhalten. Unsigned Integer werden ohne Werteverlust konvertiert, Arrays als Listen normalisiert; nicht unterstützte strukturierte Werte haben eine Textdarstellung samt `value_type`.
   3. NodeIds optional aus eingehenden PDI-Zeilen beziehen, damit eine vorgelagerte Transformation Tag- oder Anlagenlisten dynamisch übergeben kann. NodeId und Namespace-URI müssen dabei gemeinsam aufgelöst werden.
 - **Weitere, getrennte Erweiterungen:**
   - OPC-UA-Events und Alarme abonnieren und die gewünschten Eventfelder/Filter auswählen.
@@ -61,7 +61,7 @@
 
 ## MVP-Entscheidung
 
-Der Step liest ausgewählte NodeIds einmal/per Polling oder im Trigger-Modus per Subscription mit anschließendem Snapshot-Read. Namespace wird anhand der URI zur Laufzeit aufgelöst. Die aktuelle Version unterstützt anonyme NoSecurity-Verbindungen sowie authentifizierte, zertifikatsgeprüfte sichere Verbindungen; typisierte Ausgaben, Prozent-Deadband und Schreiben folgen später.
+Der Step liest ausgewählte NodeIds einmal/per Polling oder im Trigger-Modus per Subscription mit anschließendem Snapshot-Read. Namespace wird anhand der URI zur Laufzeit aufgelöst. Der Entwicklungsstand unterstützt anonyme NoSecurity-Verbindungen sowie authentifizierte, zertifikatsgeprüfte sichere Verbindungen und ergänzt typisierte Ausgabe neben den kompatiblen Textfeldern. Prozent-Deadband und Schreiben folgen später.
 
 ## Technische Eckdaten
 

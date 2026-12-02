@@ -13,14 +13,15 @@ class OpcUaPluginMetadataTest {
   void stepDescriptionIdentifiesVersionAndTrustAllLocation() throws IOException {
     Step step = OpcUaReadMeta.class.getAnnotation(Step.class);
 
-    assertTrue(step.description().contains("v0.1.2-SNAPSHOT"));
+    assertTrue(step.description().contains("v0.2.0-SNAPSHOT"));
     assertTrue(step.description().contains("polling or trigger subscription"));
     assertTrue(step.description().contains("Sicherheit tab"));
 
     try (InputStream versionResource = OpcUaPluginMetadataTest.class.getResourceAsStream("/version.xml")) {
       assertTrue(versionResource != null, "version.xml must be packaged with the plugin");
       String versionXml = new String(versionResource.readAllBytes(), StandardCharsets.UTF_8);
-      assertTrue(versionXml.contains("<version>0.1.2-SNAPSHOT</version>"));
+      assertTrue(versionXml.contains("<version>0.2.0-SNAPSHOT</version>"));
     }
   }
+
 }

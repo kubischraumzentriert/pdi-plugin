@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Nächster Stand `0.1.1-SNAPSHOT`: korrigiert die Transport-Endpoint-Auswahl für angekündigte Hostnamen mit Unterstrich bei konfiguriertem IP-Endpoint. Der Nutzer bestätigte, dass die IP-Auflösung auf dem Zielsystem jetzt funktioniert.
+- Entwicklungsstand `0.2.0-SNAPSHOT`: Bei Transport-/Sessionausfällen versucht der Step mit exponentiellem Backoff bis zur Wiederverbindung weiterzulaufen. Eine neu erstellte Trigger-Subscription meldet ausdrücklich, dass Ereignisse während der Unterbrechung fehlen können. Neue `value_native`, `value_type` und `source_time` Felder ergänzen die bisherigen Textfelder, damit gemischte Werte und Zeitstempel typisiert nutzbar sind.
+- JUnit-Regressionsprüfungen decken unsigned Werte ohne Werteverlust, Datum/Binär-/Array-Abbildung, das stabile PDI-Zeilenschema sowie Wiederverbindungsentscheidung und Backoff ab. Pan-KTR-Regressionen prüfen die neuen Felder; eine kontrollierte Linux-Pan-Probe hat einen Serverausfall, die Wiederherstellung von Session und Subscription sowie die Datenlückenmeldung bestätigt.
+- Stand `0.1.1-SNAPSHOT`: korrigierte die Transport-Endpoint-Auswahl für angekündigte Hostnamen mit Unterstrich bei konfiguriertem IP-Endpoint. Der Nutzer bestätigte, dass die IP-Auflösung auf dem Zielsystem jetzt funktioniert.
 - Trust-All-Checkbox im Security-Register nach oben verschoben und mit einem eindeutigen Label versehen.
 - Regressionstests für IPv4-/IPv6-Endpoint-Korrektur, DNS-Verhalten und PDI-Boolean-Werte ergänzt.
 - Sicherheitsdialog um ausdrücklich bestätigtes Trust-All für kontrollierte Tests und Legacy-Policy `Basic128Rsa15` mit Warnung ergänzt.

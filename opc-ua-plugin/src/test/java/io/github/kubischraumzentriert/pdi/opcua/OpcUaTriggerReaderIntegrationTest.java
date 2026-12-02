@@ -27,6 +27,7 @@ class OpcUaTriggerReaderIntegrationTest {
           .get(10, TimeUnit.SECONDS);
       try (OpcUaTriggerReader reader = new OpcUaTriggerReader(connection.getClient(), trigger,
           new NodeId[] {trigger, acceleration}, 0.0, 5_000)) {
+        reader.checkConnection();
         Object previous = before.getValue().getValue();
         for (int capture = 1; capture <= 3; capture++) {
           DataValue[] snapshot = reader.nextSnapshot(10_000);
