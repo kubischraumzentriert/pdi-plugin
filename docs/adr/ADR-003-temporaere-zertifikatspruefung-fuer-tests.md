@@ -1,0 +1,33 @@
+# ADR-003: Explizite Trust-All-Option für kontrollierte OPC-UA-Tests
+
+- Status: Accepted
+- Datum: 2026-12-01
+
+## Kontext
+
+Bei der Entwicklung und Erstverbindung zu einem OPC-UA-Server kann dessen Zertifikat noch nicht lokal vorliegen. Eine Testverbindung scheitert dann an der Vertrauensprüfung, obwohl Endpoint und Security Policy ansonsten korrekt konfiguriert sein können. Für einen Ende-zu-Ende-Test muss diese Einstellung auch beim Transformationslauf wirken können.
+
+## Entscheidung
+
+Die Step-Konfiguration darf optional jedes Serverzertifikat akzeptieren. Die Option ist standardmäßig aus, wird beim Einschalten ausdrücklich bestätigt und in der Transformation gespeichert. Sie gilt für Browse, Preview und den Laufzeit-Step, wenn eine sichere Security Policy ausgewählt ist. Bei `None` wird die Einstellung ignoriert, da dort keine Serverzertifikatsprüfung stattfindet. Ohne Trust-All verlangt der Client weiterhin ein explizit ausgewähltes und vertrautes Serverzertifikat.
+
+Die Option hebt weder die Prüfung auf, dass Username/Passwort nicht über einen `None`-Security-Endpoint gesendet werden, noch aktiviert sie anonyme Anmeldung. Sie ist ausschließlich für kontrollierte Testumgebungen vorgesehen.
+
+## Betrachtete Alternativen
+
+- Serverzertifikat immer explizit auswählen: sicherer Standard, aber vor dem ersten Browse/Preview oft noch nicht verfügbar.
+- Trust-All standardmäßig einschalten: verworfen, weil die Serveridentität und damit potenziell Zugangsdaten nicht authentisiert würden.
+- Vom Server exportiertes Zertifikat verwenden: bevorzugt für reguläre Verbindungen und Step-Läufe; bleibt unverändert verfügbar.
+
+## Konsequenzen
+
+- Entwickler können Browse, Preview und eine Testtransformation mit einem selbstsignierten oder lokal noch nicht vertrauten Zertifikat testen.
+- Eine aktive Netzwerk-Manipulation kann einen fremden Server als Ziel ausgeben. Die Option darf daher nicht in untrusted Netzwerken genutzt werden.
+- Die Bestätigung und der Warnhinweis müssen sichtbar bleiben; der Laufzeit-Step muss die aktive Einstellung in sein Log schreiben.
+- Eine erfolgreiche Testtransformation mit dieser Option belegt nicht, dass die Serveridentität authentisiert oder ein produktionssicherer Verbindungspfad eingerichtet ist.
+
+## Verteidigung und Evidence
+
+- Im Step-Dialog ist das Kästchen standardmäßig aus; Aktivierung zeigt eine Bestätigungswarnung.
+- Die Auswahl wird im KTR-XML serialisiert. Der Laufzeit-Step protokolliert bei aktiver Option eine Sicherheitswarnung.
+- Die Implementierung ist im Java-11-Build zu prüfen; ein erfolgreicher Build ersetzt keinen manuellen Spoon-Test mit sicherem OPC-UA-Endpoint und bestätigtem Zertifikatsbypass.

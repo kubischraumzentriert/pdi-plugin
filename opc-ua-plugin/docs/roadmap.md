@@ -19,27 +19,39 @@
 - Passwortspeicher als PDI-`Encrypted` oder Umgebungsvariablen-Referenz wie `${OPCUA_PASSWORD}`. PDI-`Encrypted` ist reversible Verschleierung, kein Hash und kein starker Verschlüsselungsschutz.
 - Step-Dialog in **Verbindung & Lesen** und **Sicherheit** gegliedert. Polling ist optional; `poll count = 0` bedeutet unbegrenzt, positive Zahlen begrenzen die Durchläufe. Bei ausgeschaltetem Polling wird einmal gelesen.
 - Lokalen asyncua-Simulator um konfigurierbare moderne Security-Policies, optionalen anonymen Zugriff, Umgebungsvariablen für einen Testaccount und persistente Serverzertifikate erweitert. Bisherige anonyme NoSecurity-Einstellung bleibt Standard.
-- Plugin erfolgreich gepackt (Build übersprang Tests); sicherer Dialog wurde noch nicht manuell in Spoon gegen den neu konfigurierten Simulator durchgespielt.
+- Trigger-Modus ergänzt: eigenes Register, auswählbarer Trigger-Node, Subscription-Intervall und absolutes Toleranzband. Die erste Subscription-Baseline löst keine Aufnahme aus; spätere Triggeränderungen starten einen Snapshot-Read aller Datenknoten.
+- `capture_id` gruppiert die Zeilen jeder vollständigen Polling-Runde oder Trigger-Aufnahme. Trigger-Aufnahmezahl verwendet dieselbe Count-Einstellung; `0` bedeutet unbegrenzt. Trigger- und Polling-Modus sind gegenseitig exklusiv.
+- Milo-Subscription und Snapshot-Read liegen in `OpcUaTriggerReader`, getrennt vom PDI-Step. Der Wert des Trigger-Knotens kommt aus der konkreten Subscription-Benachrichtigung statt aus einem späteren Read; so werden gepufferte Triggerwerte nicht als mehrfach identischer aktueller Wert ausgegeben. Bei überfüllter Trigger-Queue protokolliert der Step verworfene alte Ereignisse.
+- JUnit-Regressionsprüfungen decken Baseline-Unterdrückung, Queue-Überlauf und PDI-XML-Boolean-Schreibweisen ab. Ein Opt-in-Integrationstest prüft Deadband `0` und positives absolutes Deadband gegen den lokalen Simulator.
+- Versionierte, ausführbare KTR-Fixtures unter `src/test/resources/pdi/` und `scripts/test-pan-regression.sh` prüfen den tatsächlichen PDI-Lauf mit `pan`: Trigger mit Deadband `0`, positivem Deadband, 5-Sekunden-Subscriptionintervall samt eindeutigen Sequenzwerten, Polling und unbegrenzte Trigger-Aufnahme bis zum äußeren Stop. Die Suite kontrolliert exakte Aufnahme-/Durchlaufzahlen, Zeilenanzahl und gemeinsame `capture_id`-Gruppierung.
+- `./scripts/build.sh` führt Unit- und Regressionstests aus. `OPCUA_INTEGRATION_TEST=true` aktiviert den zusätzlichen Test gegen den laufenden Simulator.
+- Diagnose- und Sicherheitsänderungen aus `feat/windows-linux-build-and-governance` werden mit dem Trigger-Branch integriert: explizite Trust-All-Option, Legacy-Policy-Warnung, angeglichene Client-Application-URI, Endpoint-IP-Korrektur und kopierbarer Verbindungsfehlerblock.
+- Die KTR-Testtransformationen bleiben plattformneutral im Repository. Linux nutzt `test-pan-regression.sh`/`pan.sh`, Windows `test-pan-regression.ps1`/`pan.bat`; beide Runner erlauben eine Endpoint-Überschreibung über `OPCUA_TEST_ENDPOINT`.
+- Die Maven-Builds führen Unit-/Regressionstests auch unter Windows aus. Die Milo-Live-Integration bleibt opt-in; Pan testet die versionierten KTR-Fixtures separat gegen einen erreichbaren Simulator.
+- Plugin erfolgreich gepackt. Der sichere Dialog wurde noch nicht manuell in Spoon gegen den Secure-Mode-Simulator durchgespielt; `OpcUaConnection` blieb in der Trigger-Phase unverändert.
 
-## Nächste Phase: Stabilisierung
+## Nächste Phase: UI- und Security-Regressionen prüfen
 
 - Speichern-Hinweis für Änderungen im OPC-UA-Step in Spoon bestätigt; Polling-Einstellungen nach Speichern wirksam.
-- Gebrowste NodeId-Angaben beim Speichern und Wiederöffnen einer `.ktr`-Transformation prüfen.
-- Fehlerpfade, ungültige NodeIds, Verbindungsabbrüche, Timeouts und Stop-Verhalten behandeln.
-- Polling und Ressourcenschließung bei mehreren Steps/Kopien prüfen.
-- Lokale manuelle Validierung als solche dokumentieren; automatisierte Tests noch ergänzen.
+- Neue Trigger-Register in Spoon prüfen, Transformation speichern und wieder öffnen.
+- Windows- und Linux-Builds, JUnit-/Milo-Integrationstests und jeweils fünf Pan-Regressionsszenarien sind am 2. Dezember 2026 erfolgreich durchgelaufen. Linux verwendete eine native WSL-Kopie derselben PDI-9.4.0.0-343-Installation. Prüfdetails und Artefaktbeleg stehen im Statusanker.
+- Verbleibend: Trigger-Register in Spoon auf beiden Plattformen öffnen, Transformation speichern/wieder öffnen und den JSON-Output im kombinierten Stand prüfen. Pan belegt den headless Lauf, nicht den Spoon-Dialog.
+- PDI-Stop-Verhalten bei mehreren Step-Kopien prüfen; endliche und unbegrenzte Counts sowie `capture_id`-Gruppierung werden bereits durch die Pan-Suite geprüft.
+- Namespace-URIs, nichtnumerische Trigger bei Deadband `0`, ungültige NodeIds, Verbindungsabbrüche, Timeouts und Stop-Verhalten prüfen.
+- Polling und Ressourcenschließung bei mehreren Steps/Kopien in PDI prüfen.
+- Sichere Verbindung und `${OPCUA_PASSWORD}` gegen einen Secure-Mode-Simulator manuell validieren.
 
 ## Spätere Erweiterungen
 
 - Typisierte PDI-Ausgabefelder statt String-Konvertierung.
-- Sichere Verbindung und neues Polling-Verhalten im Spoon gegen den Simulator prüfen, inklusive falscher Zugangsdaten, Zertifikatswechsel, Variable `${OPCUA_PASSWORD}`, endlicher und unendlicher Polls.
-- Erweiterte Browse/Discovery, Subscriptions und Schreibzugriff.
-- Laufzeit- und PDI-Versionen breiter dokumentieren und automatisierte Tests ergänzen.
-- Remote-Repository erst nach weiterem lokalem Fortschritt einrichten.
+- Sichere Verbindung gegen den Simulator prüfen, inklusive falscher Zugangsdaten, Zertifikatswechsel und Variable `${OPCUA_PASSWORD}`.
+- Prozent-Deadband über `EURange`, zusätzliche Subscription-Optionen und Schreibzugriff.
+- Laufzeit- und PDI-Versionen breiter dokumentieren.
+- Diagnosetest gegen die zwei entfernten OPC-UA-Server wiederholen und angekündigten Endpoint mit verwendetem Transport-Endpoint vergleichen.
 
 ## MVP-Entscheidung
 
-Der erste Step liest ausgewählte NodeIds per Polling und erzeugt pro Node und Abfrage einen PDI-Datensatz. Namespace wird anhand der URI zur Laufzeit aufgelöst. Die aktuelle Version unterstützt anonyme NoSecurity-Verbindungen sowie authentifizierte, zertifikatsgeprüfte sichere Verbindungen; typisierte Ausgaben, erweiterte Browse/Discovery, Subscriptions und Schreiben folgen später.
+Der Step liest ausgewählte NodeIds einmal/per Polling oder im Trigger-Modus per Subscription mit anschließendem Snapshot-Read. Namespace wird anhand der URI zur Laufzeit aufgelöst. Die aktuelle Version unterstützt anonyme NoSecurity-Verbindungen sowie authentifizierte, zertifikatsgeprüfte sichere Verbindungen; typisierte Ausgaben, Prozent-Deadband und Schreiben folgen später.
 
 ## Technische Eckdaten
 

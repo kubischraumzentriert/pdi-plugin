@@ -1,0 +1,179 @@
+[CmdletBinding()]
+param(
+    [string]$PdiHome,
+    [string]$PdiJavaHome,
+    [string]$KettleHome,
+    [string]$Endpoint
+)
+
+$ErrorActionPreference = 'Stop'
+$repoDir = Split-Path -Parent $PSScriptRoot
+$workspaceDir = Split-Path -Parent $repoDir
+
+if (-not $PdiHome) { $PdiHome = $env:PDI_HOME }
+if (-not $PdiHome) { $PdiHome = Join-Path $workspaceDir 'work\pdi-runtime\data-integration' }
+if (-not $PdiJavaHome) { $PdiJavaHome = $env:PDI_JAVA_HOME }
+if (-not $PdiJavaHome) { $PdiJavaHome = Join-Path $workspaceDir 'work\tools\java11' }
+if (-not $KettleHome) { $KettleHome = $env:KETTLE_HOME }
+if (-not $KettleHome) { $KettleHome = Join-Path $workspaceDir 'work\pdi-home' }
+if (-not $Endpoint) { $Endpoint = $env:OPCUA_TEST_ENDPOINT }
+if (-not $Endpoint) { $Endpoint = 'opc.tcp://127.0.0.1:4841/wii/' }
+
+$pan = Join-Path $PdiHome 'pan.bat'
+$java = Join-Path $PdiJavaHome 'bin\java.exe'
+if (-not (Test-Path -LiteralPath $pan -PathType Leaf)) {
+    throw "PDI Pan not found: $pan. Set PDI_HOME to the data-integration directory."
+}
+if (-not (Test-Path -LiteralPath $java -PathType Leaf)) {
+    throw "JDK 11 not found under PDI_JAVA_HOME=$PdiJavaHome."
+}
+
+$env:PENTAHO_JAVA_HOME = [System.IO.Path]::GetFullPath($PdiJavaHome)
+$env:KETTLE_HOME = [System.IO.Path]::GetFullPath($KettleHome)
+$env:PENTAHO_METASTORE_FOLDER = Join-Path $env:KETTLE_HOME 'metastore'
+New-Item -ItemType Directory -Force -Path $env:KETTLE_HOME, $env:PENTAHO_METASTORE_FOLDER | Out-Null
+
+$testRoot = Join-Path $workspaceDir 'work\pdi-transformations'
+New-Item -ItemType Directory -Force -Path $testRoot | Out-Null
+$testDir = Join-Path $testRoot ('opcua-regression.' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $testDir | Out-Null
+$triggerKtr = Join-Path $repoDir 'src\test\resources\pdi\opcua-trigger-regression.ktr'
+$pollingKtr = Join-Path $repoDir 'src\test\resources\pdi\opcua-polling-regression.ktr'
+
+function Start-PanCase {
+    param(
+        [string]$CaseName,
+        [string]$Ktr,
+        [string]$Count,
+        [string]$Deadband,
+        [string]$Interval,
+        [string]$OutputBase
+    )
+
+    $log = Join-Path $testDir "$CaseName.log"
+    $commandFile = Join-Path $testDir "$CaseName.cmd"
+    $arguments = @(
+        ('/file:"{0}"' -f $Ktr),
+        '/level:Basic',
+        ('"/param:OPCUA_TEST_COUNT={0}"' -f $Count),
+        ('"/param:OPCUA_TEST_ENDPOINT={0}"' -f $Endpoint),
+        ('"/param:OPCUA_TEST_DEADBAND={0}"' -f $Deadband),
+        ('"/param:OPCUA_TEST_INTERVAL={0}"' -f $Interval),
+        ('"/param:OPCUA_TEST_OUTPUT={0}"' -f $OutputBase)
+    )
+    $command = 'call "{0}" {1} > "{2}" 2>&1' -f $pan, ($arguments -join ' '), $log
+    Set-Content -LiteralPath $commandFile -Value @('@echo off', $command, 'exit /b %ERRORLEVEL%') -Encoding Ascii
+
+    $process = Start-Process -FilePath $env:ComSpec -ArgumentList @('/d', '/c', ('"{0}"' -f $commandFile)) `
+        -PassThru -WindowStyle Hidden
+    return @{ Process = $process; Log = $log; CommandFile = $commandFile }
+}
+
+function Stop-PanCase {
+    param($Run)
+    if (-not $Run.Process.HasExited) {
+        $Run.Process.Kill($true)
+        $Run.Process.WaitForExit()
+    }
+}
+
+function Read-PanLog {
+    param([string]$Path)
+    if (Test-Path -LiteralPath $Path) { return Get-Content -LiteralPath $Path -Raw }
+    return ''
+}
+
+function Assert-CaptureOutput {
+    param(
+        [string]$CaseName,
+        [string]$OutputBase,
+        [int]$ExpectedCycles,
+        [bool]$CheckUniqueSequences
+    )
+
+    $csv = "$OutputBase.csv"
+    if (-not (Test-Path -LiteralPath $csv -PathType Leaf)) {
+        throw "Pan did not create the expected CSV for ${CaseName}: $csv"
+    }
+    $rows = @(Import-Csv -LiteralPath $csv -Delimiter ';')
+    $expectedRows = $ExpectedCycles * 2
+    if ($rows.Count -ne $expectedRows) {
+        throw "${CaseName}: expected $expectedRows rows, found $($rows.Count)."
+    }
+    for ($cycle = 1; $cycle -le $ExpectedCycles; $cycle++) {
+        $group = @($rows | Where-Object { $_.capture_id -eq [string]$cycle })
+        if ($group.Count -ne 2 -or $group[0].node_id -ne 'Sequence' -or $group[1].node_id -ne 'AccelX') {
+            throw "${CaseName}: capture_id $cycle did not contain Sequence and AccelX in order."
+        }
+    }
+    if ($CheckUniqueSequences) {
+        $sequences = @($rows | Where-Object { $_.node_id -eq 'Sequence' } | Select-Object -ExpandProperty value)
+        if (@($sequences | Select-Object -Unique).Count -ne $ExpectedCycles) {
+            throw "${CaseName}: trigger notification values were repeated: $($sequences -join ', ')"
+        }
+    }
+}
+
+function Invoke-PanFiniteCase {
+    param(
+        [string]$CaseName,
+        [string]$Ktr,
+        [int]$ExpectedCycles,
+        [string]$CompletionMode,
+        [int]$Count,
+        [string]$Deadband,
+        [int]$Interval = 100,
+        [bool]$CheckUniqueSequences = $false
+    )
+
+    $outputBase = Join-Path $testDir $CaseName
+    $run = Start-PanCase $CaseName $Ktr ([string]$Count) $Deadband ([string]$Interval) $outputBase
+    if (-not $run.Process.WaitForExit(120000)) {
+        Stop-PanCase $run
+        throw "Pan regression case timed out: $CaseName`n$(Read-PanLog $run.Log)"
+    }
+    if ($run.Process.ExitCode -ne 0) {
+        throw "Pan regression case failed: $CaseName (exit $($run.Process.ExitCode))`n$(Read-PanLog $run.Log)"
+    }
+    $expectedLog = "OPC UA read completed after $ExpectedCycles $CompletionMode"
+    if ((Read-PanLog $run.Log).IndexOf($expectedLog, [StringComparison]::Ordinal) -lt 0) {
+        throw "Expected completion count was not found for ${CaseName}.`n$(Read-PanLog $run.Log)"
+    }
+    Assert-CaptureOutput $CaseName $outputBase $ExpectedCycles $CheckUniqueSequences
+    Write-Output "PASS ${CaseName}: $ExpectedCycles cycles, two rows per capture_id"
+}
+
+foreach ($requiredKtr in @($triggerKtr, $pollingKtr)) {
+    if (-not (Test-Path -LiteralPath $requiredKtr -PathType Leaf)) {
+        throw "Regression KTR fixture is missing: $requiredKtr"
+    }
+}
+
+Invoke-PanFiniteCase 'trigger-no-deadband' $triggerKtr 3 'trigger capture(s)' 3 '0'
+Invoke-PanFiniteCase 'trigger-absolute-deadband' $triggerKtr 3 'trigger capture(s)' 3 '0.5'
+Invoke-PanFiniteCase 'trigger-batched-5s' $triggerKtr 3 'trigger capture(s)' 3 '0' 5000 $true
+Invoke-PanFiniteCase 'polling-regression' $pollingKtr 2 'poll cycle(s)' 2 '0'
+
+$unlimitedOutput = Join-Path $testDir 'trigger-unlimited'
+$unlimited = Start-PanCase 'trigger-unlimited' $triggerKtr '0' '0' '100' $unlimitedOutput
+try {
+    $configured = $false
+    for ($attempt = 0; $attempt -lt 60; $attempt++) {
+        $logText = Read-PanLog $unlimited.Log
+        if ($logText.Contains('effective passes=unlimited captures')) { $configured = $true; break }
+        if ($unlimited.Process.HasExited) { break }
+        Start-Sleep -Seconds 1
+    }
+    if (-not $configured) {
+        throw "Pan did not load unlimited trigger count.`n$(Read-PanLog $unlimited.Log)"
+    }
+    Start-Sleep -Seconds 2
+    $logText = Read-PanLog $unlimited.Log
+    if ($logText.Contains('OPC UA read completed after') -or $unlimited.Process.HasExited) {
+        throw "Unlimited trigger count completed before the test stopped Pan.`n$logText"
+    }
+} finally {
+    Stop-PanCase $unlimited
+}
+Write-Output 'PASS trigger-unlimited: remained active until the regression stopped Pan'
+Write-Output "Pan regression suite passed. Logs and CSVs: $testDir"

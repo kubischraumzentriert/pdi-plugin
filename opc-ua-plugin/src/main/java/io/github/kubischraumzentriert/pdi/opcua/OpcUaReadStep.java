@@ -28,46 +28,78 @@ final class OpcUaReadStep extends BaseStep {
     OpcUaReadData data = (OpcUaReadData) stepDataInterface;
     try {
       data.pollingEnabled = meta.isPollingEnabled();
+      data.triggerMode = meta.isTriggerEnabled();
       String configuredPollCount = environmentSubstitute(meta.getPollCount()).trim();
-      String configuredInterval = environmentSubstitute(meta.getPollingIntervalMs()).trim();
+      String configuredInterval = environmentSubstitute(data.triggerMode
+          ? meta.getTriggerPublishingIntervalMs() : meta.getPollingIntervalMs()).trim();
       data.pollCount = 1;
       data.pollingIntervalMs = 0;
-      if (data.pollingEnabled) {
+      if (data.triggerMode) {
+        data.pollCount = Integer.parseInt(configuredPollCount);
+        data.pollingIntervalMs = Long.parseLong(configuredInterval);
+        if (data.pollCount < 0 || data.pollingIntervalMs < 1) {
+          throw new NumberFormatException("Trigger capture count must be zero or positive and subscription interval at least one millisecond");
+        }
+      } else if (data.pollingEnabled) {
         data.pollCount = Integer.parseInt(configuredPollCount);
         data.pollingIntervalMs = Long.parseLong(configuredInterval);
         if (data.pollCount < 0 || data.pollingIntervalMs < 1) {
           throw new NumberFormatException("Poll count must be zero or positive and interval must be at least one millisecond");
         }
       }
-      String effectivePolls = !data.pollingEnabled ? "one pass"
+      String effectivePolls = data.triggerMode ? (data.pollCount == 0 ? "unlimited captures" : data.pollCount + " captures")
+          : !data.pollingEnabled ? "one pass"
           : data.pollCount == 0 ? "unlimited" : String.valueOf(data.pollCount);
-      logBasic("OPC UA polling config loaded: enabled=" + data.pollingEnabled
+      logBasic("OPC UA read config loaded: trigger=" + data.triggerMode + ", polling=" + data.pollingEnabled
           + ", configured count=" + configuredPollCount
           + ", configured interval=" + configuredInterval + " ms"
           + ", effective passes=" + effectivePolls);
+      if (meta.isTrustAllServerCertificates()
+          && !"None".equalsIgnoreCase(environmentSubstitute(meta.getSecurityPolicy()).trim())) {
+        logBasic("SECURITY WARNING: Trust-All is enabled. The OPC UA server certificate is not validated; "
+            + "use only in a controlled test environment.");
+      }
 
       data.nodeIds = meta.getNodeIds().split(",");
       if (data.nodeIds.length == 0 || data.nodeIds[0].trim().isEmpty()) {
         throw new IllegalArgumentException("At least one NodeId is required");
       }
-      data.connection = OpcUaConnection.create(
-          environmentSubstitute(meta.getEndpoint()),
-          environmentSubstitute(meta.getSecurityPolicy()),
-          environmentSubstitute(meta.getSecurityMode()),
-          environmentSubstitute(meta.getUsername()),
-          environmentSubstitute(meta.getPassword()),
-          environmentSubstitute(meta.getServerCertificate()));
-      data.connection.getClient().connect().get(15, TimeUnit.SECONDS);
+      String endpoint = environmentSubstitute(meta.getEndpoint());
+      String securityPolicy = environmentSubstitute(meta.getSecurityPolicy());
+      String securityMode = environmentSubstitute(meta.getSecurityMode());
+      String username = environmentSubstitute(meta.getUsername());
+      String password = environmentSubstitute(meta.getPassword());
+      String serverCertificate = environmentSubstitute(meta.getServerCertificate());
+      try {
+        data.connection = OpcUaConnection.create(endpoint, securityPolicy, securityMode,
+            username, password, serverCertificate, meta.isTrustAllServerCertificates());
+        data.connection.getClient().connect().get(15, TimeUnit.SECONDS);
+      } catch (Exception e) {
+        logError(OpcUaConnection.describeConnectionFailure(e, "Step-Verbindung", endpoint,
+            securityPolicy, securityMode, username, password, serverCertificate,
+            meta.isTrustAllServerCertificates(), data.connection));
+        closeClient(data);
+        return false;
+      }
       String defaultNamespaceUri = environmentSubstitute(meta.getNamespaceUri());
-      for (String specification : data.nodeIds) {
+      data.resolvedNodeIds = new NodeId[data.nodeIds.length];
+      for (int i = 0; i < data.nodeIds.length; i++) {
+        String specification = data.nodeIds[i];
         if (specification.trim().isEmpty()) throw new IllegalArgumentException("NodeId list contains an empty entry");
-        NodeIdSpec.resolve(specification, defaultNamespaceUri, data.connection.getClient());
+        data.resolvedNodeIds[i] = NodeIdSpec.resolve(specification, defaultNamespaceUri, data.connection.getClient());
+      }
+      if (data.triggerMode) {
+        NodeId triggerNode = NodeIdSpec.resolve(environmentSubstitute(meta.getTriggerNodeId()),
+            defaultNamespaceUri, data.connection.getClient());
+        double deadband = Double.parseDouble(environmentSubstitute(meta.getTriggerDeadband()).trim());
+        data.triggerReader = new OpcUaTriggerReader(data.connection.getClient(), triggerNode,
+            data.resolvedNodeIds, deadband, data.pollingIntervalMs);
       }
       outputRowMeta = new RowMeta();
       meta.getFields(outputRowMeta, getStepname(), null, null, this);
       return true;
     } catch (Exception e) {
-      logError("Could not initialize OPC UA step; check polling settings and connection", e);
+      logError("Could not initialize OPC UA step; check polling/trigger settings, security configuration, and connection", e);
       closeClient(data);
       return false;
     }
@@ -77,24 +109,27 @@ final class OpcUaReadStep extends BaseStep {
       StepDataInterface stepDataInterface) throws KettleException {
     OpcUaReadMeta meta = (OpcUaReadMeta) stepMetaInterface;
     OpcUaReadData data = (OpcUaReadData) stepDataInterface;
-    boolean pollingComplete = data.pollingEnabled && data.pollCount > 0
+    boolean pollingComplete = !data.triggerMode && data.pollingEnabled && data.pollCount > 0
         && data.completedPolls >= data.pollCount;
-    boolean singleReadComplete = !data.pollingEnabled && data.completedPolls >= 1;
-    if (pollingComplete || singleReadComplete || isStopped()) {
-      logBasic("OPC UA read completed after " + data.completedPolls + " poll cycle(s)");
+    boolean singleReadComplete = !data.triggerMode && !data.pollingEnabled && data.completedPolls >= 1;
+    boolean triggerComplete = data.triggerMode && data.pollCount > 0 && data.completedPolls >= data.pollCount;
+    if (pollingComplete || singleReadComplete || triggerComplete || isStopped()) {
+      logBasic("OPC UA read completed after " + data.completedPolls
+          + (data.triggerMode ? " trigger capture(s)" : " poll cycle(s)"));
       setOutputDone();
       return false;
     }
 
     try {
+      if (data.triggerMode) return processTriggerRow(data);
       String specification = data.nodeIds[data.nodeIndex].trim();
-      NodeId nodeId = NodeIdSpec.resolve(specification,
-          environmentSubstitute(meta.getNamespaceUri()), data.connection.getClient());
+      NodeId nodeId = data.resolvedNodeIds[data.nodeIndex];
       DataValue value = data.connection.getClient().readValue(0.0, TimestampsToReturn.Both, nodeId).get(15, TimeUnit.SECONDS);
       Object raw = value.getValue() == null ? null : value.getValue().getValue();
       String timestamp = value.getSourceTime() == null ? null : value.getSourceTime().toString();
+      if (data.nodeIndex == 0) data.currentCaptureId = String.valueOf(data.completedPolls + 1);
       putRow(outputRowMeta, new Object[] { NodeIdSpec.display(specification, nodeId), raw == null ? null : String.valueOf(raw),
-          value.getStatusCode().toString(), timestamp });
+          value.getStatusCode().toString(), timestamp, data.currentCaptureId });
       incrementLinesOutput();
 
       data.nodeIndex++;
@@ -111,8 +146,52 @@ final class OpcUaReadStep extends BaseStep {
       setOutputDone();
       return false;
     } catch (Exception e) {
-      throw new KettleException("Failed reading OPC UA node", e);
+      throw new KettleException(OpcUaConnection.describeConnectionFailure(e,
+          data.triggerMode ? "Trigger-Snapshot" : "Lesen",
+          environmentSubstitute(meta.getEndpoint()),
+          environmentSubstitute(meta.getSecurityPolicy()),
+          environmentSubstitute(meta.getSecurityMode()),
+          environmentSubstitute(meta.getUsername()),
+          environmentSubstitute(meta.getPassword()),
+          environmentSubstitute(meta.getServerCertificate()),
+          meta.isTrustAllServerCertificates(), data.connection), null);
     }
+  }
+
+  private boolean processTriggerRow(OpcUaReadData data) throws Exception {
+    if (data.currentSnapshot == null) {
+      data.currentSnapshot = data.triggerReader.nextSnapshot(500);
+      long dropped = data.triggerReader.getDroppedEventCount();
+      if (dropped > data.reportedDroppedTriggerEvents) {
+        logError("OPC UA trigger subscription queue overflow: "
+            + (dropped - data.reportedDroppedTriggerEvents)
+            + " trigger event(s) were coalesced because the step could not keep up.");
+        data.reportedDroppedTriggerEvents = dropped;
+      }
+      if (data.currentSnapshot == null) {
+        if (isStopped()) setOutputDone();
+        return !isStopped();
+      }
+      data.snapshotIndex = 0;
+      data.currentCaptureId = String.valueOf(data.completedPolls + 1);
+    }
+    int index = data.snapshotIndex;
+    DataValue value = data.currentSnapshot[index];
+    String specification = data.nodeIds[index].trim();
+    NodeId nodeId = data.resolvedNodeIds[index];
+    Object raw = value.getValue() == null ? null : value.getValue().getValue();
+    String timestamp = value.getSourceTime() == null ? null : value.getSourceTime().toString();
+    putRow(outputRowMeta, new Object[] { NodeIdSpec.display(specification, nodeId),
+        raw == null ? null : String.valueOf(raw), value.getStatusCode().toString(), timestamp,
+        data.currentCaptureId });
+    incrementLinesOutput();
+    data.snapshotIndex++;
+    if (data.snapshotIndex >= data.currentSnapshot.length) {
+      data.currentSnapshot = null;
+      data.snapshotIndex = 0;
+      data.completedPolls++;
+    }
+    return true;
   }
 
   @Override public void dispose(org.pentaho.di.trans.step.StepMetaInterface meta,
@@ -123,6 +202,10 @@ final class OpcUaReadStep extends BaseStep {
 
   private void closeClient(OpcUaReadData data) {
     if (data != null && data.connection != null) {
+      if (data.triggerReader != null) {
+        data.triggerReader.close();
+        data.triggerReader = null;
+      }
       data.connection.close();
       data.connection = null;
     }
