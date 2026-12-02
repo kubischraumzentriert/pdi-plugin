@@ -22,6 +22,12 @@ Der Standard ist ein Pull Request nach `main`. Kleine PRs mit einem klaren Zweck
 - `PDI_HOME` muss direkt auf `data-integration` zeigen. `PDI_JAVA_HOME` muss ein JDK 11 bezeichnen. `MAVEN_BIN` und `PDI_MAVEN_REPO` dürfen pro Rechner gesetzt werden. Keine fest verdrahteten Rechnerpfade oder globalen Java-Änderungen voraussetzen.
 - Alte Plugin-Dateien bei lokaler Installation sichern, bevor eine neue Version eingesetzt wird. Spoon vor der Installation vollständig schließen und danach neu starten.
 
+### Versionierung
+
+- `opc-ua-plugin/pom.xml` ist die Quelle der Plugin-Version; `src/main/resources/version.xml` muss dieselbe Version enthalten. Build- und Installationsskripte leiten den ZIP-Namen aus der POM ab.
+- Während der Entwicklung nach `0.x.y` wird der nächste veröffentlichbare Patch als `0.x.(y+1)-SNAPSHOT` geführt. Bugfixes erhöhen die Patch-Version, kompatible Funktionen die Minor-Version und inkompatible Änderungen die Major-Version.
+- Vor einem Release Snapshot-Suffix entfernen, `CHANGELOG.md` aktualisieren und Tag sowie Release mit derselben Version versehen. Bereits veröffentlichte Versionen nicht nachträglich überschreiben.
+
 ### Nachweis für Plattform-Support
 
 Support für ein Betriebssystem wird erst als bestätigt dokumentiert, wenn für das jeweilige PDI-Paket mindestens Folgendes nachgewiesen ist:

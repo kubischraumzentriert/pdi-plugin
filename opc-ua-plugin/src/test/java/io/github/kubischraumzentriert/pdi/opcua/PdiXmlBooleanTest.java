@@ -14,4 +14,9 @@ class PdiXmlBooleanTest {
     assertFalse(PdiXmlBoolean.parse("false"));
     assertFalse(PdiXmlBoolean.parse(null));
   }
+
+  @Test void parsesTrustAllFlagFromPdiTransformationXml() {
+    assertTrue(PdiXmlBoolean.parse("Y"));
+    assertFalse(PdiXmlBoolean.parse("N"));
+  }
 }

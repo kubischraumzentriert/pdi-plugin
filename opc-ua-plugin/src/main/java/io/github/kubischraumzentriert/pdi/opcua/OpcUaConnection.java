@@ -162,14 +162,15 @@ final class OpcUaConnection implements AutoCloseable {
         .findFirst();
     if (selected.isPresent()) {
       EndpointDescription endpoint = selected.get();
-      if (configuredEndpointUsesIp(configuredEndpointUrl)
-          && hasDifferentHost(configuredEndpointUrl, endpoint.getEndpointUrl())) {
+      String transportEndpointUrl = selectClientTransportEndpointUrl(
+          configuredEndpointUrl, endpoint.getEndpointUrl());
+      if (!transportEndpointUrl.equals(endpoint.getEndpointUrl())) {
         // OPC UA servers sometimes announce an internal DNS name even when discovery was reached
         // by IP. Keep the selected endpoint's security metadata, but use the reachable URL that
         // the user configured for the transport connection.
         endpointResolutionInfo.set("Server announced endpoint: " + endpoint.getEndpointUrl()
             + "\nClient transport endpoint after IP correction: " + configuredEndpointUrl);
-        return java.util.Optional.of(endpoint.toBuilder().endpointUrl(configuredEndpointUrl).build());
+        return java.util.Optional.of(endpoint.toBuilder().endpointUrl(transportEndpointUrl).build());
       }
       endpointResolutionInfo.set("Server announced endpoint: " + endpoint.getEndpointUrl()
           + "\nClient transport endpoint: " + endpoint.getEndpointUrl());
@@ -187,9 +188,18 @@ final class OpcUaConnection implements AutoCloseable {
         + (offered.isEmpty() ? "<none>" : offered));
   }
 
+  static String selectClientTransportEndpointUrl(String configuredEndpointUrl,
+      String advertisedEndpointUrl) {
+    if (configuredEndpointUsesIp(configuredEndpointUrl)
+        && hasDifferentHost(configuredEndpointUrl, advertisedEndpointUrl)) {
+      return configuredEndpointUrl;
+    }
+    return advertisedEndpointUrl;
+  }
+
   private static boolean configuredEndpointUsesIp(String endpointUrl) {
     try {
-      String host = URI.create(endpointUrl).getHost();
+      String host = endpointHost(endpointUrl);
       if (host == null) return false;
       if (host.indexOf(':') >= 0) return host.matches("[0-9a-fA-F:.%]+") && host.indexOf(':') >= 0;
       String[] octets = host.split("\\.");
@@ -205,13 +215,29 @@ final class OpcUaConnection implements AutoCloseable {
 
   private static boolean hasDifferentHost(String configuredEndpointUrl, String advertisedEndpointUrl) {
     try {
-      String configuredHost = URI.create(configuredEndpointUrl).getHost();
-      String advertisedHost = URI.create(advertisedEndpointUrl).getHost();
+      String configuredHost = endpointHost(configuredEndpointUrl);
+      String advertisedHost = endpointHost(advertisedEndpointUrl);
       return configuredHost != null && advertisedHost != null
           && !configuredHost.equalsIgnoreCase(advertisedHost);
     } catch (RuntimeException e) {
       return false;
     }
+  }
+
+  private static String endpointHost(String endpointUrl) {
+    URI uri = URI.create(endpointUrl);
+    String authority = uri.getRawAuthority();
+    if (authority == null || authority.isEmpty()) return null;
+    int userInfoEnd = authority.lastIndexOf('@');
+    if (userInfoEnd >= 0) authority = authority.substring(userInfoEnd + 1);
+    if (authority.startsWith("[")) {
+      int closingBracket = authority.indexOf(']');
+      return closingBracket > 1 ? authority.substring(1, closingBracket) : null;
+    }
+    int firstColon = authority.indexOf(':');
+    int lastColon = authority.lastIndexOf(':');
+    if (firstColon >= 0 && firstColon == lastColon) return authority.substring(0, firstColon);
+    return authority;
   }
 
   static String describeFailure(Throwable error) {

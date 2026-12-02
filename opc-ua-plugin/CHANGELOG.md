@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Nächster Stand `0.1.1-SNAPSHOT`: korrigiert die Transport-Endpoint-Auswahl für angekündigte Hostnamen mit Unterstrich bei konfiguriertem IP-Endpoint. Der Nutzer bestätigte, dass die IP-Auflösung auf dem Zielsystem jetzt funktioniert.
+- Trust-All-Checkbox im Security-Register nach oben verschoben und mit einem eindeutigen Label versehen.
+- Regressionstests für IPv4-/IPv6-Endpoint-Korrektur, DNS-Verhalten und PDI-Boolean-Werte ergänzt.
 - Sicherheitsdialog um ausdrücklich bestätigtes Trust-All für kontrollierte Tests und Legacy-Policy `Basic128Rsa15` mit Warnung ergänzt.
 - Verbindungsfehler zeigen bereinigte Ursachenkette, Endpoint-Auflösung und Transport-URL. Bei einer eingegebenen IP wird ein abweichender vom Server angekündigter Hostname für die gewählte Verbindung ersetzt.
 - Windows-Build und Installation ergänzt; Maven-Builds führen JUnit-Regressionstests plattformübergreifend aus.

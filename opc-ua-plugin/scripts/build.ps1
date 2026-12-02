@@ -10,6 +10,8 @@ $ErrorActionPreference = 'Stop'
 
 $repoDir = Split-Path -Parent $PSScriptRoot
 $workspaceDir = Split-Path -Parent $repoDir
+$pom = [xml](Get-Content -LiteralPath (Join-Path $repoDir 'pom.xml') -Raw)
+$pluginVersion = $pom.project.version
 
 if (-not $PdiHome) { $PdiHome = $env:PDI_HOME }
 if (-not $PdiHome) { $PdiHome = Join-Path $workspaceDir 'work\pdi-runtime\data-integration' }
@@ -141,7 +143,7 @@ try {
     $env:JAVA_HOME = $oldJavaHome
 }
 
-$archive = Join-Path $repoDir 'target\pdi-opcua-plugin-0.1.0-SNAPSHOT.zip'
+$archive = Join-Path $repoDir "target\pdi-opcua-plugin-$pluginVersion.zip"
 if (-not (Test-Path -LiteralPath $archive -PathType Leaf)) {
     throw "Build completed without producing the expected plugin ZIP: $archive"
 }

@@ -64,7 +64,7 @@ Linux:
 ./scripts/build.sh
 ```
 
-Das Paket entsteht unter `target/pdi-opcua-plugin-0.1.0-SNAPSHOT.zip`. Die Skripte installieren die PDI-API-JARs aus `PDI_HOME` in den lokalen Maven-Cache; Eclipse Milo wird aus Maven Central geladen. Es werden keine Pentaho-Maven-Zugangsdaten benötigt.
+Das Paket entsteht unter `target/pdi-opcua-plugin-<version>.zip`, wobei `<version>` aus der `pom.xml` übernommen wird. Die Skripte installieren die PDI-API-JARs aus `PDI_HOME` in den lokalen Maven-Cache; Eclipse Milo wird aus Maven Central geladen. Es werden keine Pentaho-Maven-Zugangsdaten benötigt.
 
 Der Build führt die versionierten JUnit-Unit-/Regressionstests mit aus. Die ausführbaren PDI-Transformationen liegen unter `src/test/resources/pdi/`; zum Ausführen mit Pan siehe [local-setup.md](local-setup.md). Windows verwendet `test-pan-regression.ps1` und `pan.bat`, Linux `test-pan-regression.sh` und `pan.sh`. Beide Runner können mit `OPCUA_TEST_ENDPOINT` auf die vom jeweiligen PDI-Rechner erreichbare Simulatoradresse gesetzt werden.
 
