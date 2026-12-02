@@ -12,15 +12,19 @@ final class OpcUaOutputSchema {
   private OpcUaOutputSchema() { }
 
   static List<ValueMetaInterface> fields(String origin) {
+    return fields(origin, "");
+  }
+
+  static List<ValueMetaInterface> fields(String origin, String prefix) {
     List<ValueMetaInterface> fields = Arrays.asList(
-        new ValueMetaString("node_id"),
-        new ValueMetaString("value"),
-        new ValueMetaSerializable("value_native"),
-        new ValueMetaString("value_type"),
-        new ValueMetaString("status"),
-        new ValueMetaString("source_timestamp"),
-        new ValueMetaDate("source_time"),
-        new ValueMetaString("capture_id"));
+        new ValueMetaString(prefix + "node_id"),
+        new ValueMetaString(prefix + "value"),
+        new ValueMetaSerializable(prefix + "value_native"),
+        new ValueMetaString(prefix + "value_type"),
+        new ValueMetaString(prefix + "status"),
+        new ValueMetaString(prefix + "source_timestamp"),
+        new ValueMetaDate(prefix + "source_time"),
+        new ValueMetaString(prefix + "capture_id"));
     for (ValueMetaInterface field : fields) field.setOrigin(origin);
     return fields;
   }

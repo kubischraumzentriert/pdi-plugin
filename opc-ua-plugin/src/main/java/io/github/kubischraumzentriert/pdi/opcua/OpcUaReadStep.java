@@ -1,6 +1,8 @@
 package io.github.kubischraumzentriert.pdi.opcua;
 
 import java.util.Date;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue;
 import org.eclipse.milo.opcua.stack.core.types.builtin.NodeId;
@@ -30,6 +32,7 @@ final class OpcUaReadStep extends BaseStep {
     try {
       data.pollingEnabled = meta.isPollingEnabled();
       data.triggerMode = meta.isTriggerEnabled();
+      data.dynamicNodeIds = meta.isNodeIdsFromInput();
       String configuredPollCount = environmentSubstitute(meta.getPollCount()).trim();
       String configuredInterval = environmentSubstitute(data.triggerMode
           ? meta.getTriggerPublishingIntervalMs() : meta.getPollingIntervalMs()).trim();
@@ -61,9 +64,11 @@ final class OpcUaReadStep extends BaseStep {
             + "use only in a controlled test environment.");
       }
 
-      data.nodeIds = meta.getNodeIds().split(",");
-      if (data.nodeIds.length == 0 || data.nodeIds[0].trim().isEmpty()) {
-        throw new IllegalArgumentException("At least one NodeId is required");
+      if (!data.dynamicNodeIds) {
+        data.nodeIds = meta.getNodeIds().split(",");
+        if (data.nodeIds.length == 0 || data.nodeIds[0].trim().isEmpty()) {
+          throw new IllegalArgumentException("At least one NodeId is required");
+        }
       }
       String endpoint = environmentSubstitute(meta.getEndpoint());
       String securityPolicy = environmentSubstitute(meta.getSecurityPolicy());
@@ -71,26 +76,30 @@ final class OpcUaReadStep extends BaseStep {
       String username = environmentSubstitute(meta.getUsername());
       String password = environmentSubstitute(meta.getPassword());
       String serverCertificate = environmentSubstitute(meta.getServerCertificate());
-      try {
-        connect(data, meta);
-      } catch (Exception e) {
-        if (OpcUaReconnectPolicy.isTransient(e)) {
-          try {
-            if (!reconnect(data, meta, e)) return false;
-          } catch (KettleException reconnectFailure) {
-            logError(reconnectFailure.getMessage(), reconnectFailure);
-            closeClient(data);
-            return false;
+      if (!data.dynamicNodeIds) {
+        try {
+          connect(data, meta);
+        } catch (Exception e) {
+          if (OpcUaReconnectPolicy.isTransient(e)) {
+            try {
+              if (!reconnect(data, meta, e)) return false;
+            } catch (KettleException reconnectFailure) {
+              logError(reconnectFailure.getMessage(), reconnectFailure);
+              closeClient(data);
+              return false;
+            }
           }
+          logError(OpcUaConnection.describeConnectionFailure(e, "Step-Verbindung", endpoint,
+              securityPolicy, securityMode, username, password, serverCertificate,
+              meta.isTrustAllServerCertificates(), data.connection));
+          closeClient(data);
+          return false;
         }
-        logError(OpcUaConnection.describeConnectionFailure(e, "Step-Verbindung", endpoint,
-            securityPolicy, securityMode, username, password, serverCertificate,
-            meta.isTrustAllServerCertificates(), data.connection));
-        closeClient(data);
-        return false;
       }
-      outputRowMeta = new RowMeta();
-      meta.getFields(outputRowMeta, getStepname(), null, null, this);
+      if (!data.dynamicNodeIds) {
+        outputRowMeta = new RowMeta();
+        meta.getFields(outputRowMeta, getStepname(), null, null, this);
+      }
       return true;
     } catch (Exception e) {
       logError("Could not initialize OPC UA step; check polling/trigger settings, security configuration, and connection", e);
@@ -103,6 +112,9 @@ final class OpcUaReadStep extends BaseStep {
       StepDataInterface stepDataInterface) throws KettleException {
     OpcUaReadMeta meta = (OpcUaReadMeta) stepMetaInterface;
     OpcUaReadData data = (OpcUaReadData) stepDataInterface;
+    if (data.dynamicNodeIds && !data.dynamicInputLoaded && !loadDynamicInput(meta, data)) {
+      return false;
+    }
     boolean pollingComplete = !data.triggerMode && data.pollingEnabled && data.pollCount > 0
         && data.completedPolls >= data.pollCount;
     boolean singleReadComplete = !data.triggerMode && !data.pollingEnabled && data.completedPolls >= 1;
@@ -120,8 +132,7 @@ final class OpcUaReadStep extends BaseStep {
       NodeId nodeId = data.resolvedNodeIds[data.nodeIndex];
       DataValue value = data.connection.getClient().readValue(0.0, TimestampsToReturn.Both, nodeId).get(15, TimeUnit.SECONDS);
       if (data.nodeIndex == 0) data.currentCaptureId = String.valueOf(data.completedPolls + 1);
-      putRow(outputRowMeta, toRow(specification, nodeId, value, data.currentCaptureId));
-      incrementLinesOutput();
+      putOutputRow(data, data.nodeIndex, specification, nodeId, value, data.currentCaptureId);
 
       data.nodeIndex++;
       if (data.nodeIndex >= data.nodeIds.length) {
@@ -176,8 +187,7 @@ final class OpcUaReadStep extends BaseStep {
     DataValue value = data.currentSnapshot[index];
     String specification = data.nodeIds[index].trim();
     NodeId nodeId = data.resolvedNodeIds[index];
-    putRow(outputRowMeta, toRow(specification, nodeId, value, data.currentCaptureId));
-    incrementLinesOutput();
+    putOutputRow(data, index, specification, nodeId, value, data.currentCaptureId);
     data.snapshotIndex++;
     if (data.snapshotIndex >= data.currentSnapshot.length) {
       data.currentSnapshot = null;
@@ -194,6 +204,92 @@ final class OpcUaReadStep extends BaseStep {
         OpcUaValueMapper.toPdiValue(raw), OpcUaValueMapper.typeName(raw),
         value.getStatusCode().toString(), value.getSourceTime() == null ? null : value.getSourceTime().toString(),
         sourceTime, captureId };
+  }
+
+  private void putOutputRow(OpcUaReadData data, int index, String specification, NodeId nodeId,
+      DataValue value, String captureId) throws KettleException {
+    Object[] valueRow = toRow(specification, nodeId, value, captureId);
+    if (!data.dynamicNodeIds) {
+      putRow(outputRowMeta, valueRow);
+    } else {
+      Object[] inputRow = data.inputRows.get(index).values;
+      Object[] output = new Object[inputRow.length + valueRow.length];
+      System.arraycopy(inputRow, 0, output, 0, inputRow.length);
+      System.arraycopy(valueRow, 0, output, inputRow.length, valueRow.length);
+      putRow(outputRowMeta, output);
+    }
+    incrementLinesOutput();
+  }
+
+  private boolean loadDynamicInput(OpcUaReadMeta meta, OpcUaReadData data) throws KettleException {
+    Object[] firstRow = getRow();
+    if (isStopped()) {
+      setOutputDone();
+      return false;
+    }
+    if (firstRow == null) {
+      logBasic("OPC UA dynamic input contained no rows; no nodes were read.");
+      setOutputDone();
+      return false;
+    }
+    RowMetaInterface inputMeta = getInputRowMeta();
+    OpcUaInputRow.FieldIndexes fields;
+    try {
+      fields = OpcUaInputRow.resolveFields(inputMeta, environmentSubstitute(meta.getNodeIdField()),
+          environmentSubstitute(meta.getNamespaceUriField()));
+    } catch (IllegalArgumentException e) {
+      throw new KettleException("Cannot read dynamic OPC UA NodeIds: " + e.getMessage(), e);
+    }
+
+    List<OpcUaInputRow> rows = new ArrayList<>();
+    int rowNumber = 0;
+    Object[] row = firstRow;
+    while (!isStopped() && row != null) {
+      rowNumber++;
+      try {
+        rows.add(OpcUaInputRow.from(row, fields, rowNumber, inputMeta.size()));
+      } catch (IllegalArgumentException e) {
+        throw new KettleException("Cannot read dynamic OPC UA NodeIds: " + e.getMessage(), e);
+      }
+      row = getRow();
+    }
+    if (isStopped()) {
+      setOutputDone();
+      return false;
+    }
+    data.inputRows = rows;
+    data.nodeIds = new String[rows.size()];
+    data.namespaceUris = new String[rows.size()];
+    for (int i = 0; i < rows.size(); i++) {
+      data.nodeIds[i] = rows.get(i).nodeId;
+      data.namespaceUris[i] = rows.get(i).namespaceUri;
+    }
+    outputRowMeta = new RowMeta();
+    outputRowMeta.addRowMeta(inputMeta);
+    for (org.pentaho.di.core.row.ValueMetaInterface field : OpcUaOutputSchema.fields(getStepname(), "opcua_")) {
+      if (outputRowMeta.indexOfValue(field.getName()) >= 0) {
+        throw new KettleException("Incoming field '" + field.getName()
+            + "' conflicts with an OPC UA output field. Rename the upstream field or choose fixed NodeIds.");
+      }
+      outputRowMeta.addValueMeta(field);
+    }
+
+    try {
+      connect(data, meta);
+    } catch (Exception e) {
+      if (OpcUaReconnectPolicy.isTransient(e)) {
+        if (!reconnect(data, meta, e)) return false;
+      } else {
+        throw new KettleException(OpcUaConnection.describeConnectionFailure(e, "Dynamische NodeId-Eingabe",
+            environmentSubstitute(meta.getEndpoint()), environmentSubstitute(meta.getSecurityPolicy()),
+            environmentSubstitute(meta.getSecurityMode()), environmentSubstitute(meta.getUsername()),
+            environmentSubstitute(meta.getPassword()), environmentSubstitute(meta.getServerCertificate()),
+            meta.isTrustAllServerCertificates(), data.connection), e);
+      }
+    }
+    data.dynamicInputLoaded = true;
+    logBasic("OPC UA dynamic input loaded " + rows.size() + " NodeId/Namespace URI pair(s) from upstream rows.");
+    return true;
   }
 
   private void connect(OpcUaReadData data, OpcUaReadMeta meta) throws Exception {
@@ -213,7 +309,8 @@ final class OpcUaReadStep extends BaseStep {
       if (specification.trim().isEmpty()) {
         throw new IllegalArgumentException("NodeId list contains an empty entry");
       }
-      data.resolvedNodeIds[i] = NodeIdSpec.resolve(specification, namespaceUri,
+      String nodeNamespaceUri = data.dynamicNodeIds ? data.namespaceUris[i] : namespaceUri;
+      data.resolvedNodeIds[i] = NodeIdSpec.resolve(specification, nodeNamespaceUri,
           data.connection.getClient());
     }
     if (data.triggerMode) {

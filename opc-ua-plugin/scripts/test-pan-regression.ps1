@@ -39,6 +39,7 @@ $testDir = Join-Path $testRoot ('opcua-regression.' + [guid]::NewGuid().ToString
 New-Item -ItemType Directory -Path $testDir | Out-Null
 $triggerKtr = Join-Path $repoDir 'src\test\resources\pdi\opcua-trigger-regression.ktr'
 $pollingKtr = Join-Path $repoDir 'src\test\resources\pdi\opcua-polling-regression.ktr'
+$dynamicKtr = Join-Path $repoDir 'src\test\resources\pdi\opcua-dynamic-input-regression.ktr'
 
 function Start-PanCase {
     param(
@@ -154,7 +155,7 @@ function Invoke-PanFiniteCase {
     Write-Output "PASS ${CaseName}: $ExpectedCycles cycles, two rows per capture_id"
 }
 
-foreach ($requiredKtr in @($triggerKtr, $pollingKtr)) {
+foreach ($requiredKtr in @($triggerKtr, $pollingKtr, $dynamicKtr)) {
     if (-not (Test-Path -LiteralPath $requiredKtr -PathType Leaf)) {
         throw "Regression KTR fixture is missing: $requiredKtr"
     }
@@ -164,6 +165,37 @@ Invoke-PanFiniteCase 'trigger-no-deadband' $triggerKtr 3 'trigger capture(s)' 3 
 Invoke-PanFiniteCase 'trigger-absolute-deadband' $triggerKtr 3 'trigger capture(s)' 3 '0.5'
 Invoke-PanFiniteCase 'trigger-batched-5s' $triggerKtr 3 'trigger capture(s)' 3 '0' 5000 $true
 Invoke-PanFiniteCase 'polling-regression' $pollingKtr 2 'poll cycle(s)' 2 '0'
+
+$dynamicOutput = Join-Path $testDir 'dynamic-input'
+$dynamicRun = Start-PanCase 'dynamic-input' $dynamicKtr '1' '0' '100' $dynamicOutput
+if (-not $dynamicRun.Process.WaitForExit(120000)) {
+    Stop-PanCase $dynamicRun
+    throw "Pan regression case timed out: dynamic-input`n$(Read-PanLog $dynamicRun.Log)"
+}
+if ($dynamicRun.Process.ExitCode -ne 0) {
+    throw "Pan regression case failed: dynamic-input (exit $($dynamicRun.Process.ExitCode))`n$(Read-PanLog $dynamicRun.Log)"
+}
+$dynamicLog = Read-PanLog $dynamicRun.Log
+if (-not $dynamicLog.Contains('OPC UA dynamic input loaded 2 NodeId/Namespace URI pair(s)') -or
+    -not $dynamicLog.Contains('OPC UA read completed after 1 poll cycle(s)')) {
+    throw "Dynamic OPC UA input did not load and complete as expected.`n$dynamicLog"
+}
+$dynamicRows = @(Import-Csv -LiteralPath "$dynamicOutput.csv" -Delimiter ';')
+if ($dynamicRows.Count -ne 2) { throw "dynamic-input: expected two output rows, found $($dynamicRows.Count)." }
+$expectedAssets = @{ Sequence = 'Remote-A'; AccelX = 'Remote-B' }
+$expectedTypes = @{ Sequence = 'UInt64'; AccelX = 'Double' }
+foreach ($row in $dynamicRows) {
+    $node = $row.opcua_node_id
+    if (-not $expectedAssets.ContainsKey($node) -or $row.asset -ne $expectedAssets[$node] -or
+        $row.node_id -ne $node -or $row.namespace_uri -ne 'urn:raspberry:wii-remote-adapter' -or
+        $row.opcua_value_type -ne $expectedTypes[$node] -or
+        [string]::IsNullOrWhiteSpace($row.opcua_value_native) -or
+        [string]::IsNullOrWhiteSpace($row.opcua_value_type) -or
+        [string]::IsNullOrWhiteSpace($row.opcua_source_time) -or $row.opcua_capture_id -ne '1') {
+        throw "dynamic-input: input context or typed OPC UA output is invalid for node '$node'."
+    }
+}
+Write-Output 'PASS dynamic-input: resolved two NodeId/Namespace URI pairs and preserved input context'
 
 $unlimitedOutput = Join-Path $testDir 'trigger-unlimited'
 $unlimited = Start-PanCase 'trigger-unlimited' $triggerKtr '0' '0' '100' $unlimitedOutput
