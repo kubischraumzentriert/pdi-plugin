@@ -4,6 +4,12 @@
 
 Bei künftiger Arbeit an diesem Projekt wird dieser Statusanker nach relevanten Entscheidungen, Umgebungsänderungen und Implementierungsschritten fortgeschrieben.
 
+## Lizenz- und Release-Hinweis
+
+- Die Einordnung zu öffentlichem MIT-Repository, gebündelten Plugin-Abhängigkeiten und SAP-JCo/IDoc steht in [Release-Lizenzen und SAP-Plugin](../docs/governance/release-lizenzen-und-sap.md).
+- **Release-Gate für die nächste Plugin-Version:** Das fertige ZIP auf die tatsächlich enthaltenen Runtime-JARs einschließlich transitiver Abhängigkeiten prüfen, Lizenz- und NOTICE-Pflichten erfassen und `THIRD-PARTY-NOTICES` samt nötigen Lizenztexten in das ZIP aufnehmen. Frühere Inventare nicht ungeprüft übernehmen.
+- SAP-JCo- und SAP-IDoc-SDKs unter `Downloads/ERP/idoc-lab/` sind lokale Komponenten und dürfen nicht ins öffentliche Repository oder Plugin-Release übernommen werden, solange keine ausdrückliche Weitergabeberechtigung geklärt ist.
+
 ## Ziel und Rahmen
 
 Ein Pentaho Data Integration Plugin für OPC UA auf Basis von Eclipse Milo entwickeln. PDI CE 9.4.0.0-343 und Java 11 bilden die erste Zielumgebung. Das kanonische Sammelrepository ist `kubischraumzentriert/pdi-plugin`; Plugin und OPC-UA-Simulator liegen in `opc-ua-plugin/` und `opc-ua-server/`.
