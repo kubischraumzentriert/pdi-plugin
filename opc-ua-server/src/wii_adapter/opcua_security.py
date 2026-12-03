@@ -35,6 +35,10 @@ class SimulatorPermissionRuleset(SimpleRoleRuleset):
     def check_validity(self, user, action_type_id, body):
         if user.role is UserRole.Anonymous:
             return action_type_id in self._anonymous_allowed
+        if user.role is UserRole.User:
+            # Authenticated users get full access in this local simulator so
+            # the OPC UA Write step can exercise writable test variables.
+            return True
         return super().check_validity(user, action_type_id, body)
 
 
@@ -60,14 +64,18 @@ class SimulatorUserManager(UserManager):
         if username is None:
             return User(role=UserRole.Anonymous) if self.allow_anonymous else None
         if self.username is None or self._password_hash is None or password is None:
+            LOGGER.warning("OPC UA username authentication denied: account or password is not configured")
             return None
         if not hmac.compare_digest(str(username).encode("utf-8"), self.username.encode("utf-8")):
+            LOGGER.warning("OPC UA username authentication denied: username did not match configured account")
             return None
         candidate = hashlib.pbkdf2_hmac(
             "sha256", str(password).encode("utf-8"), self._salt, _PBKDF2_ITERATIONS
         )
         if hmac.compare_digest(candidate, self._password_hash):
+            LOGGER.info("OPC UA username authentication accepted")
             return User(role=UserRole.User, name=self.username)
+        LOGGER.warning("OPC UA username authentication denied: password did not match configured account")
         return None
 
 

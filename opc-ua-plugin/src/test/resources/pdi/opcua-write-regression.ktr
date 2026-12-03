@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>OPC UA Write Regression</name>
+    <description>Writes three values with row-specific OPC UA types and reads them back.</description>
+    <extended_description/><trans_version/><trans_type>Normal</trans_type><directory>/</directory>
+    <parameters>
+      <parameter><name>OPCUA_TEST_ENDPOINT</name><default_value>opc.tcp://127.0.0.1:4842/wii/</default_value><description>Dedicated secure write-test simulator.</description></parameter>
+      <parameter><name>OPCUA_TEST_OUTPUT</name><default_value>${java.io.tmpdir}/opcua-write-regression</default_value><description>Test output file base path.</description></parameter>
+      <parameter><name>OPCUA_WRITE_OUTPUT</name><default_value>${java.io.tmpdir}/opcua-write-status</default_value><description>Direct Write step output file base path.</description></parameter>
+    </parameters>
+    <log><read/><write/><input/><output/><update/><connection/><table/><field/><log/></log>
+    <maxdate><connection/><table/><field/><offset>0.0</offset><diff>0.0</diff></maxdate>
+    <size_rowset>10000</size_rowset><sleep_time_empty>50</sleep_time_empty><feedback_shown>Y</feedback_shown>
+    <use_batchid>Y</use_batchid><created_user>Codex regression</created_user><created_date>2026/12/03 00:00:00.000</created_date>
+    <modified_user>Codex regression</modified_user><modified_date>2026/12/03 00:00:00.000</modified_date>
+  </info>
+  <step>
+    <name>Write requests</name><type>DataGrid</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <fields>
+      <field><name>node_id</name><type>String</type><format/><currency/><decimal/><group/><length>200</length><precision>-1</precision><set_empty_string>N</set_empty_string></field>
+      <field><name>value</name><type>String</type><format/><currency/><decimal/><group/><length>100</length><precision>-1</precision><set_empty_string>N</set_empty_string></field>
+      <field><name>data_type</name><type>String</type><format/><currency/><decimal/><group/><length>30</length><precision>-1</precision><set_empty_string>N</set_empty_string></field>
+      <field><name>namespace_uri</name><type>String</type><format/><currency/><decimal/><group/><length>200</length><precision>-1</precision><set_empty_string>Y</set_empty_string></field>
+    </fields>
+    <data>
+      <line><item>nsu=urn:example:pdi:write-test|s=WriteTestInt32</item><item>123</item><item>Int32</item><item/></line>
+      <line><item>nsu=urn:example:pdi:write-test|s=WriteTestBoolean</item><item>true</item><item>boolean</item><item/></line>
+      <line><item>nsu=urn:example:pdi:write-test|s=WriteTestString</item><item>writer regression</item><item>String</item><item/></line>
+    </data>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>100</xloc><yloc>160</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>OPC UA Write</name><type>OpcUaWrite</type><description/><distribute>N</distribute><custom_distribution/><copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <endpoint>${OPCUA_TEST_ENDPOINT}</endpoint><nodeIdField>node_id</nodeIdField><namespaceField>namespace_uri</namespaceField><valueField>value</valueField><dataTypeField>data_type</dataTypeField>
+    <continueOnBadStatus>N</continueOnBadStatus><securityPolicy>Basic256Sha256</securityPolicy><securityMode>SignAndEncrypt</securityMode>
+    <username>pdi-write-test</username><password>${OPCUA_TEST_PASSWORD}</password><passwordVariable>Y</passwordVariable>
+    <serverCertificate/><trustAllServerCertificates>Y</trustAllServerCertificates>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>350</xloc><yloc>160</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Read back values</name><type>OpcUaRead</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <endpoint>${OPCUA_TEST_ENDPOINT}</endpoint><namespaceUri/><nodeIds/><nodeIdsFromInput>Y</nodeIdsFromInput>
+    <nodeIdField>node_id</nodeIdField><namespaceUriField>namespace_uri</namespaceUriField><namespaceIndexFromInput>N</namespaceIndexFromInput>
+    <pollingIntervalMs>100</pollingIntervalMs><pollCount>1</pollCount><pollingEnabled>N</pollingEnabled><batchReadEnabled>Y</batchReadEnabled>
+    <triggerEnabled>N</triggerEnabled><triggerNodeId/><triggerDeadband>0</triggerDeadband><triggerPublishingIntervalMs>100</triggerPublishingIntervalMs>
+    <securityPolicy>Basic256Sha256</securityPolicy><securityMode>SignAndEncrypt</securityMode>
+    <username>pdi-write-test</username><password>${OPCUA_TEST_PASSWORD}</password><passwordVariable>Y</passwordVariable>
+    <serverCertificate/><trustAllServerCertificates>Y</trustAllServerCertificates>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>600</xloc><yloc>160</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>CSV output</name><type>TextFileOutput</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <separator>;</separator><enclosure>"</enclosure><enclosure_forced>N</enclosure_forced><enclosure_fix_disabled>Y</enclosure_fix_disabled>
+    <header>Y</header><footer>N</footer><format>DOS</format><compression>None</compression><encoding>UTF-8</encoding><endedLine/>
+    <fileNameInField>N</fileNameInField><fileNameField/><create_parent_folder>Y</create_parent_folder>
+    <file><name>${OPCUA_TEST_OUTPUT}</name><servlet_output>N</servlet_output><do_not_open_new_file_init>N</do_not_open_new_file_init>
+      <extention>csv</extention><append>N</append><split>N</split><haspartno>N</haspartno><add_date>N</add_date><add_time>N</add_time>
+      <SpecifyFormat>N</SpecifyFormat><date_time_format/><add_to_result_filenames>Y</add_to_result_filenames><pad>N</pad><fast_dump>N</fast_dump><splitevery>0</splitevery>
+    </file>
+    <fields>
+      <field><name>node_id</name><type>String</type><format/><currency/><decimal/><group/><nullif/><trim_type>none</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>value</name><type>String</type><format/><currency/><decimal/><group/><nullif/><trim_type>none</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>data_type</name><type>String</type><format/><currency/><decimal/><group/><nullif/><trim_type>none</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>opcua_write_status</name><type>String</type><format/><currency/><decimal/><group/><nullif/><trim_type>none</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>opcua_write_success</name><type>Boolean</type><format/><currency/><decimal/><group/><nullif/><trim_type>none</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>opcua_value_native</name><type>String</type><format/><currency/><decimal/><group/><nullif/><trim_type>none</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>opcua_value_type</name><type>String</type><format/><currency/><decimal/><group/><nullif/><trim_type>none</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>opcua_status</name><type>String</type><format/><currency/><decimal/><group/><nullif/><trim_type>none</trim_type><length>-1</length><precision>-1</precision></field>
+    </fields>
+    <attributes/><cluster_schema/><remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>850</xloc><yloc>160</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Write status output</name><type>TextFileOutput</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <separator>;</separator><enclosure>"</enclosure><enclosure_forced>N</enclosure_forced><enclosure_fix_disabled>Y</enclosure_fix_disabled>
+    <header>Y</header><footer>N</footer><format>DOS</format><compression>None</compression><encoding>UTF-8</encoding><endedLine/>
+    <fileNameInField>N</fileNameInField><fileNameField/><create_parent_folder>Y</create_parent_folder>
+    <file><name>${OPCUA_WRITE_OUTPUT}</name><servlet_output>N</servlet_output><do_not_open_new_file_init>N</do_not_open_new_file_init>
+      <extention>csv</extention><append>N</append><split>N</split><haspartno>N</haspartno><add_date>N</add_date><add_time>N</add_time>
+      <SpecifyFormat>N</SpecifyFormat><date_time_format/><add_to_result_filenames>Y</add_to_result_filenames><pad>N</pad><fast_dump>N</fast_dump><splitevery>0</splitevery>
+    </file>
+    <fields>
+      <field><name>node_id</name><type>String</type><format/><currency/><decimal/><group/><nullif/><trim_type>none</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>data_type</name><type>String</type><format/><currency/><decimal/><group/><nullif/><trim_type>none</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>opcua_write_data_type</name><type>String</type><format/><currency/><decimal/><group/><nullif/><trim_type>none</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>opcua_write_status</name><type>String</type><format/><currency/><decimal/><group/><nullif/><trim_type>none</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>opcua_write_success</name><type>Boolean</type><format/><currency/><decimal/><group/><nullif/><trim_type>none</trim_type><length>-1</length><precision>-1</precision></field>
+    </fields>
+    <attributes/><cluster_schema/><remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>600</xloc><yloc>300</yloc><draw>Y</draw></GUI>
+  </step>
+  <order>
+    <hop><from>Write requests</from><to>OPC UA Write</to><enabled>Y</enabled></hop>
+    <hop><from>OPC UA Write</from><to>Read back values</to><enabled>Y</enabled></hop>
+    <hop><from>Read back values</from><to>CSV output</to><enabled>Y</enabled></hop>
+    <hop><from>OPC UA Write</from><to>Write status output</to><enabled>Y</enabled></hop>
+  </order>
+  <step_error_handling/><slave-step-copy-partition-distribution/><slave_transformation>N</slave_transformation><attributes/>
+</transformation>

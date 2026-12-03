@@ -12,6 +12,43 @@ Für den Containerstart aus WSL und den Zugriff aus Spoon unter Windows siehe [P
 
 Im Containerprofil ist anonymer Browse-/Lesezugriff mit `NoSecurity` aktiviert; Schreib- und Methodenaufrufe werden auf Serviceebene abgewiesen. Das ist ausschließlich für lokale Tests vorgesehen.
 
+## OPC-UA-Write-Step testen
+
+Die normalen Simulationswerte werden fortlaufend aktualisiert und sind kein geeigneter Schreibtest. Die Simulation enthält dafür die stabilen Knoten `WriteTestInt32`, `WriteTestBoolean` und `WriteTestString` in einem eigenen Namespace. Diese Knoten sind schreibbar, aber der anonyme Testserver sperrt weiterhin alle Schreibdienste. Für einen Write-Test gibt es deshalb ein separates Profil mit verschlüsselter Username-Anmeldung und ohne anonymen Zugriff. Der authentifizierte Testaccount erhält in dieser isolierten Simulation Vollzugriff; diese Berechtigung ist nur für lokale Tests vorgesehen.
+
+In WSL aus `opc-ua-server/` ein separates Testimage bauen und den Testcontainer starten. Das vorhandene anonyme Containerprofil auf Port 4841 bleibt dabei unangetastet; der Write-Test belegt Hostport 4842. Testkonto und Passwort werden nur an den Containerprozess übergeben, nicht in der Konfiguration oder im Repository gespeichert:
+
+```bash
+podman build -t localhost/pdi-opcua-write-test:dev -f Containerfile .
+export OPCUA_TEST_USERNAME=pdi-write-test
+read -rsp 'Temporary write-test password: ' OPCUA_TEST_PASSWORD; export OPCUA_TEST_PASSWORD; echo
+podman run -d --name pdi-opcua-simulator-write-test \
+  -p 4842:4841 \
+  -v pdi-opcua-write-certs:/app/opcua-certs \
+  -v "$PWD/config.podman-write-test.toml:/app/config.toml:ro" \
+  -e OPCUA_TEST_USERNAME -e OPCUA_TEST_PASSWORD \
+  localhost/pdi-opcua-write-test:dev
+unset OPCUA_TEST_PASSWORD
+```
+
+Für Pan in derselben Umgebung den Endpoint auf `opc.tcp://localhost:4842/wii/` setzen und den Regression-Runner ausführen:
+
+```bash
+export OPCUA_TEST_ENDPOINT='opc.tcp://localhost:4842/wii/'
+read -rsp 'Temporary write-test password: ' OPCUA_TEST_PASSWORD; export OPCUA_TEST_PASSWORD; echo
+./opc-ua-plugin/scripts/test-pan-write.sh
+unset OPCUA_TEST_PASSWORD
+```
+
+Für Pan unter Windows die aktuelle WSL-Adresse für den Endpoint verwenden. In PowerShell `OPCUA_TEST_ENDPOINT` und `OPCUA_TEST_PASSWORD` setzen; der Fixture-Benutzername ist `pdi-write-test`. Danach `opc-ua-plugin/scripts/test-pan-write.ps1` ausführen. Beide Runner schreiben das Passwort kurzzeitig in ein isoliertes Kettle-Properties-Verzeichnis, entfernen die Datei nach dem Pan-Lauf und schreiben das Geheimnis nicht in die Transformation oder das Repository. Die Testtransformation kopiert die Writer-Zeilen an Status- und Readback-Zweig. Der Runner prüft drei Typen (`Int32`, `Boolean`, `String`), den Good-Status und den gelesenen Wert/Datentyp. Das Zertifikat ist selbstsigniert; das versionierte Fixture schaltet Trust-All nur für diesen lokalen Test ein.
+
+Container danach stoppen und entfernen:
+
+```bash
+podman rm -f pdi-opcua-simulator-write-test
+unset OPCUA_TEST_USERNAME OPCUA_TEST_PASSWORD
+```
+
 ## Installation und anonymer Start
 
 Voraussetzung ist Python 3.11 oder neuer und `uv`. Im Verzeichnis `opc-ua-server/` funktionieren die Befehle auf Windows und Linux:

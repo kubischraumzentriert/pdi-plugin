@@ -47,7 +47,7 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
   @Override public String open() {
     Shell parent = getParent();
     shell = new Shell(parent, SWT.DIALOG_TRIM | SWT.RESIZE | SWT.APPLICATION_MODAL);
-    shell.setText("OPC UA Read v0.4.2-SNAPSHOT");
+    shell.setText("OPC UA Read v0.6.0-SNAPSHOT");
     shell.setLayout(new GridLayout(1, false));
 
     Composite heading = new Composite(shell, SWT.NONE);
@@ -83,6 +83,9 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     page.setLayout(new GridLayout(3, false));
     endpoint = addText(page, "Endpoint", meta.getEndpoint());
     namespaceUri = addText(page, "Namespace URI", meta.getNamespaceUri());
+    Label namespaceHint = new Label(page, SWT.WRAP);
+    namespaceHint.setText("Beispiel (nur Hinweis): urn:example:controller. Leer lassen, wenn die NodeIds bereits nsu=... oder ns=... enthalten.");
+    namespaceHint.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
 
     new Label(page, SWT.NONE).setText("NodeIds (comma separated)");
     nodeIds = new Text(page, SWT.BORDER);
@@ -363,6 +366,19 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
       }
     } else if (nodeIds.getText().trim().isEmpty()) {
       error("Bitte mindestens eine NodeId eingeben oder den Bezug aus Eingangszeilen aktivieren."); return;
+    }
+    if (!dynamicNodes && namespaceUri.getText().trim().isEmpty()) {
+      for (String specification : nodeIds.getText().split(",")) {
+        String nodeId = specification.trim();
+        if (!nodeId.isEmpty() && !nodeId.startsWith("ns=") && !nodeId.startsWith("nsu=")) {
+          error("Die Namespace-URI ist leer. Bitte eine URI eintragen oder jede NodeId vollständig mit ns= bzw. nsu= angeben."); return;
+        }
+      }
+      String triggerId = triggerNodeId.getText().trim();
+      if (triggerEnabled.getSelection() && !triggerId.isEmpty()
+          && !triggerId.startsWith("ns=") && !triggerId.startsWith("nsu=")) {
+        error("Die Namespace-URI ist leer. Bitte auch die Trigger-NodeId vollständig mit ns= oder nsu= angeben."); return;
+      }
     }
     if (trigger) {
       if (triggerNodeId.getText().trim().isEmpty()) { error("Für den Trigger-Modus muss eine Trigger-NodeId gewählt werden."); return; }

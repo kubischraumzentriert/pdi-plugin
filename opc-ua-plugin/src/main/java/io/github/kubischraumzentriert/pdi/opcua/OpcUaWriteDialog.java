@@ -1,0 +1,258 @@
+package io.github.kubischraumzentriert.pdi.opcua;
+
+import java.util.Objects;
+import org.eclipse.swt.SWT;
+import org.eclipse.swt.layout.GridData;
+import org.eclipse.swt.layout.GridLayout;
+import org.eclipse.swt.widgets.Button;
+import org.eclipse.swt.widgets.Combo;
+import org.eclipse.swt.widgets.Composite;
+import org.eclipse.swt.widgets.FileDialog;
+import org.eclipse.swt.widgets.Label;
+import org.eclipse.swt.widgets.MessageBox;
+import org.eclipse.swt.widgets.Shell;
+import org.eclipse.swt.widgets.TabFolder;
+import org.eclipse.swt.widgets.TabItem;
+import org.eclipse.swt.widgets.Text;
+import org.pentaho.di.trans.TransMeta;
+import org.pentaho.di.trans.step.StepDialogInterface;
+import org.pentaho.di.trans.step.StepMetaInterface;
+import org.pentaho.di.ui.trans.step.BaseStepDialog;
+
+/** Configuration dialog for the separate OPC UA Write step. */
+public final class OpcUaWriteDialog extends BaseStepDialog implements StepDialogInterface {
+  private static final String[] POLICIES = {
+      "None", "Basic128Rsa15", "Basic256Sha256", "Aes128_Sha256_RsaOaep", "Aes256_Sha256_RsaPss"
+  };
+  private static final String[] MODES = {"None", "Sign", "SignAndEncrypt"};
+  private static final String[] PASSWORD_STORES = {"PDI Encrypted", "Environment variable"};
+  private final OpcUaWriteMeta meta;
+  private Text stepNameInput, endpoint, nodeIdField, namespaceField, valueField, dataTypeField;
+  private Text username, password, serverCertificate;
+  private Combo policy, mode, passwordStore;
+  private Button continueOnBadStatus, trustAllServerCertificates, chooseCertificate;
+  private String result;
+  private String previousPolicy;
+
+  public OpcUaWriteDialog(Shell parent, StepMetaInterface stepMeta, TransMeta transMeta, String stepName) {
+    super(parent, stepMeta, transMeta, stepName);
+    meta = (OpcUaWriteMeta) stepMeta;
+    stepname = stepName;
+    previousPolicy = nvl(meta.getSecurityPolicy());
+  }
+
+  @Override public String open() {
+    Shell parent = getParent();
+    shell = new Shell(parent, SWT.DIALOG_TRIM | SWT.RESIZE | SWT.APPLICATION_MODAL);
+    shell.setText("OPC UA Write v0.6.0-SNAPSHOT");
+    shell.setLayout(new GridLayout(1, false));
+
+    Composite heading = new Composite(shell, SWT.NONE);
+    heading.setLayout(new GridLayout(2, false));
+    heading.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    new Label(heading, SWT.NONE).setText("Step name");
+    stepNameInput = new Text(heading, SWT.BORDER);
+    stepNameInput.setText(nvl(stepname));
+    stepNameInput.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+
+    TabFolder tabs = new TabFolder(shell, SWT.NONE);
+    tabs.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
+    buildWriteTab(tabs);
+    buildSecurityTab(tabs);
+
+    Composite buttons = new Composite(shell, SWT.NONE);
+    buttons.setLayout(new GridLayout(2, true));
+    buttons.setLayoutData(new GridData(SWT.END, SWT.CENTER, false, false));
+    Button ok = new Button(buttons, SWT.PUSH); ok.setText("OK");
+    Button cancel = new Button(buttons, SWT.PUSH); cancel.setText("Cancel");
+    ok.addListener(SWT.Selection, event -> save());
+    cancel.addListener(SWT.Selection, event -> { result = null; shell.close(); });
+    shell.setDefaultButton(ok);
+    shell.setSize(760, 610);
+    shell.open();
+    while (!shell.isDisposed()) if (!parent.getDisplay().readAndDispatch()) parent.getDisplay().sleep();
+    return result;
+  }
+
+  private void buildWriteTab(TabFolder tabs) {
+    Composite page = tab(tabs, "Schreiben");
+    page.setLayout(new GridLayout(3, false));
+    endpoint = addText(page, "Endpoint", meta.getEndpoint());
+    nodeIdField = addText(page, "NodeId-Feld", meta.getNodeIdField());
+    namespaceField = addText(page, "Namespace-Feld (optional)", meta.getNamespaceField());
+    valueField = addText(page, "Werte-Feld", meta.getValueField());
+    dataTypeField = addText(page, "Datentyp-Feld", meta.getDataTypeField());
+    continueOnBadStatus = new Button(page, SWT.CHECK);
+    continueOnBadStatus.setText("Bei schlechtem Schreibstatus mit der nächsten Eingabezeile fortfahren");
+    continueOnBadStatus.setSelection(meta.isContinueOnBadStatus());
+    continueOnBadStatus.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
+    Label note = new Label(page, SWT.WRAP);
+    note.setText("Jede Eingangszeile löst einen OPC-UA-Write-Aufruf aus. Pro Zeile werden NodeId, Wert und Datentyp aus den konfigurierten Feldern gelesen; damit kann eine Transformation verschiedene Nodes und Typen schreiben. NodeIds dürfen ns=<Index>;... oder nsu=<URI>|... verwenden. Unterstützte Datentypen: "
+        + String.join(", ", OpcUaWriteValueConverter.DATA_TYPES)
+        + ". Der Typwert wird je Zeile geprüft (Groß-/Kleinschreibung wird ignoriert). Ergebnisfelder opcua_write_node_id, opcua_write_data_type, opcua_write_status und opcua_write_success werden angehängt. Ein schlechter OPC-UA-Status wird ausgegeben und stoppt standardmäßig danach den Step. Transport- und Konvertierungsfehler stoppen immer den Step.");
+    note.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false, 3, 1));
+  }
+
+  private void buildSecurityTab(TabFolder tabs) {
+    Composite page = tab(tabs, "Sicherheit");
+    page.setLayout(new GridLayout(3, false));
+    policy = addCombo(page, "Security policy", POLICIES, meta.getSecurityPolicy());
+    mode = addCombo(page, "Message security mode", MODES, meta.getSecurityMode());
+    trustAllServerCertificates = new Button(page, SWT.CHECK);
+    trustAllServerCertificates.setText("Trust All: Serverzertifikat ungeprüft akzeptieren (unsicher; nur Tests)");
+    trustAllServerCertificates.setSelection(meta.isTrustAllServerCertificates());
+    trustAllServerCertificates.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
+    trustAllServerCertificates.addListener(SWT.Selection, event -> {
+      if (trustAllServerCertificates.getSelection()) {
+        MessageBox warning = new MessageBox(shell, SWT.ICON_WARNING | SWT.OK | SWT.CANCEL);
+        warning.setText("Unsichere OPC-UA-Verbindung");
+        warning.setMessage("Trust-All wird in der Transformation gespeichert und auch bei jedem Lauf verwendet. "
+            + "Das Serverzertifikat wird nicht geprüft; ein Angreifer könnte sich als Server ausgeben und "
+            + "möglicherweise Zugangsdaten erhalten. Nur in einer kontrollierten Testumgebung fortfahren?");
+        if (warning.open() != SWT.OK) trustAllServerCertificates.setSelection(false);
+      }
+      updateTrustAllControls();
+    });
+    Label trustHint = new Label(page, SWT.WRAP);
+    trustHint.setText("Trust-All wird mit der Transformation gespeichert. Für Produktion ausgeschaltet lassen; bei Security policy None gibt es keine Serverzertifikatsprüfung.");
+    trustHint.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
+    username = addText(page, "Username", meta.getUsername());
+    passwordStore = addCombo(page, "Password storage", PASSWORD_STORES,
+        meta.isPasswordVariable() ? PASSWORD_STORES[1] : PASSWORD_STORES[0]);
+    new Label(page, SWT.NONE).setText("Password (masked)");
+    password = new Text(page, SWT.BORDER | SWT.PASSWORD);
+    password.setText(nvl(meta.getPassword()));
+    password.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    new Label(page, SWT.NONE);
+    new Label(page, SWT.NONE).setText("Trusted server certificate");
+    serverCertificate = new Text(page, SWT.BORDER);
+    serverCertificate.setText(nvl(meta.getServerCertificate()));
+    serverCertificate.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    chooseCertificate = new Button(page, SWT.PUSH); chooseCertificate.setText("Browse…");
+    chooseCertificate.addListener(SWT.Selection, event -> chooseCertificate());
+    Label passwordHint = new Label(page, SWT.WRAP);
+    passwordHint.setText("PDI Encrypted ist reversible Verschleierung. Alternativ eine Umgebungsvariable wie ${OPCUA_PASSWORD} verwenden.");
+    passwordHint.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
+    policy.addListener(SWT.Selection, event -> policyChanged());
+    passwordStore.addListener(SWT.Selection, event -> updatePasswordHint());
+    policyChanged(); updatePasswordHint();
+  }
+
+  private Composite tab(TabFolder folder, String title) {
+    TabItem item = new TabItem(folder, SWT.NONE); item.setText(title);
+    Composite page = new Composite(folder, SWT.NONE); item.setControl(page); return page;
+  }
+
+  private Text addText(Composite parent, String label, String value) {
+    new Label(parent, SWT.NONE).setText(label);
+    Text field = new Text(parent, SWT.BORDER); field.setText(nvl(value));
+    field.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    new Label(parent, SWT.NONE); return field;
+  }
+
+  private Combo addCombo(Composite parent, String label, String[] choices, String value) {
+    new Label(parent, SWT.NONE).setText(label);
+    Combo combo = new Combo(parent, SWT.DROP_DOWN | SWT.READ_ONLY);
+    combo.setItems(choices); combo.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    int selected = 0;
+    for (int i = 0; i < choices.length; i++) if (choices[i].equals(value)) selected = i;
+    combo.select(selected); new Label(parent, SWT.NONE); return combo;
+  }
+
+  private void policyChanged() {
+    String selected = policy.getText();
+    if ("Basic128Rsa15".equals(selected) && !"Basic128Rsa15".equals(previousPolicy)) {
+      MessageBox warning = new MessageBox(shell, SWT.ICON_WARNING | SWT.OK | SWT.CANCEL);
+      warning.setText("Veraltete OPC-UA-Security-Policy");
+      warning.setMessage("Basic128Rsa15 ist veraltet. Nur auswählen, wenn der Server keine aktuelle Policy anbietet. Trotzdem fortfahren?");
+      if (warning.open() != SWT.OK) { policy.setText(previousPolicy); selected = previousPolicy; }
+    }
+    previousPolicy = selected;
+    boolean secure = !"None".equals(selected);
+    if (!secure) { mode.select(0); mode.setEnabled(false); }
+    else { mode.setEnabled(true); if ("None".equals(mode.getText())) mode.setText("SignAndEncrypt"); }
+    updateTrustAllControls();
+  }
+
+  private void updateTrustAllControls() {
+    boolean secure = policy != null && !"None".equals(policy.getText());
+    boolean strict = secure && !trustAllServerCertificates.getSelection();
+    serverCertificate.setEnabled(strict); chooseCertificate.setEnabled(strict);
+    trustAllServerCertificates.setEnabled(secure);
+  }
+
+  private void updatePasswordHint() {
+    password.setMessage(PASSWORD_STORES[1].equals(passwordStore.getText()) ? "${OPCUA_PASSWORD}" : "OPC UA Passwort");
+  }
+
+  private void chooseCertificate() {
+    FileDialog dialog = new FileDialog(shell, SWT.OPEN);
+    dialog.setText("OPC UA Serverzertifikat auswählen");
+    dialog.setFilterExtensions(new String[] {"*.der;*.cer;*.crt", "*"});
+    String path = dialog.open(); if (path != null) serverCertificate.setText(path);
+  }
+
+  private void save() {
+    String name = stepNameInput.getText().trim();
+    if (name.isEmpty()) { error("Bitte einen Namen für den Step eingeben."); return; }
+    String nodeField = nodeIdField.getText().trim();
+    String namespace = namespaceField.getText().trim();
+    String value = valueField.getText().trim();
+    String typeField = dataTypeField.getText().trim();
+    if (nodeField.isEmpty() || value.isEmpty() || typeField.isEmpty()) {
+      error("NodeId-Feld, Werte-Feld und Datentyp-Feld müssen angegeben werden."); return;
+    }
+    if (nodeField.equalsIgnoreCase(value) || (!namespace.isEmpty() &&
+        (nodeField.equalsIgnoreCase(namespace) || value.equalsIgnoreCase(namespace)))
+        || typeField.equalsIgnoreCase(nodeField) || typeField.equalsIgnoreCase(value)
+        || (!namespace.isEmpty() && typeField.equalsIgnoreCase(namespace))) {
+      error("NodeId-, Namespace-, Werte- und Datentyp-Feld müssen verschieden sein."); return;
+    }
+    boolean secure = !"None".equals(policy.getText());
+    boolean variable = PASSWORD_STORES[1].equals(passwordStore.getText());
+    if (secure && !trustAllServerCertificates.getSelection() && serverCertificate.getText().trim().isEmpty()) {
+      error("Für einen sicheren Endpunkt muss ein Serverzertifikat ausgewählt werden, wenn Trust-All ausgeschaltet ist."); return;
+    }
+    if (!secure && (!username.getText().trim().isEmpty() || !password.getText().trim().isEmpty())) {
+      error("Benutzername und Passwort können nicht mit Security policy None verwendet werden."); return;
+    }
+    if (variable && !password.getText().matches("\\$\\{[A-Za-z0-9_.-]+}")) {
+      error("Als Passwortvariable bitte eine Referenz wie ${OPCUA_PASSWORD} eintragen."); return;
+    }
+    String endpointValue = endpoint.getText().trim();
+    String policyValue = policy.getText();
+    String modeValue = mode.getText();
+    String usernameValue = username.getText().trim();
+    String passwordValue = password.getText();
+    String certificateValue = serverCertificate.getText().trim();
+    boolean trustAll = trustAllServerCertificates.getSelection();
+    boolean continueBad = continueOnBadStatus.getSelection();
+    boolean changed = !Objects.equals(meta.getEndpoint(), endpointValue)
+        || !Objects.equals(meta.getNodeIdField(), nodeField)
+        || !Objects.equals(meta.getNamespaceField(), namespace)
+        || !Objects.equals(meta.getValueField(), value)
+        || !Objects.equals(meta.getDataTypeField(), typeField)
+        || meta.isContinueOnBadStatus() != continueBad
+        || !Objects.equals(meta.getSecurityPolicy(), policyValue)
+        || !Objects.equals(meta.getSecurityMode(), modeValue)
+        || !Objects.equals(meta.getUsername(), usernameValue)
+        || !Objects.equals(meta.getPassword(), passwordValue)
+        || meta.isPasswordVariable() != variable
+        || !Objects.equals(meta.getServerCertificate(), certificateValue)
+        || meta.isTrustAllServerCertificates() != trustAll;
+    meta.setEndpoint(endpointValue); meta.setNodeIdField(nodeField); meta.setNamespaceField(namespace);
+    meta.setValueField(value); meta.setDataTypeField(typeField); meta.setContinueOnBadStatus(continueBad);
+    meta.setSecurityPolicy(policyValue); meta.setSecurityMode(modeValue); meta.setUsername(usernameValue);
+    meta.setPassword(passwordValue); meta.setPasswordVariable(variable); meta.setServerCertificate(certificateValue);
+    meta.setTrustAllServerCertificates(trustAll);
+    if (changed) meta.setChanged();
+    stepname = name; result = name; shell.close();
+  }
+
+  private void error(String message) {
+    MessageBox box = new MessageBox(shell, SWT.OK | SWT.ICON_ERROR);
+    box.setText("OPC UA Konfiguration"); box.setMessage(message); box.open();
+  }
+
+  private static String nvl(String value) { return value == null ? "" : value; }
+}

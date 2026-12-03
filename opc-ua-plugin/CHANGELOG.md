@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Entwicklungsstand `0.6.0-SNAPSHOT`: Der Write-Step liest den OPC-UA-Datentyp aus einem Eingabefeld je Zeile. Damit können ein einziger Grid-/CSV-Step und ein einziger Writer unterschiedliche NodeIds, Werte und Typen liefern. Unterstützte Typen stehen als Dialoghinweis; die Werte werden ohne Beachtung der Groß-/Kleinschreibung streng validiert. Der Writer hat ein eigenes Icon.
+
+- Korrektur in `0.5.1-SNAPSHOT`: Die statische Namespace-URI im Read-Step ist standardmäßig leer. Ein neutrales Beispiel wird nur als Dialoghinweis angezeigt und nicht gespeichert; beim erneuten Laden bleibt ein leerer Wert leer. Bei leerem Feld müssen NodeIds vollständig mit `ns=` oder `nsu=` angegeben sein.
+
+- Entwicklungsstand `0.5.0-SNAPSHOT`: erster separater `OPC UA Write`-Step als Zwischenstand des lokalen Feature-Branches.
+
 - Entwicklungsstand `0.4.0-SNAPSHOT`: Browse-Suche nach Variablennamen oder NodeId unter `Objects`, Mehrfachauswahl für die NodeId-Liste, Einzel-Auswahl für Trigger-Browse, höhere Step-Dialoghöhe und korrigierter Pipe-Trenner im `nsu`-Beispiel.
 - Entwicklungsstand `0.4.1-SNAPSHOT`: Browse-Suche zeigt Treffer während des Scans an, zählt geprüfte Knoten laufend und kann abgebrochen werden. `*` und `?` dienen als einfache Wildcards; alle anderen Suchzeichen bleiben wörtlich.
 - Entwicklungsstand `0.4.2-SNAPSHOT`: Browse-Suche verwendet einfache, nicht zwischen Groß- und Kleinschreibung unterscheidende Teiltextsuche. Die vorläufige `*`-/`?`-Wildcard-Auswertung wurde entfernt; optionale Mustersuche bleibt vorgemerkt.

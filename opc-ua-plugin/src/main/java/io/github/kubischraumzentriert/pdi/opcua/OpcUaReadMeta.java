@@ -22,12 +22,12 @@ import org.pentaho.di.trans.step.StepMeta;
 import org.pentaho.di.trans.step.StepMetaInterface;
 import org.w3c.dom.Node;
 
-@Step(id = "OpcUaRead", name = "OPC UA Read", description = "OPC UA Read v0.4.2-SNAPSHOT: Reads selected nodes by polling, trigger subscription, or input rows. Trust All is in the Sicherheit tab.",
+@Step(id = "OpcUaRead", name = "OPC UA Read", description = "OPC UA Read v0.6.0-SNAPSHOT: Reads selected nodes by polling, trigger subscription, or input rows. Trust All is in the Sicherheit tab.",
     categoryDescription = "i18n:org.pentaho.di.trans.step:BaseStep.Category.Input",
     image = "io/github/kubischraumzentriert/pdi/opcua/opcua.svg")
 public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
   private String endpoint = "opc.tcp://127.0.0.1:4841/wii/";
-  private String namespaceUri = "urn:raspberry:wii-remote-adapter";
+  private String namespaceUri = "";
   private String nodeIds = "Sequence";
   private boolean nodeIdsFromInput;
   private String nodeIdField = "node_id";
@@ -51,7 +51,7 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
 
   @Override public void setDefault() {
     endpoint = "opc.tcp://127.0.0.1:4841/wii/";
-    namespaceUri = "urn:raspberry:wii-remote-adapter";
+    namespaceUri = "";
     nodeIds = "Sequence";
     nodeIdsFromInput = false;
     nodeIdField = "node_id";
@@ -134,7 +134,7 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
     trustAllServerCertificates = PdiXmlBoolean.parse(
         XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "trustAllServerCertificates")));
     if (endpoint == null) endpoint = "opc.tcp://127.0.0.1:4841/wii/";
-    if (namespaceUri == null) namespaceUri = "urn:raspberry:wii-remote-adapter";
+    namespaceUri = namespaceUriOrEmpty(namespaceUri);
     if (nodeIds == null) nodeIds = "Sequence";
     if (nodeIdField == null) nodeIdField = "node_id";
     if (namespaceUriField == null) namespaceUriField = "namespace_uri";
@@ -178,6 +178,7 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
   public void setEndpoint(String endpoint) { this.endpoint = endpoint; }
   public String getNamespaceUri() { return namespaceUri; }
   public void setNamespaceUri(String namespaceUri) { this.namespaceUri = namespaceUri; }
+  static String namespaceUriOrEmpty(String value) { return value == null ? "" : value; }
   public String getNodeIds() { return nodeIds; }
   public void setNodeIds(String nodeIds) { this.nodeIds = nodeIds; }
   public boolean isNodeIdsFromInput() { return nodeIdsFromInput; }

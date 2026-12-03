@@ -4,11 +4,13 @@ Ein Pentaho Data Integration Plugin für OPC UA auf Basis von Eclipse Milo.
 
 ## Status
 
-Release **0.1.0** des Steps **OPC UA Read** unterstützt Einzel-Lesevorgang, Polling und optionalen Trigger-Modus über eine Milo-Subscription. Der aktuelle Entwicklungsstand **0.4.2-SNAPSHOT** ergänzt Wiederverbindung, typisierte Ausgabefelder, dynamische NodeId-Eingabe aus PDI-Zeilen, Namespace-Adressierung, Sammel-Lesen sowie Suche und Mehrfachauswahl im Browse-Dialog. Trigger, Deadband, Batch-Zustellung und Snapshot-Ausgabe wurden mit Spoon und `pan` gegen den lokalen Simulator geprüft. Zielumgebung ist PDI CE 9.4.0.0-343 mit Java 11; Details und bekannte Prüfumgebung stehen in [CHANGELOG.md](CHANGELOG.md).
+Release **0.1.0** des Steps **OPC UA Read** unterstützt Einzel-Lesevorgang, Polling und optionalen Trigger-Modus über eine Milo-Subscription. Der aktuelle Entwicklungsstand **0.6.0-SNAPSHOT** ergänzt den separaten **OPC UA Write**-Step: pro Eingangszeile werden NodeId, Wert und Datentyp gelesen und der Schreibstatus zurückgegeben. Damit kann eine Eingabe unterschiedliche Typen pro Zeile liefern; die unterstützten Typen werden im Dialog aufgelistet. Die statische Namespace-URI im Read-Step bleibt leer, sofern keine URI konfiguriert wurde; ein neutrales Beispiel im Dialog ist nur ein Hinweis. Der Read-Step bietet außerdem Wiederverbindung, typisierte Ausgabefelder, dynamische NodeId-Eingabe, Sammel-Lesen sowie Suche und Mehrfachauswahl im Browse-Dialog. Zielumgebung ist PDI CE 9.4.0.0-343 mit Java 11; Status und Prüfnachweise stehen in [CHANGELOG.md](CHANGELOG.md) und im [Statusanker](statusanker.md).
 
 Das GitHub-Sammelrepository ist [`kubischraumzentriert/pdi-plugin`](https://github.com/kubischraumzentriert/pdi-plugin). Dort liegt dieses Plugin in `opc-ua-plugin/`; der Testserver liegt daneben in `opc-ua-server/`.
 
 ## Funktionen
+
+- **OPC UA Write** ist ein eigener Step, getrennt vom Read-Step. Er nimmt NodeId, optional Namespace, Wert und Datentyp je Zeile aus Eingabefeldern. Die unterstützten skalaren Datentypen zeigt der Dialog an. Ergebnisfelder `opcua_write_node_id`, `opcua_write_data_type`, `opcua_write_status` und `opcua_write_success` werden angehängt. Standardmäßig stoppt der Step nach einem schlechten OPC-UA-Schreibstatus; optional kann er fortfahren. Jeder Schreibvorgang erfolgt derzeit einzeln. Details und Grenzen: [ADR-007](../docs/adr/ADR-007-separater-opcua-write-step.md).
 
 - Der Dialog ist in **Verbindung & Lesen**, **Trigger & Subscription** und **Sicherheit** gegliedert.
 - Endpoint, Namespace-URI und kommaseparierte String-NodeIds sind konfigurierbar. Polling ist optional: aus bedeutet ein Durchlauf; an bedeutet eine positive Polling-Anzahl oder `0` für unbegrenzte Durchläufe, mit Intervall dazwischen.

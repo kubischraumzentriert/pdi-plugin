@@ -60,7 +60,7 @@
 - **Weitere, getrennte Erweiterungen:**
   - OPC-UA-Events und Alarme abonnieren und die gewünschten Eventfelder/Filter auswählen.
   - Historische Werte über `HistoryRead` lesen; nur verfügbar, wenn der Server historische Daten unterstützt, einschließlich Behandlung von Continuation Points und partiellen Ergebnissen.
-  - Schreibzugriff als eigenen `OPC UA Write`-Step untersuchen. Nicht mit dem Read-Step vermischen, da Seiteneffekte, Typkonvertierung, Wiederholungen und Statusbehandlung einen eigenen Ablauf erfordern.
+  - **In Umsetzung in `0.5.0-SNAPSHOT`:** eigener `OPC UA Write`-Step mit expliziter Typauswahl und Status je Eingangszeile; Sammel-Schreiben und Wiederholungsstrategie folgen erst nach Laufzeitbelegen und Bedarf.
 - Prozent-Deadband über `EURange` und weitere Subscription-Optionen prüfen.
 - Sichere Verbindung gegen den Simulator prüfen, inklusive falscher Zugangsdaten, Zertifikatswechsel und Variable `${OPCUA_PASSWORD}`.
 - Laufzeit- und PDI-Versionen breiter dokumentieren.
