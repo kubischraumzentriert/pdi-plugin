@@ -37,7 +37,7 @@
     <partitioning><method>none</method><schema_name/></partitioning>
     <endpoint>${OPCUA_TEST_ENDPOINT}</endpoint><namespaceUri>urn:raspberry:wii-remote-adapter</namespaceUri>
     <nodeIds/><nodeIdsFromInput>Y</nodeIdsFromInput><nodeIdField>node_id</nodeIdField><namespaceUriField>namespace_uri</namespaceUriField>
-    <pollingIntervalMs>100</pollingIntervalMs><pollCount>1</pollCount><pollingEnabled>N</pollingEnabled>
+    <pollingIntervalMs>100</pollingIntervalMs><pollCount>1</pollCount><pollingEnabled>N</pollingEnabled><batchReadEnabled>Y</batchReadEnabled>
     <triggerEnabled>N</triggerEnabled><triggerNodeId/><triggerDeadband>0</triggerDeadband><triggerPublishingIntervalMs>100</triggerPublishingIntervalMs>
     <securityPolicy>None</securityPolicy><securityMode>None</securityMode><username/><password/><passwordVariable>N</passwordVariable>
     <serverCertificate/><trustAllServerCertificates>N</trustAllServerCertificates>

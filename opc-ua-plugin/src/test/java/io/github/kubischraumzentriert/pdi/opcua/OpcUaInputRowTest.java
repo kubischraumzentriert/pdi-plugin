@@ -20,7 +20,7 @@ class OpcUaInputRowTest {
     OpcUaInputRow row = OpcUaInputRow.from(source, fields, 1);
 
     assertEquals("Sequence", row.nodeId);
-    assertEquals("urn:test:line-2", row.namespaceUri);
+    assertEquals("urn:test:line-2", row.namespace);
     assertNotSame(source, row.values);
     assertEquals("Pump-7", row.values[0]);
   }

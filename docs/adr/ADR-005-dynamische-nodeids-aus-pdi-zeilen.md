@@ -9,7 +9,7 @@ Der OPC-UA-Read-Step soll Nodes nicht nur aus einer statischen Konfiguration les
 
 ## Entscheidung
 
-Ein optionaler Modus bezieht aus jeder eingehenden Zeile ein getrennt konfiguriertes NodeId- und Namespace-URI-Feld. Der Step puffert die endliche Eingabe einmal vollständig, löst alle Adresspaare auf und gibt für jeden gelesenen Node dessen Eingangszeile plus OPC-UA-Felder mit `opcua_`-Präfix aus. Polling-Zyklen und Trigger-Aufnahmen lesen jeweils den vollständigen gepufferten Satz. Die statische NodeId-Konfiguration bleibt der Standard.
+Ein optionaler Modus bezieht NodeIds aus eingehenden Zeilen. Eine Adresse kann direkt vollständig in der NodeId-Spalte stehen: `ns=<Index>;...` oder `nsu=<URI>;...` (beim Browse weiterhin URI-basiert gespeichert). Alternativ enthält die Zeile eine NodeId plus ein optionales Namespace-Feld, dessen Inhalt als URI oder – ausdrücklich ausgewählt – als Namespace-Index interpretiert wird. Die URI ist bevorzugt, weil der Index in der Namespace-Tabelle des Servers gilt und sich ändern kann. Der Step puffert die endliche Eingabe einmal vollständig, löst alle Adressen auf und gibt für jeden gelesenen Node dessen Eingangszeile plus OPC-UA-Felder mit `opcua_`-Präfix aus. Polling-Zyklen und Trigger-Aufnahmen lesen jeweils den vollständigen gepufferten Satz. Die statische NodeId-Konfiguration bleibt der Standard.
 
 Eingaben, die nicht enden, werden für diesen Modus nicht unterstützt: Ohne Ende kann der Step weder den Knotensatz vervollständigen noch den ersten vollständigen Snapshot ausgeben. Das Puffern beansprucht Arbeitsspeicher proportional zur Zahl und Größe der Eingangszeilen.
 
@@ -17,7 +17,7 @@ Eingaben, die nicht enden, werden für diesen Modus nicht unterstützt: Ohne End
 
 - Eingangszeilen unmittelbar einzeln lesen und ausgeben: verworfen, weil bei Polling und Trigger-Aufnahmen kein vollständiger Knotensatz pro Zyklus/Snapshot garantiert wäre.
 - OPC-UA-Felder ohne Präfix direkt an die Eingabespalten anhängen: verworfen, weil Namenskonflikte mit beliebigen Eingabeschemata wahrscheinlicher werden.
-- Nur NodeId, aber keine Namespace-URI pro Zeile beziehen: verworfen, weil NodeId-String und Namespace-Index/URI als Adresse zusammengehören und Namespace-Indizes serverabhängig sind.
+- Namespace-Indizes als bevorzugte gespeicherte Adresse verwenden: verworfen, weil sie sich in der Namespace-Tabelle des Servers ändern können; sie bleiben als optionale Eingabe für dynamische Quellen verfügbar.
 
 ## Konsequenzen
 
@@ -27,7 +27,7 @@ Eingaben, die nicht enden, werden für diesen Modus nicht unterstützt: Ohne End
 
 ## Verteidigung und Evidence
 
-- `OpcUaInputRowTest` prüft die Auflösung und Kopie der Adresspaare sowie aussagekräftige Fehler für fehlende oder leere Felder.
+- `OpcUaInputRowTest` prüft die Auflösung und Kopie der Eingangszeilen sowie aussagekräftige Fehler für fehlende oder leere NodeIds. Die neu ergänzte direkte `ns=`-/`nsu=`-Syntax und der Indexmodus im optionalen Namespace-Feld benötigen noch eine gezielte Laufzeitprüfung.
 - `OpcUaOutputSchemaTest` prüft Durchreichung, Präfix und Ablehnung von Feldnamenskonflikten.
 - `opcua-dynamic-input-regression.ktr` zusammen mit den Linux- und Windows-Pan-Runnern prüft zwei unterschiedliche NodeIds/Namespace-URIs, durchgereichte Kontextfelder, typisierte Werte und Capture-ID.
 - Der Linux-Pan-Lauf gegen den lokalen Simulator auf Port 4841 bestand am 2. Dezember 2026. Windows-Build/Pan und manuelle Dialogprüfung in Spoon bleiben für diesen Entwicklungsstand offen.

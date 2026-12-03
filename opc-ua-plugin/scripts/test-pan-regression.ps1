@@ -148,8 +148,12 @@ function Invoke-PanFiniteCase {
         throw "Pan regression case failed: $CaseName (exit $($run.Process.ExitCode))`n$(Read-PanLog $run.Log)"
     }
     $expectedLog = "OPC UA read completed after $ExpectedCycles $CompletionMode"
-    if ((Read-PanLog $run.Log).IndexOf($expectedLog, [StringComparison]::Ordinal) -lt 0) {
+    $caseLog = Read-PanLog $run.Log
+    if ($caseLog.IndexOf($expectedLog, [StringComparison]::Ordinal) -lt 0) {
         throw "Expected completion count was not found for ${CaseName}.`n$(Read-PanLog $run.Log)"
+    }
+    if (-not $caseLog.Contains('batch read=false')) {
+        throw "${CaseName}: legacy/default batch-read-off behavior was not reported.`n$caseLog"
     }
     Assert-CaptureOutput $CaseName $outputBase $ExpectedCycles $CheckUniqueSequences
     Write-Output "PASS ${CaseName}: $ExpectedCycles cycles, two rows per capture_id"
@@ -176,7 +180,8 @@ if ($dynamicRun.Process.ExitCode -ne 0) {
     throw "Pan regression case failed: dynamic-input (exit $($dynamicRun.Process.ExitCode))`n$(Read-PanLog $dynamicRun.Log)"
 }
 $dynamicLog = Read-PanLog $dynamicRun.Log
-if (-not $dynamicLog.Contains('OPC UA dynamic input loaded 2 NodeId/Namespace URI pair(s)') -or
+if (-not $dynamicLog.Contains('OPC UA dynamic input loaded 2 NodeId/namespace pair(s)') -or
+    -not $dynamicLog.Contains('batch read=true') -or
     -not $dynamicLog.Contains('OPC UA read completed after 1 poll cycle(s)')) {
     throw "Dynamic OPC UA input did not load and complete as expected.`n$dynamicLog"
 }
@@ -195,7 +200,7 @@ foreach ($row in $dynamicRows) {
         throw "dynamic-input: input context or typed OPC UA output is invalid for node '$node'."
     }
 }
-Write-Output 'PASS dynamic-input: resolved two NodeId/Namespace URI pairs and preserved input context'
+Write-Output 'PASS dynamic-input: resolved two NodeId/namespace pairs and preserved input context'
 
 $unlimitedOutput = Join-Path $testDir 'trigger-unlimited'
 $unlimited = Start-PanCase 'trigger-unlimited' $triggerKtr '0' '0' '100' $unlimitedOutput

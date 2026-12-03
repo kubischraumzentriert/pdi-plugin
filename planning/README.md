@@ -13,3 +13,4 @@ Dieses Verzeichnis sammelt mögliche Vorhaben, bevor sie als verbindliche Archit
 
 - [OData-Input für PDI](odata-plugin.md): prüfen, warum der vorhandene REST Client mit einem konkreten OData-Service nicht funktioniert und ob dafür ein eigenständiger Input-Step sinnvoll ist.
 - [Modbus-Input für PDI](modbus-plugin.md): Anforderungen der Anlage und Modbus-Variante klären; QModbusExplorer und OpenModScan als Konzept- und Bedienungsreferenzen prüfen.
+- [OPC-UA-Plugin-Erweiterungen](opcua-plugin-improvements.md): Sammel-Lesen umsetzen und weitere Client-Funktionen nach Nutzen priorisieren; PDI-Variablen für gemeinsame Verbindungswerte von echtem Session-Sharing unterscheiden.

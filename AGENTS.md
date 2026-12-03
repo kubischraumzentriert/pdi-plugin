@@ -17,10 +17,19 @@ Vor jeder Änderung die betroffenen Dateien und ihre unmittelbaren Zusammenhäng
 - Plugin- und Simulator-Code liegen im selben GitHub-Sammelrepository. Das PDI-Plugin ist unter `opc-ua-plugin/`, der OPC-UA-Testserver unter `opc-ua-server/`.
 - Java-Quellcode und Plugin-ZIP bleiben plattformneutral. Für Windows und Linux gibt es eigene Build-/Installationsskripte, die gegen die passende lokale PDI-Installation und deren SWT-JAR bauen. Das gemeinsame ZIP ist als Paketierungsentscheidung Accepted; die Laufzeitunterstützung beider Plattformen muss weiterhin separat nachgewiesen werden.
 - `PDI_HOME` zeigt auf das `data-integration`-Verzeichnis. `PDI_JAVA_HOME` muss auf ein JDK 11 zeigen. Maven und PDI liegen außerhalb des Repositories; keine maschinenspezifischen Pfade als globale Voraussetzung festschreiben.
+- Vor plattform- oder rechnergebundenen Builds prüfen, ob außerhalb des Repositories ein lokales Rechnerprofil unter `../work/machine-profiles/` vorliegt. Das optionale Profil kann bekannte Pfade und verfügbare lokale Testdienste festhalten; es bleibt lokal, wird nicht committet und ersetzt nicht die Prüfung, ob der jeweilige Dienst gerade erreichbar ist.
 - Keine Passwörter, privaten Zertifikate, PDI-Runtime-Dateien, lokalen KTRs, Build-Ausgaben oder Maven-Caches einchecken.
+- Tests verwenden ausschließlich versionierte KTR-Fixtures unter `src/test/resources/pdi/` und eindeutige temporäre Ausgabeordner; nutzereigene Transformationen dürfen dabei nicht geladen oder überschrieben werden. Vor einer beabsichtigten Änderung und Speicherung einer nutzereigenen `.ktr` zuerst eine datierte Sicherung unter `../work/transformation-backups/` erstellen und prüfen, dass die Kopie bytegenau ist. Reines Prüfen oder Ausführen ohne Änderung und Speicherung erfordert keine Sicherung.
 - Vor Commit oder Push `gitleaks git . --redact=100` für die Git-Historie und `gitleaks dir . --config .gitleaks.toml --redact=100` für den aktuellen Repository-Inhalt ausführen. Gitleaks-Fundstellen nicht mit unredigierten Secret-Werten in Chat, Logs oder PR-Beschreibungen kopieren; Findings anhand von Regel, Datei und Zeile prüfen.
 - Erfolgsmeldungen müssen die tatsächlich gelaufene Prüfung nennen. Spoon-Start allein belegt nicht, dass das Plugin geladen oder ausgeführt wurde. Übersprungene oder nicht verfügbare Prüfungen ausdrücklich kennzeichnen.
 - Relevante Projektstände, offene Punkte und Belege nach größeren Änderungen in Statusanker und/oder Fahrplan nachziehen. ADRs begründen Entscheidungen; das Verteidigungsregister dokumentiert, wodurch wichtige Entscheidungen überprüfbar sind.
+
+## Versionierung
+
+- `opc-ua-plugin/pom.xml` ist die Quelle der Plugin-Version; `opc-ua-plugin/src/main/resources/version.xml` muss dieselbe Version enthalten. ZIP-Dateinamen werden aus der POM abgeleitet.
+- Während der Entwicklung nach `0.x.y` erhöhen Fehlerkorrekturen die Patch-Version, kompatible Funktionen die Minor-Version und inkompatible Änderungen die Major-Version. Vor einem Release Snapshot-Suffix entfernen und Changelog, Tag und Release auf dieselbe Version abstimmen.
+- Ein Snapshot-ZIP, das bereits zur Prüfung ausgegeben wurde, wird nicht unter derselben Versionsnummer ersetzt. Für den nächsten korrigierten Stand mindestens die Patch-Version erhöhen; Snapshots sind keine veröffentlichten Releases und erhalten keinen Release-Tag.
+- Die ausführliche Versions- und Releasepflege steht in `docs/development/WORKFLOW.md`. Versionsänderungen in POM, `version.xml`, Changelog, Statusanker und Build-Artefakt müssen zusammenpassen.
 
 ## Branch- und PR-Regel
 

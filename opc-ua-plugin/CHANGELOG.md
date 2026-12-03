@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Entwicklungsstand `0.4.0-SNAPSHOT`: Browse-Suche nach Variablennamen oder NodeId unter `Objects`, Mehrfachauswahl für die NodeId-Liste, Einzel-Auswahl für Trigger-Browse, höhere Step-Dialoghöhe und korrigierter Pipe-Trenner im `nsu`-Beispiel.
+- Entwicklungsstand `0.4.1-SNAPSHOT`: Browse-Suche zeigt Treffer während des Scans an, zählt geprüfte Knoten laufend und kann abgebrochen werden. `*` und `?` dienen als einfache Wildcards; alle anderen Suchzeichen bleiben wörtlich.
+- Entwicklungsstand `0.4.2-SNAPSHOT`: Browse-Suche verwendet einfache, nicht zwischen Groß- und Kleinschreibung unterscheidende Teiltextsuche. Die vorläufige `*`-/`?`-Wildcard-Auswertung wurde entfernt; optionale Mustersuche bleibt vorgemerkt.
+- Entwicklungsstand `0.3.1-SNAPSHOT`: NodeIds akzeptieren vollständige `ns=<Index>;...`- und `nsu=<URI>;...`-Adressen. Dynamische Eingangszeilen können die Namespace-Angabe in der NodeId tragen oder optional ein Namespace-Feld als URI (bevorzugt) beziehungsweise Index liefern.
+- Entwicklungsstand `0.3.1-SNAPSHOT`: Optionale Checkbox für Sammel-Lesen; bei normalem Lesen und Polling können alle ausgewählten NodeIds in einem OPC-UA-Read-Serviceaufruf pro Durchlauf gelesen und weiterhin als einzelne PDI-Zeilen ausgegeben werden. Trigger-Snapshots verwenden bereits Sammel-Lesen.
 - Entwicklungsstand `0.3.0-SNAPSHOT`: NodeIds und Namespace-URIs können jetzt als Feldpaar pro eingehender PDI-Zeile geliefert werden. Alle Eingangszeilen bleiben im Ergebnis erhalten; OPC-UA-Ausgabefelder tragen im dynamischen Modus das Präfix `opcua_`. Polling und Trigger-Snapshots lesen jeweils den vollständigen eingehenden Knotensatz.
 - JUnit- und Pan-Regressionsprüfungen decken Feldauflösung, Fehler bei fehlenden Adresswerten, pass-through-Kontext und typisierte OPC-UA-Ausgabe dynamischer NodeIds ab.
 - Entwicklungsstand `0.2.0-SNAPSHOT`: Bei Transport-/Sessionausfällen versucht der Step mit exponentiellem Backoff bis zur Wiederverbindung weiterzulaufen. Eine neu erstellte Trigger-Subscription meldet ausdrücklich, dass Ereignisse während der Unterbrechung fehlen können. Neue `value_native`, `value_type` und `source_time` Felder ergänzen die bisherigen Textfelder, damit gemischte Werte und Zeitstempel typisiert nutzbar sind.

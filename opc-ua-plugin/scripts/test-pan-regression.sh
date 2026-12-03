@@ -52,6 +52,11 @@ run_case() {
     echo "Expected completion count was not found for case: $case_name" >&2
     return 1
   fi
+  if ! grep -Fq 'batch read=false' "$log"; then
+    cat "$log" >&2
+    echo "Expected default/trigger batch-read behavior was not found for case: $case_name" >&2
+    return 1
+  fi
 
   python3 - "$output_base.csv" "$expected_cycles" "$check_unique" <<'PY'
 import csv
@@ -102,7 +107,8 @@ if ! timeout "$pan_case_timeout" "$pan" \
   echo "Pan regression case failed: dynamic-input" >&2
   exit 1
 fi
-if ! grep -Fq 'OPC UA dynamic input loaded 2 NodeId/Namespace URI pair(s)' "$dynamic_log" \
+if ! grep -Fq 'OPC UA dynamic input loaded 2 NodeId/namespace pair(s)' "$dynamic_log" \
+    || ! grep -Fq 'batch read=true' "$dynamic_log" \
     || ! grep -Fq 'OPC UA read completed after 1 poll cycle(s)' "$dynamic_log"; then
   cat "$dynamic_log" >&2
   echo "Dynamic NodeId input was not loaded and completed as expected." >&2
@@ -131,7 +137,7 @@ for row in rows:
     assert row["opcua_source_time"], f"typed timestamp missing for {node_id}"
     assert row["opcua_capture_id"] == "1", f"expected single capture for {node_id}"
 PY
-echo "PASS dynamic-input: resolved two NodeId/Namespace URI pairs and preserved input context"
+echo "PASS dynamic-input: resolved two NodeId/namespace pairs and preserved input context"
 
 unlimited_log="$test_dir/trigger-unlimited.log"
 unlimited_output="$test_dir/trigger-unlimited"

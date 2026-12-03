@@ -6,36 +6,39 @@ import java.util.Arrays;
 /** One buffered input row and its paired OPC UA address. */
 final class OpcUaInputRow {
   final String nodeId;
-  final String namespaceUri;
+  final String namespace;
   final Object[] values;
 
-  private OpcUaInputRow(String nodeId, String namespaceUri, Object[] values, int inputFieldCount) {
+  private OpcUaInputRow(String nodeId, String namespace, Object[] values, int inputFieldCount) {
     this.nodeId = nodeId;
-    this.namespaceUri = namespaceUri;
+    this.namespace = namespace;
     this.values = Arrays.copyOf(values, inputFieldCount);
   }
 
   static FieldIndexes resolveFields(RowMetaInterface rowMeta, String nodeIdField,
-      String namespaceUriField) {
+      String namespaceField) {
     if (rowMeta == null) {
       throw new IllegalArgumentException("No incoming fields are available. Connect an upstream step.");
     }
     String nodeField = cleanFieldName(nodeIdField, "NodeId");
-    String namespaceField = cleanFieldName(namespaceUriField, "Namespace URI");
+    String namespaceFieldName = namespaceField == null ? "" : namespaceField.trim();
     int nodeIndex = rowMeta.indexOfValue(nodeField);
     if (nodeIndex < 0) {
       throw new IllegalArgumentException("Incoming NodeId field '" + nodeField
           + "' was not found. Check the upstream field name and the hop into OPC UA Read.");
     }
-    int namespaceIndex = rowMeta.indexOfValue(namespaceField);
-    if (namespaceIndex < 0) {
-      throw new IllegalArgumentException("Incoming Namespace URI field '" + namespaceField
-          + "' was not found. Check the upstream field name and the hop into OPC UA Read.");
+    int namespaceIndex = -1;
+    if (!namespaceFieldName.isEmpty()) {
+      namespaceIndex = rowMeta.indexOfValue(namespaceFieldName);
+      if (namespaceIndex < 0) {
+        throw new IllegalArgumentException("Incoming namespace field '" + namespaceFieldName
+            + "' was not found. Check the upstream field name and the hop into OPC UA Read.");
+      }
     }
-    if (nodeIndex == namespaceIndex) {
+    if (nodeIndex == namespaceIndex && namespaceIndex >= 0) {
       throw new IllegalArgumentException("NodeId and Namespace URI must use two different input fields.");
     }
-    return new FieldIndexes(nodeIndex, namespaceIndex, nodeField, namespaceField);
+    return new FieldIndexes(nodeIndex, namespaceIndex, nodeField, namespaceFieldName);
   }
 
   static OpcUaInputRow from(Object[] row, FieldIndexes fields, int rowNumber) {
@@ -47,12 +50,20 @@ final class OpcUaInputRow {
       throw new IllegalArgumentException("Incoming row " + rowNumber + " is empty.");
     }
     String nodeId = cell(row, fields.nodeIdIndex, fields.nodeIdField, "NodeId", rowNumber);
-    String namespaceUri = cell(row, fields.namespaceUriIndex, fields.namespaceUriField,
-        "Namespace URI", rowNumber);
+    String namespace = fields.namespaceIndex < 0 ? ""
+        : optionalCell(row, fields.namespaceIndex, fields.namespaceField, rowNumber);
     if (inputFieldCount > row.length) {
       throw new IllegalArgumentException("Incoming row " + rowNumber + " has fewer values than its field metadata.");
     }
-    return new OpcUaInputRow(nodeId, namespaceUri, row, inputFieldCount);
+    return new OpcUaInputRow(nodeId, namespace, row, inputFieldCount);
+  }
+
+  private static String optionalCell(Object[] row, int index, String fieldName, int rowNumber) {
+    if (index >= row.length) {
+      throw new IllegalArgumentException("Incoming row " + rowNumber
+          + " has fewer values than its field metadata.");
+    }
+    return row[index] == null ? "" : String.valueOf(row[index]).trim();
   }
 
   private static String cell(Object[] row, int index, String fieldName, String label, int rowNumber) {
@@ -73,16 +84,16 @@ final class OpcUaInputRow {
 
   static final class FieldIndexes {
     final int nodeIdIndex;
-    final int namespaceUriIndex;
+    final int namespaceIndex;
     final String nodeIdField;
-    final String namespaceUriField;
+    final String namespaceField;
 
     FieldIndexes(int nodeIdIndex, int namespaceUriIndex, String nodeIdField,
-        String namespaceUriField) {
+        String namespaceField) {
       this.nodeIdIndex = nodeIdIndex;
-      this.namespaceUriIndex = namespaceUriIndex;
+      this.namespaceIndex = namespaceUriIndex;
       this.nodeIdField = nodeIdField;
-      this.namespaceUriField = namespaceUriField;
+      this.namespaceField = namespaceField;
     }
   }
 }

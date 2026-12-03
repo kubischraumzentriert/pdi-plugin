@@ -37,7 +37,9 @@
 - Neue Trigger-Register in Spoon prüfen, Transformation speichern und wieder öffnen.
 - Windows- und Linux-Builds, JUnit-/Milo-Integrationstests und jeweils fünf Pan-Regressionsszenarien sind am 2. Dezember 2026 erfolgreich durchgelaufen. Linux verwendete eine native WSL-Kopie derselben PDI-9.4.0.0-343-Installation. Prüfdetails und Artefaktbeleg stehen im Statusanker.
 - Verbleibend: Trigger-Register in Spoon auf beiden Plattformen öffnen, Transformation speichern/wieder öffnen und den JSON-Output im kombinierten Stand prüfen. Pan belegt den headless Lauf, nicht den Spoon-Dialog.
-- Zusätzlich offen für `0.3.0-SNAPSHOT`: dynamischen NodeId-Modus in Spoon öffnen, speichern und erneut laden; danach denselben Pan-Test unter Windows mit lokalem Simulator ausführen.
+- Zusätzlich offen für `0.3.1-SNAPSHOT`: NodeIds in den Formen `ns=<Index>;...` und `nsu=<URI>;...` mit Pan prüfen; den dynamischen Modus mit optionalem Namespace-Index in Spoon öffnen, speichern und erneut laden.
+- Sammel-Lesen ist in `0.3.1-SNAPSHOT` umgesetzt und unter Linux mit Pan gegen den Simulator geprüft. Offen sind Windows-Pan/Spoon-Nachweis sowie ein späterer Test mit langen Node-Listen, um Serverlimits und sinnvolle Batchgrößen zu bewerten.
+- PDI-Variablen für Endpoint, Namespace-URI, Security/Login/Zertifikat und Laufzeitwerte sind bereits vorgesehen und werden im Step zur Laufzeit ersetzt. Ein PDI-Job kann diese Konfiguration an Kind-Transformationen übergeben; eine gemeinsame OPC-UA-Session wird dadurch nicht erzeugt und bleibt spätere Arbeit.
 - Security-Register: Der Nutzer bestätigte, dass die Trust-All-Checkbox in Windows-Spoon funktioniert. Noch offen sind die manuelle Dialogprüfung unter Linux sowie der explizite Speichern-/Wiederöffnen-Nachweis in Spoon; die automatisierte JUnit-Prüfung deckt die PDI-Boolean-Kodierung (`Y`/`N`) ab.
 - Endpoint-Diagnosefall mit einer konfigurierten IP und einem angekündigten Hostnamen mit Unterstrich reproduziert. Hostvergleich auf URI-Authority umgestellt, damit Unterstriche nicht mehr als fehlender Host behandelt werden; Regressionstests decken IPv4, IPv6 und DNS-Endpoint ab.
 - Windows- und Linux-Build `0.1.1-SNAPSHOT` mit jeweils 12 Tests bestanden, einschließlich der beiden opt-in Live-Tests gegen den Podman-Simulator. Unter Linux bestanden außerdem alle fünf Pan-Szenarien gegen die versionierten KTR-Fixtures. Gitleaks 8.30.1 meldet keine Findings. Der Nutzer bestätigte, dass die IP-Auflösung am Zielsystem nach der Korrektur funktioniert und die Trust-All-Checkbox in Windows-Spoon funktioniert. Die Linux-Spoon-Dialogprüfung bleibt offen.
@@ -45,6 +47,9 @@
 - Namespace-URIs, nichtnumerische Trigger bei Deadband `0`, ungültige NodeIds, Verbindungsabbrüche, Timeouts und Stop-Verhalten prüfen.
 - Polling und Ressourcenschließung bei mehreren Steps/Kopien in PDI prüfen.
 - Sichere Verbindung und `${OPCUA_PASSWORD}` gegen einen Secure-Mode-Simulator manuell validieren.
+- Zum Abschluss ein Benutzerhandbuch erstellen. Es muss die NodeId-Formen klar unterscheiden: `ns=<Index>;s=<Kennung>` mit Semikolon und die Browse-URI-Kurzform `nsu=<URI>|s=<Kennung>` mit Pipe, inklusive Hinweis, dass die URI stabiler als der Namespace-Index ist.
+- Für `0.4.2-SNAPSHOT` Browse-Teiltextsuche, inkrementelle Trefferanzeige, laufenden Zähler, Abbrechen, Mehrfachauswahl im NodeId-Browser und die vergrößerte Step-Dialoghöhe manuell in Spoon prüfen. Trigger-Browse bleibt eine Einzel-Auswahl. Die Suche beschränkt die Adressraumtiefe auf 16, die Prüfung auf 10.000 Knoten und die Trefferliste auf 1.000 Einträge.
+- Wildcard-/Mustersuche (`*`, `?`) ist als spätere Option vorgemerkt. Die aktuelle Teiltextsuche deckt den erkennbaren Bedarf ab; Musterunterstützung erst wieder aufnehmen, falls konkrete Suchfälle sie erfordern.
 
 ## Spätere Erweiterungen
 

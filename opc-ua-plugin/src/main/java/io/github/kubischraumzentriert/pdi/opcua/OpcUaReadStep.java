@@ -4,9 +4,11 @@ import java.util.Date;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import org.eclipse.milo.opcua.stack.core.AttributeId;
 import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue;
 import org.eclipse.milo.opcua.stack.core.types.builtin.NodeId;
 import org.eclipse.milo.opcua.stack.core.types.enumerated.TimestampsToReturn;
+import org.eclipse.milo.opcua.stack.core.types.structured.ReadValueId;
 import org.pentaho.di.core.exception.KettleException;
 import org.pentaho.di.core.row.RowMetaInterface;
 import org.pentaho.di.core.row.RowMeta;
@@ -32,6 +34,7 @@ final class OpcUaReadStep extends BaseStep {
     try {
       data.pollingEnabled = meta.isPollingEnabled();
       data.triggerMode = meta.isTriggerEnabled();
+      data.batchReadEnabled = meta.isBatchReadEnabled() && !data.triggerMode;
       data.dynamicNodeIds = meta.isNodeIdsFromInput();
       String configuredPollCount = environmentSubstitute(meta.getPollCount()).trim();
       String configuredInterval = environmentSubstitute(data.triggerMode
@@ -55,6 +58,7 @@ final class OpcUaReadStep extends BaseStep {
           : !data.pollingEnabled ? "one pass"
           : data.pollCount == 0 ? "unlimited" : String.valueOf(data.pollCount);
       logBasic("OPC UA read config loaded: trigger=" + data.triggerMode + ", polling=" + data.pollingEnabled
+          + ", batch read=" + data.batchReadEnabled
           + ", configured count=" + configuredPollCount
           + ", configured interval=" + configuredInterval + " ms"
           + ", effective passes=" + effectivePolls);
@@ -130,13 +134,21 @@ final class OpcUaReadStep extends BaseStep {
       if (data.triggerMode) return processTriggerRow(data);
       String specification = data.nodeIds[data.nodeIndex].trim();
       NodeId nodeId = data.resolvedNodeIds[data.nodeIndex];
-      DataValue value = data.connection.getClient().readValue(0.0, TimestampsToReturn.Both, nodeId).get(15, TimeUnit.SECONDS);
+      DataValue value;
+      if (data.batchReadEnabled) {
+        if (data.currentBatchValues == null) data.currentBatchValues = readBatch(data);
+        value = data.currentBatchValues[data.nodeIndex];
+      } else {
+        value = data.connection.getClient().readValue(0.0, TimestampsToReturn.Both, nodeId)
+            .get(15, TimeUnit.SECONDS);
+      }
       if (data.nodeIndex == 0) data.currentCaptureId = String.valueOf(data.completedPolls + 1);
       putOutputRow(data, data.nodeIndex, specification, nodeId, value, data.currentCaptureId);
 
       data.nodeIndex++;
       if (data.nodeIndex >= data.nodeIds.length) {
         data.nodeIndex = 0;
+        data.currentBatchValues = null;
         data.completedPolls++;
         boolean anotherPoll = data.pollingEnabled
             && (data.pollCount == 0 || data.completedPolls < data.pollCount);
@@ -159,6 +171,20 @@ final class OpcUaReadStep extends BaseStep {
           environmentSubstitute(meta.getServerCertificate()),
           meta.isTrustAllServerCertificates(), data.connection), null);
     }
+  }
+
+  private DataValue[] readBatch(OpcUaReadData data) throws Exception {
+    List<ReadValueId> reads = new ArrayList<>(data.resolvedNodeIds.length);
+    for (NodeId nodeId : data.resolvedNodeIds) {
+      reads.add(ReadValueId.builder().nodeId(nodeId).attributeId(AttributeId.Value.uid()).build());
+    }
+    DataValue[] values = data.connection.getClient()
+        .read(0.0, TimestampsToReturn.Both, reads)
+        .thenApply(response -> response.getResults()).get(15, TimeUnit.SECONDS);
+    if (values == null || values.length != data.nodeIds.length) {
+      throw new IllegalStateException("OPC UA batch read returned an unexpected number of values");
+    }
+    return values;
   }
 
   private boolean processTriggerRow(OpcUaReadData data) throws Exception {
@@ -259,10 +285,10 @@ final class OpcUaReadStep extends BaseStep {
     }
     data.inputRows = rows;
     data.nodeIds = new String[rows.size()];
-    data.namespaceUris = new String[rows.size()];
+    data.namespaces = new String[rows.size()];
     for (int i = 0; i < rows.size(); i++) {
       data.nodeIds[i] = rows.get(i).nodeId;
-      data.namespaceUris[i] = rows.get(i).namespaceUri;
+      data.namespaces[i] = rows.get(i).namespace;
     }
     outputRowMeta = new RowMeta();
     outputRowMeta.addRowMeta(inputMeta);
@@ -288,12 +314,13 @@ final class OpcUaReadStep extends BaseStep {
       }
     }
     data.dynamicInputLoaded = true;
-    logBasic("OPC UA dynamic input loaded " + rows.size() + " NodeId/Namespace URI pair(s) from upstream rows.");
+    logBasic("OPC UA dynamic input loaded " + rows.size() + " NodeId/namespace pair(s) from upstream rows.");
     return true;
   }
 
   private void connect(OpcUaReadData data, OpcUaReadMeta meta) throws Exception {
     closeClient(data);
+    data.currentBatchValues = null;
     String endpoint = environmentSubstitute(meta.getEndpoint());
     String namespaceUri = environmentSubstitute(meta.getNamespaceUri());
     data.connection = OpcUaConnection.create(endpoint,
@@ -309,9 +336,9 @@ final class OpcUaReadStep extends BaseStep {
       if (specification.trim().isEmpty()) {
         throw new IllegalArgumentException("NodeId list contains an empty entry");
       }
-      String nodeNamespaceUri = data.dynamicNodeIds ? data.namespaceUris[i] : namespaceUri;
-      data.resolvedNodeIds[i] = NodeIdSpec.resolve(specification, nodeNamespaceUri,
-          data.connection.getClient());
+      String nodeNamespace = data.dynamicNodeIds ? data.namespaces[i] : namespaceUri;
+      data.resolvedNodeIds[i] = NodeIdSpec.resolve(specification, nodeNamespace,
+          data.dynamicNodeIds && meta.isNamespaceIndexFromInput(), data.connection.getClient());
     }
     if (data.triggerMode) {
       NodeId triggerNode = NodeIdSpec.resolve(environmentSubstitute(meta.getTriggerNodeId()),

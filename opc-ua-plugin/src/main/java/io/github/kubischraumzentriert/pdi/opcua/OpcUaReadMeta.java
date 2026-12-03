@@ -22,7 +22,7 @@ import org.pentaho.di.trans.step.StepMeta;
 import org.pentaho.di.trans.step.StepMetaInterface;
 import org.w3c.dom.Node;
 
-@Step(id = "OpcUaRead", name = "OPC UA Read", description = "OPC UA Read v0.3.0-SNAPSHOT: Reads selected nodes by polling, trigger subscription, or input rows. Trust All is in the Sicherheit tab.",
+@Step(id = "OpcUaRead", name = "OPC UA Read", description = "OPC UA Read v0.4.2-SNAPSHOT: Reads selected nodes by polling, trigger subscription, or input rows. Trust All is in the Sicherheit tab.",
     categoryDescription = "i18n:org.pentaho.di.trans.step:BaseStep.Category.Input",
     image = "io/github/kubischraumzentriert/pdi/opcua/opcua.svg")
 public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
@@ -32,9 +32,11 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
   private boolean nodeIdsFromInput;
   private String nodeIdField = "node_id";
   private String namespaceUriField = "namespace_uri";
+  private boolean namespaceIndexFromInput;
   private String pollingIntervalMs = "1000";
   private String pollCount = "1";
   private boolean pollingEnabled;
+  private boolean batchReadEnabled;
   private boolean triggerEnabled;
   private String triggerNodeId = "";
   private String triggerDeadband = "0";
@@ -54,9 +56,11 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
     nodeIdsFromInput = false;
     nodeIdField = "node_id";
     namespaceUriField = "namespace_uri";
+    namespaceIndexFromInput = false;
     pollingIntervalMs = "1000";
     pollCount = "1";
     pollingEnabled = false;
+    batchReadEnabled = false;
     triggerEnabled = false;
     triggerNodeId = "";
     triggerDeadband = "0";
@@ -77,9 +81,11 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
         + XMLHandler.addTagValue("nodeIdsFromInput", nodeIdsFromInput)
         + XMLHandler.addTagValue("nodeIdField", nodeIdField)
         + XMLHandler.addTagValue("namespaceUriField", namespaceUriField)
+        + XMLHandler.addTagValue("namespaceIndexFromInput", namespaceIndexFromInput)
         + XMLHandler.addTagValue("pollingIntervalMs", pollingIntervalMs)
         + XMLHandler.addTagValue("pollCount", pollCount)
         + XMLHandler.addTagValue("pollingEnabled", pollingEnabled)
+        + XMLHandler.addTagValue("batchReadEnabled", batchReadEnabled)
         + XMLHandler.addTagValue("triggerEnabled", triggerEnabled)
         + XMLHandler.addTagValue("triggerNodeId", triggerNodeId)
         + XMLHandler.addTagValue("triggerDeadband", triggerDeadband)
@@ -103,10 +109,14 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
         XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "nodeIdsFromInput")));
     nodeIdField = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "nodeIdField"));
     namespaceUriField = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "namespaceUriField"));
+    namespaceIndexFromInput = PdiXmlBoolean.parse(
+        XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "namespaceIndexFromInput")));
     pollingIntervalMs = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "pollingIntervalMs"));
     pollCount = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "pollCount"));
     String storedPollingEnabled = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "pollingEnabled"));
     pollingEnabled = PdiXmlBoolean.parse(storedPollingEnabled);
+    batchReadEnabled = PdiXmlBoolean.parse(
+        XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "batchReadEnabled")));
     triggerEnabled = PdiXmlBoolean.parse(XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "triggerEnabled")));
     triggerNodeId = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "triggerNodeId"));
     triggerDeadband = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "triggerDeadband"));
@@ -176,12 +186,16 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
   public void setNodeIdField(String value) { nodeIdField = value; }
   public String getNamespaceUriField() { return namespaceUriField; }
   public void setNamespaceUriField(String value) { namespaceUriField = value; }
+  public boolean isNamespaceIndexFromInput() { return namespaceIndexFromInput; }
+  public void setNamespaceIndexFromInput(boolean value) { namespaceIndexFromInput = value; }
   public String getPollingIntervalMs() { return pollingIntervalMs; }
   public void setPollingIntervalMs(String pollingIntervalMs) { this.pollingIntervalMs = pollingIntervalMs; }
   public String getPollCount() { return pollCount; }
   public void setPollCount(String pollCount) { this.pollCount = pollCount; }
   public boolean isPollingEnabled() { return pollingEnabled; }
   public void setPollingEnabled(boolean pollingEnabled) { this.pollingEnabled = pollingEnabled; }
+  public boolean isBatchReadEnabled() { return batchReadEnabled; }
+  public void setBatchReadEnabled(boolean value) { batchReadEnabled = value; }
   public boolean isTriggerEnabled() { return triggerEnabled; }
   public void setTriggerEnabled(boolean triggerEnabled) { this.triggerEnabled = triggerEnabled; }
   public String getTriggerNodeId() { return triggerNodeId; }

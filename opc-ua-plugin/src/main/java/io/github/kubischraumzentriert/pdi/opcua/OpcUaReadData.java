@@ -10,12 +10,13 @@ import java.util.List;
 final class OpcUaReadData extends BaseStepData implements StepDataInterface {
   OpcUaConnection connection;
   String[] nodeIds;
-  String[] namespaceUris;
+  String[] namespaces;
   List<OpcUaInputRow> inputRows;
   boolean dynamicInputLoaded;
   int nodeIndex;
   int completedPolls;
   boolean pollingEnabled;
+  boolean batchReadEnabled;
   int pollCount;
   long pollingIntervalMs;
   boolean triggerMode;
@@ -23,6 +24,7 @@ final class OpcUaReadData extends BaseStepData implements StepDataInterface {
   OpcUaTriggerReader triggerReader;
   NodeId[] resolvedNodeIds;
   DataValue[] currentSnapshot;
+  DataValue[] currentBatchValues;
   int snapshotIndex;
   String currentCaptureId;
   long reportedDroppedTriggerEvents;
