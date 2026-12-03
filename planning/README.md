@@ -13,3 +13,6 @@ Dieses Verzeichnis sammelt mögliche Vorhaben, bevor sie als verbindliche Archit
 
 - [OData-Input für PDI](odata-plugin.md): prüfen, warum der vorhandene REST Client mit einem konkreten OData-Service nicht funktioniert und ob dafür ein eigenständiger Input-Step sinnvoll ist.
 - [Modbus-Input für PDI](modbus-plugin.md): Anforderungen der Anlage und Modbus-Variante klären; QModbusExplorer und OpenModScan als Konzept- und Bedienungsreferenzen prüfen.
+- [OPC-UA-Plugin-Erweiterungen](opcua-plugin-improvements.md): Sammel-Lesen umsetzen und weitere Client-Funktionen nach Nutzen priorisieren; PDI-Variablen für gemeinsame Verbindungswerte von echtem Session-Sharing unterscheiden.
+- [OPC-UA-Server als PDI-Gateway](opcua-server-gateway.md): Maschinendaten über PDI abrufen, normalisieren und als eigener, zunächst lesbarer OPC-UA-Server für ein übergeordnetes System veröffentlichen.
+- [OPC-UA-Write-Step](../docs/adr/ADR-007-separater-opcua-write-step.md): implementierter Feature-Branch für explizit typisiertes OPC-UA-Schreiben; Sammel-Schreiben bleibt spätere Ausbaustufe.

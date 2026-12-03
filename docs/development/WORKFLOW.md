@@ -44,6 +44,8 @@ Wird der Python-Testserver geändert, sind der Unit-Testlauf mit `uv run python 
 
 Die PDI-Testtransformationen und Testdaten gehören versioniert ins Repository. Pan-Runner müssen denselben KTR-Satz verwenden und einen Endpoint aus `OPCUA_TEST_ENDPOINT` übernehmen, damit lokale oder WSL-erreichbare Simulatoren ohne Änderung der Fixtures getestet werden können. Der unbegrenzte Capture-Fall wird vom Runner nach geprüftem Start kontrolliert beendet.
 
+Nutzereigene Transformationen sind Arbeitsdaten und keine Test-Fixtures. Tests laden ausschließlich versionierte Fixture-Dateien und schreiben Ergebnisse in eindeutige temporäre Ordner. Eine Sicherung der Nutzerdatei ist erforderlich, bevor sie beabsichtigt geändert und gespeichert wird; für reines Prüfen oder Ausführen ohne Änderung und Speicherung ist keine Sicherung nötig. Änderungen an einer Nutzertransformation werden nach Möglichkeit an einer Arbeitskopie vorgenommen.
+
 ## Prüfung und Dokumentation
 
 - Vor dem PR die zum Slice passenden statischen Prüfungen, Builds und Tests ausführen, sofern verfügbar und beauftragt. Dokumentiere konkrete Befehle, Plattform/Version, Ergebnis und nicht ausgeführte Prüfschritte.

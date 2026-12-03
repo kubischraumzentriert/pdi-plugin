@@ -2,7 +2,26 @@
 
 ## Unreleased
 
-- Nächster Stand `0.1.1-SNAPSHOT`: korrigiert die Transport-Endpoint-Auswahl für angekündigte Hostnamen mit Unterstrich bei konfiguriertem IP-Endpoint. Der Nutzer bestätigte, dass die IP-Auflösung auf dem Zielsystem jetzt funktioniert.
+- Entwicklungsstand `0.7.0-SNAPSHOT`: Der Write-Step bietet Browse mit Einzelknotenauswahl, eine manuelle Einzelwert-Schreibweise und weiterhin zeilenbasierte Eingabefelder. Gebrowste NodeIds werden mit Namespace-URI gespeichert. Die Verbindung nutzt die Write-Sicherheitseinstellungen und liefert dieselbe strukturierte Diagnose wie der Read-Browser. Legacy-KTRs ohne `writeMode` bleiben im Eingangszeilenmodus.
+
+- Entwicklungsstand `0.6.1-SNAPSHOT`: Secure-Mode-Testserver veröffentlicht dieselbe Application-URI, die im URI-SAN seines Serverzertifikats steht. Die `Bad_CertificateUriInvalid`-Diagnose unterscheidet jetzt URI-Abweichungen auf Client- und Serverseite. Der Write-Pan-Runner kann optional mit einem explizit vertrauten Serverzertifikat statt Trust-All prüfen.
+
+- Entwicklungsstand `0.6.0-SNAPSHOT`: Der Write-Step liest den OPC-UA-Datentyp aus einem Eingabefeld je Zeile. Damit können ein einziger Grid-/CSV-Step und ein einziger Writer unterschiedliche NodeIds, Werte und Typen liefern. Unterstützte Typen stehen als Dialoghinweis; die Werte werden ohne Beachtung der Groß-/Kleinschreibung streng validiert. Der Writer hat ein eigenes Icon.
+
+- Korrektur in `0.5.1-SNAPSHOT`: Die statische Namespace-URI im Read-Step ist standardmäßig leer. Ein neutrales Beispiel wird nur als Dialoghinweis angezeigt und nicht gespeichert; beim erneuten Laden bleibt ein leerer Wert leer. Bei leerem Feld müssen NodeIds vollständig mit `ns=` oder `nsu=` angegeben sein.
+
+- Entwicklungsstand `0.5.0-SNAPSHOT`: erster separater `OPC UA Write`-Step als Zwischenstand des lokalen Feature-Branches.
+
+- Entwicklungsstand `0.4.0-SNAPSHOT`: Browse-Suche nach Variablennamen oder NodeId unter `Objects`, Mehrfachauswahl für die NodeId-Liste, Einzel-Auswahl für Trigger-Browse, höhere Step-Dialoghöhe und korrigierter Pipe-Trenner im `nsu`-Beispiel.
+- Entwicklungsstand `0.4.1-SNAPSHOT`: Browse-Suche zeigt Treffer während des Scans an, zählt geprüfte Knoten laufend und kann abgebrochen werden. `*` und `?` dienen als einfache Wildcards; alle anderen Suchzeichen bleiben wörtlich.
+- Entwicklungsstand `0.4.2-SNAPSHOT`: Browse-Suche verwendet einfache, nicht zwischen Groß- und Kleinschreibung unterscheidende Teiltextsuche. Die vorläufige `*`-/`?`-Wildcard-Auswertung wurde entfernt; optionale Mustersuche bleibt vorgemerkt.
+- Entwicklungsstand `0.3.1-SNAPSHOT`: NodeIds akzeptieren vollständige `ns=<Index>;...`- und `nsu=<URI>;...`-Adressen. Dynamische Eingangszeilen können die Namespace-Angabe in der NodeId tragen oder optional ein Namespace-Feld als URI (bevorzugt) beziehungsweise Index liefern.
+- Entwicklungsstand `0.3.1-SNAPSHOT`: Optionale Checkbox für Sammel-Lesen; bei normalem Lesen und Polling können alle ausgewählten NodeIds in einem OPC-UA-Read-Serviceaufruf pro Durchlauf gelesen und weiterhin als einzelne PDI-Zeilen ausgegeben werden. Trigger-Snapshots verwenden bereits Sammel-Lesen.
+- Entwicklungsstand `0.3.0-SNAPSHOT`: NodeIds und Namespace-URIs können jetzt als Feldpaar pro eingehender PDI-Zeile geliefert werden. Alle Eingangszeilen bleiben im Ergebnis erhalten; OPC-UA-Ausgabefelder tragen im dynamischen Modus das Präfix `opcua_`. Polling und Trigger-Snapshots lesen jeweils den vollständigen eingehenden Knotensatz.
+- JUnit- und Pan-Regressionsprüfungen decken Feldauflösung, Fehler bei fehlenden Adresswerten, pass-through-Kontext und typisierte OPC-UA-Ausgabe dynamischer NodeIds ab.
+- Entwicklungsstand `0.2.0-SNAPSHOT`: Bei Transport-/Sessionausfällen versucht der Step mit exponentiellem Backoff bis zur Wiederverbindung weiterzulaufen. Eine neu erstellte Trigger-Subscription meldet ausdrücklich, dass Ereignisse während der Unterbrechung fehlen können. Neue `value_native`, `value_type` und `source_time` Felder ergänzen die bisherigen Textfelder, damit gemischte Werte und Zeitstempel typisiert nutzbar sind.
+- JUnit-Regressionsprüfungen decken unsigned Werte ohne Werteverlust, Datum/Binär-/Array-Abbildung, das stabile PDI-Zeilenschema sowie Wiederverbindungsentscheidung und Backoff ab. Pan-KTR-Regressionen prüfen die neuen Felder; eine kontrollierte Linux-Pan-Probe hat einen Serverausfall, die Wiederherstellung von Session und Subscription sowie die Datenlückenmeldung bestätigt.
+- Stand `0.1.1-SNAPSHOT`: korrigierte die Transport-Endpoint-Auswahl für angekündigte Hostnamen mit Unterstrich bei konfiguriertem IP-Endpoint. Der Nutzer bestätigte, dass die IP-Auflösung auf dem Zielsystem jetzt funktioniert.
 - Trust-All-Checkbox im Security-Register nach oben verschoben und mit einem eindeutigen Label versehen.
 - Regressionstests für IPv4-/IPv6-Endpoint-Korrektur, DNS-Verhalten und PDI-Boolean-Werte ergänzt.
 - Sicherheitsdialog um ausdrücklich bestätigtes Trust-All für kontrollierte Tests und Legacy-Policy `Basic128Rsa15` mit Warnung ergänzt.

@@ -25,12 +25,15 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
   };
   private static final String[] MODES = {"None", "Sign", "SignAndEncrypt"};
   private static final String[] PASSWORD_STORES = {"PDI Encrypted", "Environment variable"};
+  private static final String[] NAMESPACE_INPUT_TYPES = {"URI (stabil bevorzugt)", "Index (serverabhängig)"};
   private final OpcUaReadMeta meta;
-  private Text stepNameInput, endpoint, namespaceUri, nodeIds, interval, pollCount, username, password, serverCertificate;
+  private Text stepNameInput, endpoint, namespaceUri, nodeIds, nodeIdField, namespaceUriField;
+  private Text interval, pollCount, username, password, serverCertificate;
   private Text triggerNodeId, triggerDeadband, triggerPublishingInterval;
   private Label countLabel;
-  private Combo policy, mode, passwordStore;
-  private Button pollingEnabled, triggerEnabled, trustAllServerCertificates, chooseCertificate;
+  private Combo policy, mode, passwordStore, namespaceInputType;
+  private Button pollingEnabled, batchReadEnabled, triggerEnabled, trustAllServerCertificates, chooseCertificate;
+  private Button nodeIdsFromInput, browseNodes, previewNodes;
   private String result;
   private String previousPolicy;
 
@@ -44,7 +47,7 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
   @Override public String open() {
     Shell parent = getParent();
     shell = new Shell(parent, SWT.DIALOG_TRIM | SWT.RESIZE | SWT.APPLICATION_MODAL);
-    shell.setText("OPC UA Read v0.1.2-SNAPSHOT");
+    shell.setText("OPC UA Read v0.7.0-SNAPSHOT");
     shell.setLayout(new GridLayout(1, false));
 
     Composite heading = new Composite(shell, SWT.NONE);
@@ -69,7 +72,7 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     ok.addListener(SWT.Selection, event -> save());
     cancel.addListener(SWT.Selection, event -> { result = null; shell.close(); });
     shell.setDefaultButton(ok);
-    shell.setSize(820, 600);
+    shell.setSize(820, 740);
     shell.open();
     while (!shell.isDisposed()) if (!parent.getDisplay().readAndDispatch()) parent.getDisplay().sleep();
     return result;
@@ -80,6 +83,9 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     page.setLayout(new GridLayout(3, false));
     endpoint = addText(page, "Endpoint", meta.getEndpoint());
     namespaceUri = addText(page, "Namespace URI", meta.getNamespaceUri());
+    Label namespaceHint = new Label(page, SWT.WRAP);
+    namespaceHint.setText("Beispiel (nur Hinweis): urn:example:controller. Leer lassen, wenn die NodeIds bereits nsu=... oder ns=... enthalten.");
+    namespaceHint.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
 
     new Label(page, SWT.NONE).setText("NodeIds (comma separated)");
     nodeIds = new Text(page, SWT.BORDER);
@@ -87,10 +93,34 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     nodeIds.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
     Composite actions = new Composite(page, SWT.NONE);
     actions.setLayout(new GridLayout(2, true));
-    Button browse = new Button(actions, SWT.PUSH); browse.setText("Browse…");
-    Button preview = new Button(actions, SWT.PUSH); preview.setText("Preview");
-    browse.addListener(SWT.Selection, event -> browse());
-    preview.addListener(SWT.Selection, event -> preview());
+    browseNodes = new Button(actions, SWT.PUSH); browseNodes.setText("Browse…");
+    previewNodes = new Button(actions, SWT.PUSH); previewNodes.setText("Preview");
+    browseNodes.addListener(SWT.Selection, event -> browse());
+    previewNodes.addListener(SWT.Selection, event -> preview());
+    Label nodeIdHint = new Label(page, SWT.WRAP);
+    nodeIdHint.setText("Direkt eingeben: ns=<Index>;s=<Kennung> oder nsu=<URI>|s=<Kennung>. Browse übernimmt die URI-basierte Adresse.");
+    nodeIdHint.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
+
+    nodeIdsFromInput = new Button(page, SWT.CHECK);
+    nodeIdsFromInput.setText("NodeIds aus eingehenden Zeilen beziehen");
+    nodeIdsFromInput.setSelection(meta.isNodeIdsFromInput());
+    nodeIdsFromInput.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
+    nodeIdField = addText(page, "NodeId-Feld", meta.getNodeIdField());
+    namespaceUriField = addText(page, "Namespace-Feld (optional)", meta.getNamespaceUriField());
+    namespaceInputType = addCombo(page, "Namespace-Typ", NAMESPACE_INPUT_TYPES,
+        meta.isNamespaceIndexFromInput() ? NAMESPACE_INPUT_TYPES[1] : NAMESPACE_INPUT_TYPES[0]);
+    Label inputHint = new Label(page, SWT.WRAP);
+    inputHint.setText("Die NodeId-Spalte darf eine vollständige Adresse mit ns=<Index> oder nsu=<URI> enthalten. Alternativ kann das optionale Namespace-Feld eine URI (empfohlen) oder einen Index liefern. Die Ergebnisse werden an die Eingangszeilen angehängt; OPC-UA-Ausgabefelder erhalten das Präfix opcua_. Alle Eingangszeilen werden vor dem Lesen gesammelt.");
+    inputHint.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
+    nodeIdsFromInput.addListener(SWT.Selection, event -> updateNodeInputControls());
+    updateNodeInputControls();
+
+    batchReadEnabled = new Button(page, SWT.CHECK);
+    batchReadEnabled.setText("Sammel-Lesen: alle NodeIds je Durchlauf in einem OPC-UA-Aufruf lesen");
+    batchReadEnabled.setSelection(meta.isBatchReadEnabled());
+    batchReadEnabled.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
+    batchReadEnabled.setToolTipText("Trigger-Snapshots lesen bereits gesammelt; diese Auswahl gilt für normales Lesen und Polling.");
+    updateBatchReadControls();
 
     pollingEnabled = new Button(page, SWT.CHECK);
     pollingEnabled.setText("Polling aktivieren");
@@ -138,8 +168,10 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     triggerEnabled.addListener(SWT.Selection, event -> {
       if (triggerEnabled.getSelection()) pollingEnabled.setSelection(false);
       updatePollingControls();
+      updateBatchReadControls();
     });
     updatePollingControls();
+    updateBatchReadControls();
   }
 
   private void buildSecurityTab(TabFolder tabs) {
@@ -230,6 +262,22 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     }
   }
 
+  private void updateBatchReadControls() {
+    if (batchReadEnabled != null) {
+      batchReadEnabled.setEnabled(triggerEnabled == null || !triggerEnabled.getSelection());
+    }
+  }
+
+  private void updateNodeInputControls() {
+    boolean fromInput = nodeIdsFromInput != null && nodeIdsFromInput.getSelection();
+    if (nodeIds != null) nodeIds.setEnabled(!fromInput);
+    if (browseNodes != null) browseNodes.setEnabled(!fromInput);
+    if (previewNodes != null) previewNodes.setEnabled(!fromInput);
+    if (nodeIdField != null) nodeIdField.setEnabled(fromInput);
+    if (namespaceUriField != null) namespaceUriField.setEnabled(fromInput);
+    if (namespaceInputType != null) namespaceInputType.setEnabled(fromInput);
+  }
+
   private void policyChanged() {
     String selectedPolicy = policy.getText();
     if ("Basic128Rsa15".equals(selectedPolicy) && !"Basic128Rsa15".equals(previousPolicy)) {
@@ -273,14 +321,16 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
   private void browse() {
     String selected = OpcUaBrowseDialog.open(shell, resolved(endpoint.getText()), policy.getText(), mode.getText(),
         resolved(username.getText()), resolved(password.getText()), resolved(serverCertificate.getText()),
-        trustAllServerCertificates.getSelection());
-    if (selected != null && !selected.isEmpty()) appendNodeId(selected);
+        trustAllServerCertificates.getSelection(), true);
+    if (selected != null && !selected.isEmpty()) {
+      for (String nodeId : selected.split(",")) appendNodeId(nodeId);
+    }
   }
 
   private void browseTrigger() {
     String selected = OpcUaBrowseDialog.open(shell, resolved(endpoint.getText()), policy.getText(), mode.getText(),
         resolved(username.getText()), resolved(password.getText()), resolved(serverCertificate.getText()),
-        trustAllServerCertificates.getSelection());
+        trustAllServerCertificates.getSelection(), false);
     if (selected != null && !selected.isEmpty()) triggerNodeId.setText(selected);
   }
 
@@ -304,6 +354,32 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     boolean secure = !"None".equals(policy.getText());
     boolean variable = PASSWORD_STORES[1].equals(passwordStore.getText());
     boolean trigger = triggerEnabled.getSelection();
+    boolean dynamicNodes = nodeIdsFromInput.getSelection();
+    String nodeIdFieldValue = nodeIdField.getText().trim();
+    String namespaceUriFieldValue = namespaceUriField.getText().trim();
+    if (dynamicNodes) {
+      if (nodeIdFieldValue.isEmpty()) {
+        error("Für dynamische NodeIds bitte ein NodeId-Feld angeben."); return;
+      }
+      if (!namespaceUriFieldValue.isEmpty() && nodeIdFieldValue.equalsIgnoreCase(namespaceUriFieldValue)) {
+        error("NodeId-Feld und Namespace-URI-Feld müssen verschieden sein."); return;
+      }
+    } else if (nodeIds.getText().trim().isEmpty()) {
+      error("Bitte mindestens eine NodeId eingeben oder den Bezug aus Eingangszeilen aktivieren."); return;
+    }
+    if (!dynamicNodes && namespaceUri.getText().trim().isEmpty()) {
+      for (String specification : nodeIds.getText().split(",")) {
+        String nodeId = specification.trim();
+        if (!nodeId.isEmpty() && !nodeId.startsWith("ns=") && !nodeId.startsWith("nsu=")) {
+          error("Die Namespace-URI ist leer. Bitte eine URI eintragen oder jede NodeId vollständig mit ns= bzw. nsu= angeben."); return;
+        }
+      }
+      String triggerId = triggerNodeId.getText().trim();
+      if (triggerEnabled.getSelection() && !triggerId.isEmpty()
+          && !triggerId.startsWith("ns=") && !triggerId.startsWith("nsu=")) {
+        error("Die Namespace-URI ist leer. Bitte auch die Trigger-NodeId vollständig mit ns= oder nsu= angeben."); return;
+      }
+    }
     if (trigger) {
       if (triggerNodeId.getText().trim().isEmpty()) { error("Für den Trigger-Modus muss eine Trigger-NodeId gewählt werden."); return; }
       try {
@@ -345,12 +421,18 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     String triggerDeadbandValue = triggerDeadband.getText().trim();
     String triggerPublishingValue = triggerPublishingInterval.getText().trim();
     boolean trustAllValue = trustAllServerCertificates.getSelection();
+    boolean batchReadValue = batchReadEnabled.getSelection();
     boolean changed = !Objects.equals(meta.getEndpoint(), endpointValue)
         || !Objects.equals(meta.getNamespaceUri(), namespaceValue)
         || !Objects.equals(meta.getNodeIds(), nodeIdsValue)
+        || meta.isNodeIdsFromInput() != dynamicNodes
+        || !Objects.equals(meta.getNodeIdField(), nodeIdFieldValue)
+        || !Objects.equals(meta.getNamespaceUriField(), namespaceUriFieldValue)
+        || meta.isNamespaceIndexFromInput() != (namespaceInputType.getSelectionIndex() == 1)
         || !Objects.equals(meta.getPollingIntervalMs(), intervalValue)
         || !Objects.equals(meta.getPollCount(), pollCountValue)
         || meta.isPollingEnabled() != pollingEnabled.getSelection()
+        || meta.isBatchReadEnabled() != batchReadValue
         || meta.isTriggerEnabled() != trigger
         || !Objects.equals(meta.getTriggerNodeId(), triggerNodeValue)
         || !Objects.equals(meta.getTriggerDeadband(), triggerDeadbandValue)
@@ -364,6 +446,10 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
         || meta.isTrustAllServerCertificates() != trustAllValue;
     meta.setEndpoint(endpointValue); meta.setNamespaceUri(namespaceValue);
     meta.setNodeIds(nodeIdsValue); meta.setPollingEnabled(pollingEnabled.getSelection());
+    meta.setNodeIdsFromInput(dynamicNodes);
+    meta.setBatchReadEnabled(batchReadValue);
+    meta.setNodeIdField(nodeIdFieldValue); meta.setNamespaceUriField(namespaceUriFieldValue);
+    meta.setNamespaceIndexFromInput(namespaceInputType.getSelectionIndex() == 1);
     meta.setTriggerEnabled(trigger); meta.setTriggerNodeId(triggerNodeValue);
     meta.setTriggerDeadband(triggerDeadbandValue); meta.setTriggerPublishingIntervalMs(triggerPublishingValue);
     meta.setPollingIntervalMs(intervalValue); meta.setPollCount(pollCountValue);

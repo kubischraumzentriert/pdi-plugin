@@ -1,0 +1,24 @@
+[adapter]
+id = "pdi-opcua-write-test"
+outputs = ["opcua"]
+
+[source]
+type = "simulator"
+simulation_hz = 10
+
+[calibration]
+offset_x = 0.0
+offset_y = 0.0
+offset_z = 0.0
+scale_x = 1.0
+scale_y = 1.0
+scale_z = 1.0
+
+[opcua]
+# This dedicated profile is intended for an isolated local write test only.
+endpoint = "opc.tcp://0.0.0.0:4841/wii/"
+namespace = "urn:example:pdi:write-test"
+security_policies = ["Basic256Sha256_SignAndEncrypt"]
+allow_anonymous = false
+certificate_path = "opcua-certs/server.der"
+private_key_path = "opcua-certs/server-key.pem"

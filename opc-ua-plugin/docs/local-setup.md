@@ -23,12 +23,12 @@ Die folgenden Pfade und Hinweise beschreiben den bisherigen Linux-Arbeitsplatz. 
 
 | Komponente | Lokaler Pfad |
 |---|---|
-| Pentaho PDI CE 9.4.0.0-343 | `../work/pdi-runtime/data-integration` |
-| Temurin JDK 11.0.33.1 | `../work/tools/java11` |
-| Apache Maven 3.10.2 | `../work/tools/maven` |
-| PDI-Benutzerprofil | `../work/pdi-home` |
-| Pentaho-Metastore | `../work/pdi-home/metastore` |
-| Beispieltransformationen | `../work/pdi-transformations` |
+| Pentaho PDI CE 9.4.0.0-343 | `../../work/pdi-runtime/data-integration` |
+| Temurin JDK 11.0.33.1 | `../../work/tools/java11` |
+| Apache Maven 3.10.2 | `../../work/tools/maven` |
+| PDI-Benutzerprofil | `../../work/pdi-home` |
+| Pentaho-Metastore | `../../work/pdi-home/metastore` |
+| Beispieltransformationen | `../../work/pdi-transformations` |
 
 Die Werkzeuge liegen außerhalb des Git-Repositories und ändern weder das System-Java noch systemweite Pakete.
 
@@ -45,15 +45,15 @@ Das Build-Skript stellt PDI-9.4-JARs und Linux-SWT-Klassen im projektbezogenen M
 
 ### Spoon unter Linux starten
 
-Vom Workspace aus den lokalen Starter verwenden:
+Vom Workspace `ich-x20/` aus den lokalen Starter verwenden:
 
 ```sh
-../work/start-pdi.sh
+./work/start-pdi.sh
 ```
 
 Der Starter wählt JDK 11, das lokale PDI-Benutzerprofil und standardmäßig das helle `Kali-Light`-GTK-Theme, damit Spoon-Beschriftungen lesbar sind. Ein bereits gesetztes `GTK_THEME` wird beibehalten.
 
-Der Starter setzt `PENTAHO_METASTORE_FOLDER` auf `../work/pdi-home/metastore`, damit PDI seine Sperrdatei im Projektarbeitsbereich anlegt. Beispieltransformationen bitte in `../work/pdi-transformations` speichern.
+Der Starter setzt `PENTAHO_METASTORE_FOLDER` auf `work/pdi-home/metastore`, damit PDI seine Sperrdatei im Projektarbeitsbereich anlegt. Beispieltransformationen bitte in `work/pdi-transformations` speichern.
 
 Für den Start auf dieser Linux-Umgebung wurde das im PDI-ZIP enthaltene SWT-JAR unter `data-integration/libswt/linux/x86_64/` entpackt und der vom Launcher erwartete `../libswt`-Pfad als lokaler Symlink angelegt. Diese Anpassungen betreffen nur die Runtime unter `work/pdi-runtime` und werden nicht versioniert.
 
@@ -83,16 +83,32 @@ export OPCUA_TEST_ENDPOINT='opc.tcp://localhost:4841/wii/'
 
 Bei Podman unter Windows/WSL statt `localhost` die aktuelle WSL-IP verwenden. Die URL wird an beide KTR-Fixtures substituiert. Die Suite prüft Trigger mit Deadband `0` und `0.5`, gebündelte Benachrichtigungen bei fünf Sekunden, endliches Polling, unbegrenzte Trigger-Aufnahme bis zum äußeren Stop, Zeilenanzahl und `capture_id`-Gruppierung. Logs und CSV-Dateien landen unter `work/pdi-transformations/opcua-regression.*`.
 
-Der zusätzliche Milo-Integrationstest läuft nur auf ausdrückliche Aktivierung mit `OPCUA_INTEGRATION_TEST=true`; er benötigt ebenfalls einen erreichbaren Simulator. Ohne diese Variable werden beim normalen Build die sechs JUnit-Tests ausgeführt, die Live-Integrationstests übersprungen.
+Der zusätzliche Milo-Integrationstest läuft nur auf ausdrückliche Aktivierung mit `OPCUA_INTEGRATION_TEST=true`; er benötigt ebenfalls einen erreichbaren Simulator. Ohne diese Variable werden die JUnit-Unit-/Regressionstests ausgeführt und die zwei Milo-Live-Tests übersprungen (aktuell 37 Tests insgesamt).
+
+Der separate Write-Step-Test nutzt einen sicheren Simulator mit Username/Passwort auf Port 4842. Die Servereinrichtung und temporäre Zugangsdaten stehen in [opc-ua-server/README.md](../../opc-ua-server/README.md). Danach aus `opc-ua-plugin/` starten:
+
+```sh
+export PDI_HOME='/pfad/zu/data-integration'
+export PDI_JAVA_HOME='/pfad/zu/jdk-11'
+export OPCUA_TEST_ENDPOINT='opc.tcp://127.0.0.1:4842/wii/'
+export OPCUA_TEST_USERNAME='pdi-write-test'
+read -rsp 'Simulator password: ' OPCUA_TEST_PASSWORD; export OPCUA_TEST_PASSWORD; echo
+./scripts/test-pan-write.sh
+unset OPCUA_TEST_USERNAME OPCUA_TEST_PASSWORD
+```
+
+Der Write-Runner prüft sowohl drei dynamische Eingangszeilen (`Int32`, `Boolean`, `String`) als auch den Einzelknotenmodus mit manuellem `Int32`-Wert. Beide Fälle schreiben und lesen die Werte zurück und prüfen den OPC-UA-Status `Good`. Das Passwort wird dafür nur im temporären Kettle-Home verwendet.
 
 ## OPC-UA-Testserver
 
 Der Testserver nutzt die synthetische Datenquelle und benötigt weder Wii-Hardware noch PostgreSQL. Für den Containerbetrieb mit Podman unter Windows/WSL und die aktuelle Endpoint-Adresse siehe [Podman-Simulatoranleitung](../../docs/podman-opcua-simulator.md).
 
-Für den direkten lokalen Start dient die vorhandene Arbeitskopie des Referenz-Repositories `kubischraumzentriert/opc_codesys_wiiremote`. Dieser Modus bindet nur an localhost.
+Für reproduzierbare Tests den im Sammelrepository versionierten Server unter `opc-ua-server/` verwenden. Damit laufen Plugin und Testserver mit demselben dokumentierten Stand. Aus dem Workspace-Verzeichnis:
 
 ```sh
-../work/start-opcua-simulator.sh
+cd pdi-plugin/opc-ua-server
+uv sync
+uv run wii-remote-adapter --config config.pdi-test.toml
 ```
 
 - Endpoint: `opc.tcp://localhost:4841/wii/`
@@ -115,24 +131,29 @@ Die Browse- und Preview-Dialoge wurden für Java 11 kompiliert und ins Plugin-ZI
 
 ## Sichere OPC-UA-Verbindung testen
 
-Der Simulator unterstützt anonyme Tests sowie Benutzername/Passwort mit modernen OPC-UA-Security-Policies. Standardmäßig bleibt die bestehende anonyme `NoSecurity`-Konfiguration aktiv, damit bisherige Transformationen weiter funktionieren. Für den geschützten Test öffne `../work/opcua-wii-simulator.toml` und ändere den `[opcua]`-Block:
+Der Simulator unterstützt anonyme Tests sowie Benutzername/Passwort mit modernen OPC-UA-Security-Policies. Standardmäßig bleibt die anonyme `NoSecurity`-Konfiguration aktiv. Für einen geschützten lokalen Test im Verzeichnis `opc-ua-server/` zuerst die Testkonfiguration kopieren und dann in `config.toml` den `[opcua]`-Block ändern:
+
+```sh
+cp config.pdi-test.toml config.toml
+```
 
 ```toml
+[opcua]
 security_policies = ["Basic256Sha256_SignAndEncrypt"]
 allow_anonymous = false
 certificate_path = "opcua-certs/server.der"
 private_key_path = "opcua-certs/server-key.pem"
 ```
 
-Der Pfad in der TOML wird relativ zu dieser Konfigurationsdatei aufgelöst. Vor dem Start des Simulators müssen im selben Terminal beide Zugangsdaten gesetzt sein; ihre Werte gehören weder in die TOML noch ins Git:
+Die Datei `config.toml` ist in `.gitignore` eingetragen. Der Pfad in der TOML wird relativ zu dieser Konfigurationsdatei aufgelöst. Vor dem Start des Simulators müssen im selben Terminal beide Zugangsdaten gesetzt sein; ihre Werte gehören weder in die TOML noch ins Git:
 
 ```sh
 export OPCUA_TEST_USERNAME='opcua-test'
 read -rsp 'Simulator password: ' OPCUA_TEST_PASSWORD; export OPCUA_TEST_PASSWORD; echo
-../work/start-opcua-simulator.sh
+uv run wii-remote-adapter --config config.toml
 ```
 
-Beim ersten Start erzeugt der Server `../work/opcua-certs/server.der` und den privaten Schlüssel `server-key.pem`. Der private Schlüssel wird mit Dateirechten `0600` angelegt. Das Serverzertifikat wird lokal im Step-Dialog als **Trusted server certificate** ausgewählt. Den geschützten Simulator erst nach Beenden eines schon laufenden Servers auf Port 4841 starten. Zur anonymen Konfiguration zurückkehren: Server stoppen, beide Variablen im Terminal mit `unset OPCUA_TEST_USERNAME OPCUA_TEST_PASSWORD` löschen und `security_policies = ["NoSecurity"]`, `allow_anonymous = true` setzen.
+Beim ersten Start erzeugt der Server `opc-ua-server/opcua-certs/server.der` und den privaten Schlüssel `server-key.pem`. Der private Schlüssel wird unter POSIX mit Dateirechten `0600` angelegt. Das Serverzertifikat wird lokal im Step-Dialog als **Trusted server certificate** ausgewählt. Den geschützten Simulator erst nach Beenden eines schon laufenden Servers auf Port 4841 starten. Zur anonymen Konfiguration zurückkehren: Server stoppen, beide Variablen im Terminal mit `unset OPCUA_TEST_USERNAME OPCUA_TEST_PASSWORD` löschen und `config.toml` löschen; danach `config.pdi-test.toml` verwenden.
 
 Im Plugin-Dialog wähle dieselbe Policy (`Basic256Sha256`), den Modus `SignAndEncrypt`, Zertifikatsdatei und denselben Benutzernamen. Für einen lokalen Funktionstest kann das Passwort als **PDI Encrypted** eingetragen werden. Die XML enthält dann ein PDI-`Encrypted `-Feld; Pentaho bezeichnet dieses Verfahren als reversible Verschleierung, nicht als kryptografischen Schutz. Für einen produktiven Einsatz wähle **Environment variable** und trage zum Beispiel `${OPCUA_PASSWORD}` ein. PDI löst die Variable zur Laufzeit auf; der Wert soll über die Prozessumgebung bzw. das Laufzeit-Secret-Management bereitgestellt werden.
 

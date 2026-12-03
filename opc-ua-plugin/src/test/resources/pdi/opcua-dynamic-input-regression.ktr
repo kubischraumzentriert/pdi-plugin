@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>OPC UA Dynamic Input Regression</name>
+    <description>Reads one OPC UA node for every incoming NodeId/Namespace URI pair.</description>
+    <extended_description/><trans_version/><trans_type>Normal</trans_type><directory>/</directory>
+    <parameters>
+      <parameter><name>OPCUA_TEST_ENDPOINT</name><default_value>opc.tcp://127.0.0.1:4841/wii/</default_value><description>Reachable OPC UA simulator endpoint.</description></parameter>
+      <parameter><name>OPCUA_TEST_COUNT</name><default_value>1</default_value><description>Unused compatibility parameter for shared Pan runners.</description></parameter>
+      <parameter><name>OPCUA_TEST_DEADBAND</name><default_value>0</default_value><description>Unused compatibility parameter for shared Pan runners.</description></parameter>
+      <parameter><name>OPCUA_TEST_INTERVAL</name><default_value>100</default_value><description>Unused compatibility parameter for shared Pan runners.</description></parameter>
+      <parameter><name>OPCUA_TEST_OUTPUT</name><default_value>${java.io.tmpdir}/opcua-dynamic-input-regression</default_value><description>Output file base path.</description></parameter>
+    </parameters>
+    <log><read/><write/><input/><output/><update/><connection/><table/><field/><log/></log>
+    <maxdate><connection/><table/><field/><offset>0.0</offset><diff>0.0</diff></maxdate>
+    <size_rowset>10000</size_rowset><sleep_time_empty>50</sleep_time_empty><feedback_shown>Y</feedback_shown>
+    <use_batchid>Y</use_batchid><created_user>Codex regression</created_user><created_date>2026/12/02 00:00:00.000</created_date>
+    <modified_user>Codex regression</modified_user><modified_date>2026/12/02 00:00:00.000</modified_date>
+  </info>
+  <step>
+    <name>Node requests</name><type>DataGrid</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <fields>
+      <field><name>asset</name><type>String</type><format/><currency/><decimal/><group/><length>50</length><precision>-1</precision><set_empty_string>N</set_empty_string></field>
+      <field><name>node_id</name><type>String</type><format/><currency/><decimal/><group/><length>100</length><precision>-1</precision><set_empty_string>N</set_empty_string></field>
+      <field><name>namespace_uri</name><type>String</type><format/><currency/><decimal/><group/><length>200</length><precision>-1</precision><set_empty_string>N</set_empty_string></field>
+    </fields>
+    <data>
+      <line><item>Remote-A</item><item>Sequence</item><item>urn:raspberry:wii-remote-adapter</item></line>
+      <line><item>Remote-B</item><item>AccelX</item><item>urn:raspberry:wii-remote-adapter</item></line>
+    </data>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>120</xloc><yloc>160</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>OPC UA Read</name><type>OpcUaRead</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <endpoint>${OPCUA_TEST_ENDPOINT}</endpoint><namespaceUri>urn:raspberry:wii-remote-adapter</namespaceUri>
+    <nodeIds/><nodeIdsFromInput>Y</nodeIdsFromInput><nodeIdField>node_id</nodeIdField><namespaceUriField>namespace_uri</namespaceUriField>
+    <pollingIntervalMs>100</pollingIntervalMs><pollCount>1</pollCount><pollingEnabled>N</pollingEnabled><batchReadEnabled>Y</batchReadEnabled>
+    <triggerEnabled>N</triggerEnabled><triggerNodeId/><triggerDeadband>0</triggerDeadband><triggerPublishingIntervalMs>100</triggerPublishingIntervalMs>
+    <securityPolicy>None</securityPolicy><securityMode>None</securityMode><username/><password/><passwordVariable>N</passwordVariable>
+    <serverCertificate/><trustAllServerCertificates>N</trustAllServerCertificates>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>340</xloc><yloc>160</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>CSV output</name><type>TextFileOutput</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <separator>;</separator><enclosure>"</enclosure><enclosure_forced>N</enclosure_forced><enclosure_fix_disabled>Y</enclosure_fix_disabled>
+    <header>Y</header><footer>N</footer><format>DOS</format><compression>None</compression><encoding>UTF-8</encoding><endedLine/>
+    <fileNameInField>N</fileNameInField><fileNameField/><create_parent_folder>Y</create_parent_folder>
+    <file><name>${OPCUA_TEST_OUTPUT}</name><servlet_output>N</servlet_output><do_not_open_new_file_init>N</do_not_open_new_file_init>
+      <extention>csv</extention><append>N</append><split>N</split><haspartno>N</haspartno><add_date>N</add_date><add_time>N</add_time>
+      <SpecifyFormat>N</SpecifyFormat><date_time_format/><add_to_result_filenames>Y</add_to_result_filenames><pad>N</pad><fast_dump>N</fast_dump><splitevery>0</splitevery>
+    </file>
+    <fields>
+      <field><name>asset</name><type>String</type><format/><currency/><decimal/><group/><nullif/><trim_type>none</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>node_id</name><type>String</type><format/><currency/><decimal/><group/><nullif/><trim_type>none</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>namespace_uri</name><type>String</type><format/><currency/><decimal/><group/><nullif/><trim_type>none</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>opcua_node_id</name><type>String</type><format/><currency/><decimal/><group/><nullif/><trim_type>none</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>opcua_value</name><type>String</type><format/><currency/><decimal/><group/><nullif/><trim_type>none</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>opcua_value_native</name><type>String</type><format/><currency/><decimal/><group/><nullif/><trim_type>none</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>opcua_value_type</name><type>String</type><format/><currency/><decimal/><group/><nullif/><trim_type>none</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>opcua_status</name><type>String</type><format/><currency/><decimal/><group/><nullif/><trim_type>none</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>opcua_source_timestamp</name><type>String</type><format/><currency/><decimal/><group/><nullif/><trim_type>none</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>opcua_source_time</name><type>Date</type><format/><currency/><decimal/><group/><nullif/><trim_type>none</trim_type><length>-1</length><precision>-1</precision></field>
+      <field><name>opcua_capture_id</name><type>String</type><format/><currency/><decimal/><group/><nullif/><trim_type>none</trim_type><length>-1</length><precision>-1</precision></field>
+    </fields>
+    <attributes/><cluster_schema/><remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>560</xloc><yloc>160</yloc><draw>Y</draw></GUI>
+  </step>
+  <order>
+    <hop><from>Node requests</from><to>OPC UA Read</to><enabled>Y</enabled></hop>
+    <hop><from>OPC UA Read</from><to>CSV output</to><enabled>Y</enabled></hop>
+  </order>
+  <step_error_handling/><slave-step-copy-partition-distribution/><slave_transformation>N</slave_transformation><attributes/>
+</transformation>

@@ -1,0 +1,48 @@
+# OPC-UA-Plugin-Erweiterungen
+
+**Stand: 3. Dezember 2026**
+**Status:** Sammel-Lesen wird zuerst umgesetzt. Weitere Punkte sind Vorschläge, keine Zusage für einen Release-Termin.
+
+## Ziel
+
+Das Plugin in kleinen, überprüfbaren Schritten für größere OPC-UA-Adresslisten und wiederverwendbare PDI-Jobs verbessern. Die vorhandenen Steps bleiben auf PDI ausgerichtet; Funktionen anderer Clients sind Anregungen und keine Vorgabe, deren gesamtes Modell zu übernehmen.
+
+## Reihenfolge
+
+### 1. Sammel-Lesen — jetzt
+
+- Checkbox im OPC-UA-Read-Step: alle konfigurierten oder aus Eingangszeilen gepufferten NodeIds in einem OPC-UA-Read-Serviceaufruf pro Polling-Durchlauf lesen.
+- Ausgabe bleibt eine PDI-Zeile je NodeId, in der ursprünglichen Reihenfolge und mit den vorhandenen Wert-, Status- und Zeitfeldern.
+- Bei ausgeschalteter Checkbox bleibt das bisherige Lesen je NodeId erhalten. Trigger-Snapshots lesen bereits gesammelt; die Checkbox steuert dort nichts.
+- Vor einer Laufzeitfreigabe mit mehreren NodeIds unter Pan auf Windows und Linux prüfen. Insbesondere die `MaxNodesPerRead`-Grenze entfernter Server beobachten; bei Bedarf später begrenzte Teilpakete ergänzen.
+
+### 2. Gemeinsame Verbindungswerte über PDI-Variablen — bereits nutzbar
+
+Der Step ersetzt PDI-Variablen zur Laufzeit in Endpoint, Namespace-URI, Security Policy/Mode, Benutzername, Passwort, Zertifikatspfad sowie Polling- und Triggerwerten. Ein Job kann Werte an untergeordnete Transformationen übergeben; PDI dokumentiert Parameter- und Variablenvererbung im [Transformation-Jobeintrag](https://docs.pentaho.com/pdia-data-integration/10.2-data-integration/pdi-job-entries-reference-overview/transformation-job-entry-cp/options-transformation-job/parameters-tab-transformation-pdi-entry). Die UI bietet die Variablenauswahl über `Strg+Leertaste`.
+
+Eine gemeinsame Variable teilt nur den Konfigurationswert. Jeder OPC-UA-Read-Step erzeugt derzeit in `connect()` seinen eigenen Milo-Client und schließt ihn in `dispose()`; zwei Steps öffnen deshalb weiterhin zwei Sessions.
+
+### 3. Browse und Beispiele
+
+- Browse-Suche/Filter, Auswahl mehrerer Variablen sowie Anzeige von Datentyp und Zugriffsinformationen untersuchen. Die Browse-Liste soll kompakt bleiben; übernommene NodeIds bleiben URI-basiert.
+- Die aktuelle Browse-Suche findet bereits case-insensitive Teiltexte. Wildcard-/Mustersuche (`*`, `?`) bleibt als spätere Option vorgemerkt, falls konkrete Suchfälle zeigen, dass Teiltextsuche nicht ausreicht.
+- KTR-Beispiele für einmaliges Lesen, dynamische NodeIds, Sammel-Lesen, Polling und Trigger mit dem mitgelieferten Simulator bereitstellen.
+
+### 4. Eigener OPC-UA-Write-Step
+
+Schreiben als separaten Step mit explizitem PDI-/OPC-UA-Datentyp, Statusausgabe und strengem Fehlerverhalten untersuchen. Sammel-Schreiben erst nach einem sicheren Einzel-Write-Ablauf hinzufügen.
+
+### 5. Weitere Client-Funktionen
+
+- OPC-UA-Methoden aufrufen.
+- Events und Alarme abonnieren.
+- Historische Werte mit `HistoryRead` lesen.
+- Geteilte OPC-UA-Sessions nur dann entwerfen, wenn Verbindungslast oder Serverlimits den Bedarf belegen. Dafür wären Schlüsselung nach vollständiger Security-Konfiguration, Nebenläufigkeit, Trigger-Subscriptions, Wiederverbindung und ein verlässlicher PDI-Lebenszyklus nötig; Variablen allein lösen diese Probleme nicht.
+
+## Referenzen
+
+- [node-red-contrib-opcua](https://github.com/mikakaraila/node-red-contrib-opcua): Read/Write, Subscribe, Browse, `readmultiple`, `writemultiple`, Events, Methoden und History.
+- [node-red-contrib-opcua-suite](https://github.com/blanpa/node-red-contrib-opcua-suite): gemeinsame Endpoint-Konfiguration, Batch-Zugriffe, Wiederverbindung, Browser, Methoden und History.
+- [Pentaho: Variablen](https://docs.pentaho.com/pdia-data-integration/9.3-data-integration/data-integration-perspective-in-the-pdi-client/advanced-topics-pdi-perspective/pdi-run-modifiers/variables/kettle-variables): Kettle-Variablen in Job- und Transformationskontexten.
+
+Die Projekt-Repositories dienen als Funktionsreferenz. Ihre Implementierung und Lizenz werden nicht in dieses Plugin übernommen.

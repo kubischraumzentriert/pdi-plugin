@@ -25,17 +25,23 @@
 - JUnit-Regressionsprüfungen decken Baseline-Unterdrückung, Queue-Überlauf und PDI-XML-Boolean-Schreibweisen ab. Ein Opt-in-Integrationstest prüft Deadband `0` und positives absolutes Deadband gegen den lokalen Simulator.
 - Versionierte, ausführbare KTR-Fixtures unter `src/test/resources/pdi/` und `scripts/test-pan-regression.sh` prüfen den tatsächlichen PDI-Lauf mit `pan`: Trigger mit Deadband `0`, positivem Deadband, 5-Sekunden-Subscriptionintervall samt eindeutigen Sequenzwerten, Polling und unbegrenzte Trigger-Aufnahme bis zum äußeren Stop. Die Suite kontrolliert exakte Aufnahme-/Durchlaufzahlen, Zeilenanzahl und gemeinsame `capture_id`-Gruppierung.
 - `./scripts/build.sh` führt Unit- und Regressionstests aus. `OPCUA_INTEGRATION_TEST=true` aktiviert den zusätzlichen Test gegen den laufenden Simulator.
+- Ab `0.3.0-SNAPSHOT` enthält die Linux-Pan-Suite zusätzlich ein dynamisches Eingabe-Fixture. Die Suite hat jetzt sechs Szenarien; der Lauf vom 2. Dezember 2026 bestand inklusive Prüfung von NodeId/Namespace-URI-Paaren, Eingabekontext und typisierten OPC-UA-Feldern. Windows-Runner und neuer Dialogmodus in Spoon sind noch gesondert zu prüfen.
 - Diagnose- und Sicherheitsänderungen aus `feat/windows-linux-build-and-governance` werden mit dem Trigger-Branch integriert: explizite Trust-All-Option, Legacy-Policy-Warnung, angeglichene Client-Application-URI, Endpoint-IP-Korrektur und kopierbarer Verbindungsfehlerblock.
 - Die KTR-Testtransformationen bleiben plattformneutral im Repository. Linux nutzt `test-pan-regression.sh`/`pan.sh`, Windows `test-pan-regression.ps1`/`pan.bat`; beide Runner erlauben eine Endpoint-Überschreibung über `OPCUA_TEST_ENDPOINT`.
 - Die Maven-Builds führen Unit-/Regressionstests auch unter Windows aus. Die Milo-Live-Integration bleibt opt-in; Pan testet die versionierten KTR-Fixtures separat gegen einen erreichbaren Simulator.
-- Plugin erfolgreich gepackt. Der sichere Dialog wurde noch nicht manuell in Spoon gegen den Secure-Mode-Simulator durchgespielt; `OpcUaConnection` blieb in der Trigger-Phase unverändert.
+- Der sichere `OPC UA Write`-Step `0.6.0-SNAPSHOT` wurde auf Linux in Spoon gegen den Secure-Mode-Simulator manuell geprüft; der Nutzer bestätigt, dass Schreiben funktioniert. Der Read-Step wurde in dieser Änderung nicht verändert.
 
 ## Nächste Phase: UI- und Security-Regressionen prüfen
 
+- **Umgesetzt und am 3. Dezember 2026 in Spoon bestätigt (`0.7.0-SNAPSHOT`):** Write-Browse mit Einzelknotenauswahl, manuellem Wert/Datentyp und alternativem Eingangszeilenmodus. Der Browse-Dialog verwendet die Verbindungseinstellungen des Write-Steps und dieselbe strukturierte Diagnose wie der Read-Step. Maven und Pan prüfen Metadaten, Kompatibilität zum alten Zeilenmodus, sicheren Einzel-Write mit Good-Status und Readback. Speichern/Wiederöffnen einer Transformation mit dem neuen Modus ist noch nicht separat bestätigt.
+- Der einfache Schreibfall bleibt übersichtlich: ein ausgewählter Zielknoten, manuell eingetragener Wert und Datentyp. Optional kann der Nutzer Felder aus dem Vorgänger-Step übernehmen beziehungsweise zuordnen, wenn dynamische Eingabewerte benötigt werden.
 - Speichern-Hinweis für Änderungen im OPC-UA-Step in Spoon bestätigt; Polling-Einstellungen nach Speichern wirksam.
 - Neue Trigger-Register in Spoon prüfen, Transformation speichern und wieder öffnen.
 - Windows- und Linux-Builds, JUnit-/Milo-Integrationstests und jeweils fünf Pan-Regressionsszenarien sind am 2. Dezember 2026 erfolgreich durchgelaufen. Linux verwendete eine native WSL-Kopie derselben PDI-9.4.0.0-343-Installation. Prüfdetails und Artefaktbeleg stehen im Statusanker.
 - Verbleibend: Trigger-Register in Spoon auf beiden Plattformen öffnen, Transformation speichern/wieder öffnen und den JSON-Output im kombinierten Stand prüfen. Pan belegt den headless Lauf, nicht den Spoon-Dialog.
+- Zusätzlich offen für `0.3.1-SNAPSHOT`: NodeIds in den Formen `ns=<Index>;...` und `nsu=<URI>;...` mit Pan prüfen; den dynamischen Modus mit optionalem Namespace-Index in Spoon öffnen, speichern und erneut laden.
+- Sammel-Lesen ist in `0.3.1-SNAPSHOT` umgesetzt und unter Linux mit Pan gegen den Simulator geprüft. Offen sind Windows-Pan/Spoon-Nachweis sowie ein späterer Test mit langen Node-Listen, um Serverlimits und sinnvolle Batchgrößen zu bewerten.
+- PDI-Variablen für Endpoint, Namespace-URI, Security/Login/Zertifikat und Laufzeitwerte sind bereits vorgesehen und werden im Step zur Laufzeit ersetzt. Ein PDI-Job kann diese Konfiguration an Kind-Transformationen übergeben; eine gemeinsame OPC-UA-Session wird dadurch nicht erzeugt und bleibt spätere Arbeit.
 - Security-Register: Der Nutzer bestätigte, dass die Trust-All-Checkbox in Windows-Spoon funktioniert. Noch offen sind die manuelle Dialogprüfung unter Linux sowie der explizite Speichern-/Wiederöffnen-Nachweis in Spoon; die automatisierte JUnit-Prüfung deckt die PDI-Boolean-Kodierung (`Y`/`N`) ab.
 - Endpoint-Diagnosefall mit einer konfigurierten IP und einem angekündigten Hostnamen mit Unterstrich reproduziert. Hostvergleich auf URI-Authority umgestellt, damit Unterstriche nicht mehr als fehlender Host behandelt werden; Regressionstests decken IPv4, IPv6 und DNS-Endpoint ab.
 - Windows- und Linux-Build `0.1.1-SNAPSHOT` mit jeweils 12 Tests bestanden, einschließlich der beiden opt-in Live-Tests gegen den Podman-Simulator. Unter Linux bestanden außerdem alle fünf Pan-Szenarien gegen die versionierten KTR-Fixtures. Gitleaks 8.30.1 meldet keine Findings. Der Nutzer bestätigte, dass die IP-Auflösung am Zielsystem nach der Korrektur funktioniert und die Trust-All-Checkbox in Windows-Spoon funktioniert. Die Linux-Spoon-Dialogprüfung bleibt offen.
@@ -43,17 +49,21 @@
 - Namespace-URIs, nichtnumerische Trigger bei Deadband `0`, ungültige NodeIds, Verbindungsabbrüche, Timeouts und Stop-Verhalten prüfen.
 - Polling und Ressourcenschließung bei mehreren Steps/Kopien in PDI prüfen.
 - Sichere Verbindung und `${OPCUA_PASSWORD}` gegen einen Secure-Mode-Simulator manuell validieren.
+- Zum Abschluss ein Benutzerhandbuch erstellen. Es muss die NodeId-Formen klar unterscheiden: `ns=<Index>;s=<Kennung>` mit Semikolon und die Browse-URI-Kurzform `nsu=<URI>|s=<Kennung>` mit Pipe, inklusive Hinweis, dass die URI stabiler als der Namespace-Index ist.
+- Für `0.4.2-SNAPSHOT` Browse-Teiltextsuche, inkrementelle Trefferanzeige, laufenden Zähler, Abbrechen, Mehrfachauswahl im NodeId-Browser und die vergrößerte Step-Dialoghöhe manuell in Spoon prüfen. Trigger-Browse bleibt eine Einzel-Auswahl. Die Suche beschränkt die Adressraumtiefe auf 16, die Prüfung auf 10.000 Knoten und die Trefferliste auf 1.000 Einträge.
+- Wildcard-/Mustersuche (`*`, `?`) ist als spätere Option vorgemerkt. Die aktuelle Teiltextsuche deckt den erkennbaren Bedarf ab; Musterunterstützung erst wieder aufnehmen, falls konkrete Suchfälle sie erfordern.
 
 ## Spätere Erweiterungen
 
-- **Vorschlag für die nächste Ausbaustufe, noch keine Implementierungsfreigabe:**
-  1. Subscription- und Verbindungsfehler robuster behandeln: Wiederaufbau nach Verbindungsabbruch, erkennbare Datenlücken bei verlorenen Benachrichtigungen, sauberes Stop-/Timeout-Verhalten und aussagekräftige Diagnose für verworfene Queue-Ereignisse.
-  2. OPC-UA-Werte typisiert in PDI ausgeben, statt alles nach String zu konvertieren. Vorher festlegen, wie Arrays, Statuscodes, Zeitstempel und gemischte Typen auf ein stabiles PDI-Zeilenschema abgebildet werden.
-  3. NodeIds optional aus eingehenden PDI-Zeilen beziehen, damit eine vorgelagerte Transformation Tag- oder Anlagenlisten dynamisch übergeben kann. NodeId und Namespace-URI müssen dabei gemeinsam aufgelöst werden.
+- **Ausbaustufen nach `0.2.0-SNAPSHOT`:**
+  1. **Umgesetzt in `0.2.0-SNAPSHOT`:** Wiederverbindung bei Transport-/Sessionfehlern mit Backoff von 1 bis 30 Sekunden, periodischer Verbindungstest im ruhenden Trigger-Modus, explizite Warnung bei möglichen Datenlücken und bestehende Queue-Überlaufmeldung. Ungültige Zugangsdaten/Zertifikate/NodeIds werden nicht als vorübergehende Netzwerkfehler wiederholt.
+  2. **Umgesetzt in `0.2.0-SNAPSHOT`:** `value_native` transportiert Java/PDI-Serializable-Werte, `value_type` benennt den OPC-UA-Typ und `source_time` ist ein PDI-Datum. Bestehende Textfelder `value` und `source_timestamp` bleiben erhalten. Unsigned Integer werden ohne Werteverlust konvertiert, Arrays als Listen normalisiert; nicht unterstützte strukturierte Werte haben eine Textdarstellung samt `value_type`.
+  3. **Umgesetzt in `0.3.0-SNAPSHOT`:** NodeId und Namespace-URI optional als getrennte, konfigurierbare Felder aus eingehenden PDI-Zeilen beziehen. Eingangszeilen werden gepuffert, gemeinsam aufgelöst und mit OPC-UA-Feldern mit `opcua_`-Präfix zurückgegeben; Polling und Trigger-Snapshots umfassen den gesamten eingehenden Knotensatz.
 - **Weitere, getrennte Erweiterungen:**
   - OPC-UA-Events und Alarme abonnieren und die gewünschten Eventfelder/Filter auswählen.
   - Historische Werte über `HistoryRead` lesen; nur verfügbar, wenn der Server historische Daten unterstützt, einschließlich Behandlung von Continuation Points und partiellen Ergebnissen.
-  - Schreibzugriff als eigenen `OPC UA Write`-Step untersuchen. Nicht mit dem Read-Step vermischen, da Seiteneffekte, Typkonvertierung, Wiederholungen und Statusbehandlung einen eigenen Ablauf erfordern.
+  - **Umgesetzt in `0.6.0-SNAPSHOT`:** eigener `OPC UA Write`-Step mit expliziter Typauswahl, Eingabefeldern aus dem Vorgänger-Step und Status je Eingangszeile. Der Nutzer hat das Schreiben in Spoon erfolgreich geprüft.
+  - **Umgesetzt in `0.7.0-SNAPSHOT`:** Browse-Auswahl für genau einen Zielknoten, manueller Wert/Datentyp und separater Eingangszeilenmodus. Sammel-Schreiben und Wiederholungsstrategie folgen erst nach Laufzeitbelegen und Bedarf.
 - Prozent-Deadband über `EURange` und weitere Subscription-Optionen prüfen.
 - Sichere Verbindung gegen den Simulator prüfen, inklusive falscher Zugangsdaten, Zertifikatswechsel und Variable `${OPCUA_PASSWORD}`.
 - Laufzeit- und PDI-Versionen breiter dokumentieren.
@@ -61,7 +71,7 @@
 
 ## MVP-Entscheidung
 
-Der Step liest ausgewählte NodeIds einmal/per Polling oder im Trigger-Modus per Subscription mit anschließendem Snapshot-Read. Namespace wird anhand der URI zur Laufzeit aufgelöst. Die aktuelle Version unterstützt anonyme NoSecurity-Verbindungen sowie authentifizierte, zertifikatsgeprüfte sichere Verbindungen; typisierte Ausgaben, Prozent-Deadband und Schreiben folgen später.
+Der Read-Step liest ausgewählte NodeIds einmal/per Polling oder im Trigger-Modus per Subscription mit anschließendem Snapshot-Read. Namespace wird anhand der URI zur Laufzeit aufgelöst. Der Entwicklungsstand unterstützt anonyme NoSecurity-Verbindungen sowie authentifizierte, zertifikatsgeprüfte sichere Verbindungen und ergänzt typisierte Ausgabe neben den kompatiblen Textfeldern. Der separate Write-Step bietet in `0.7.0-SNAPSHOT` Einzelknoten-Browse mit manuellem Wert sowie zeilenbasierte Eingabefelder.
 
 ## Technische Eckdaten
 

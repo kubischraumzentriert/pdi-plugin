@@ -60,7 +60,18 @@ class OpcUaSink:
             "button_minus": await variable("ButtonMinus", False),
             "button_home": await variable("ButtonHome", False),
             "battery": await variable("BatteryPercent", -1.0),
+            "write_test_int32": await variable(
+                "WriteTestInt32", ua.Variant(0, ua.VariantType.Int32)
+            ),
+            "write_test_boolean": await variable(
+                "WriteTestBoolean", ua.Variant(False, ua.VariantType.Boolean)
+            ),
+            "write_test_string": await variable(
+                "WriteTestString", ua.Variant("", ua.VariantType.String)
+            ),
         }
+        for name in ("write_test_int32", "write_test_boolean", "write_test_string"):
+            await nodes[name].set_writable()
 
         async with server:
             LOGGER.info("OPC UA server listening on %s", self.config.opcua_endpoint)

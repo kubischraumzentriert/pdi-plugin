@@ -8,6 +8,7 @@ import org.eclipse.milo.opcua.sdk.client.OpcUaClient;
 import org.eclipse.milo.opcua.sdk.client.api.subscriptions.UaMonitoredItem;
 import org.eclipse.milo.opcua.sdk.client.api.subscriptions.UaSubscription;
 import org.eclipse.milo.opcua.stack.core.AttributeId;
+import org.eclipse.milo.opcua.stack.core.UaException;
 import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue;
 import org.eclipse.milo.opcua.stack.core.types.builtin.ExtensionObject;
 import org.eclipse.milo.opcua.stack.core.types.builtin.NodeId;
@@ -98,6 +99,17 @@ final class OpcUaTriggerReader implements AutoCloseable {
   }
 
   long getDroppedEventCount() { return triggerEvents.getDroppedEventCount(); }
+
+  void checkConnection() throws Exception {
+    DataValue probe = client.readValue(0.0, TimestampsToReturn.Neither, triggerNodeId)
+        .get(5, TimeUnit.SECONDS);
+    if (probe == null || probe.getStatusCode() == null || probe.getStatusCode().isBad()) {
+      if (probe == null || probe.getStatusCode() == null) {
+        throw new UaException(org.eclipse.milo.opcua.stack.core.StatusCodes.Bad_CommunicationError);
+      }
+      throw new UaException(probe.getStatusCode());
+    }
+  }
 
   @Override public void close() {
     UaSubscription current = subscription;
