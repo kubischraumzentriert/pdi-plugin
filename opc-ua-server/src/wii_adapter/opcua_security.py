@@ -17,6 +17,7 @@ from .config import AppConfig
 
 LOGGER = logging.getLogger(__name__)
 _PBKDF2_ITERATIONS = 310_000
+SIMULATOR_APPLICATION_URI = "urn:raspberry:wii-remote-adapter:simulator"
 
 
 class SimulatorPermissionRuleset(SimpleRoleRuleset):
@@ -80,6 +81,9 @@ class SimulatorUserManager(UserManager):
 
 
 async def configure_opcua_security(server, config: AppConfig) -> None:
+    # OPC UA requires the advertised ApplicationUri to match the URI SAN in
+    # the application instance certificate. Keep both values on this constant.
+    await server.set_application_uri(SIMULATOR_APPLICATION_URI)
     policies = [getattr(ua.SecurityPolicyType, name) for name in config.opcua_security_policies]
     server.set_security_policy(
         policies,
@@ -101,7 +105,7 @@ async def configure_opcua_security(server, config: AppConfig) -> None:
         await setup_self_signed_certificate(
             config.opcua_private_key_path,
             config.opcua_certificate_path,
-            "urn:raspberry:wii-remote-adapter:simulator",
+            SIMULATOR_APPLICATION_URI,
             endpoint_host,
             [ExtendedKeyUsageOID.SERVER_AUTH],
             {"countryName": "DE", "organizationName": "Local OPC UA Simulator"},

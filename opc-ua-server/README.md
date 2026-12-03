@@ -78,6 +78,8 @@ Standard-Endpunkt für den manuellen lokalen Start: `opc.tcp://localhost:4841/wi
 
 ## Username/Passwort und Verschlüsselung einschalten
 
+Bei einem sicheren Endpoint muss die vom Server veröffentlichte `ApplicationUri` identisch mit der URI im `URI-SAN` des Serverzertifikats sein. Der Simulator setzt beide Werte auf `urn:raspberry:wii-remote-adapter:simulator`. `Bad_CertificateUriInvalid` kann deshalb auch beim Browse im **OPC UA Read**-Step auftreten, obwohl die Node-Namespace-URI im Step leer ist: Die Application-URI des Zertifikats ist eine andere Identität und hat nichts mit der Node-Namespace-URI zu tun. `Trust all server certificates` behebt keinen URI-Mismatch.
+
 1. Server mit `Ctrl+C` stoppen.
 2. In `config.pdi-test.toml` unter `[opcua]` das Profil setzen:
 

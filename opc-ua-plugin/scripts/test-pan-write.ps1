@@ -58,8 +58,11 @@ $env:PENTAHO_METASTORE_FOLDER = Join-Path $KettleHome 'metastore'
 $previousJavaOptions = $env:PENTAHO_DI_JAVA_OPTIONS
 $env:PENTAHO_DI_JAVA_OPTIONS = '-Xms1024m -Xmx2048m -Duser.home=' + $KettleHome
 $ktr = Join-Path $repoDir 'src\test\resources\pdi\opcua-write-regression.ktr'
+$staticKtr = Join-Path $repoDir 'src\test\resources\pdi\opcua-write-static-regression.ktr'
 $outputBase = Join-Path $testDir 'write-readback'
 $writeOutputBase = Join-Path $testDir 'write-status'
+$staticOutputBase = Join-Path $testDir 'static-write-readback'
+$staticStatusBase = Join-Path $testDir 'static-write-status'
 $log = Join-Path $testDir 'pan.log'
 $commandFile = Join-Path $testDir 'pan.cmd'
 $command = 'call "{0}" /file:"{1}" /level:Basic "/param:OPCUA_TEST_ENDPOINT={2}" "/param:OPCUA_TEST_OUTPUT={3}" "/param:OPCUA_WRITE_OUTPUT={4}" > "{5}" 2>&1' -f $pan, $ktr, $Endpoint, $outputBase, $writeOutputBase, $log
@@ -116,3 +119,33 @@ foreach ($row in $readbackRows) {
     }
 }
 Write-Host "PASS OPC UA Write: 3 rows with Int32, Boolean and String written and read back."
+
+$staticLog = Join-Path $testDir 'pan-static.log'
+$staticCommand = 'call "{0}" /file:"{1}" /level:Basic "/param:OPCUA_TEST_ENDPOINT={2}" "/param:OPCUA_STATIC_VALUE=456" "/param:OPCUA_STATIC_OUTPUT={3}" "/param:OPCUA_STATIC_STATUS_OUTPUT={4}" > "{5}" 2>&1' -f $pan, $staticKtr, $Endpoint, $staticOutputBase, $staticStatusBase, $staticLog
+Set-Content -LiteralPath $commandFile -Value @('@echo off', $staticCommand, 'exit /b %ERRORLEVEL%') -Encoding Ascii
+$process = Start-Process -FilePath $env:ComSpec -ArgumentList @('/d', '/c', ('"{0}"' -f $commandFile)) -PassThru -WindowStyle Hidden
+if (-not $process.WaitForExit(120000)) {
+    $process.Kill($true); $process.WaitForExit()
+    throw "OPC UA static Write Pan regression timed out. Log: $staticLog"
+}
+if ($process.ExitCode -ne 0) { throw "OPC UA static Write Pan regression failed. Log: $staticLog`n$(Get-Content -LiteralPath $staticLog -Raw)" }
+$staticReadbackCsv = "$staticOutputBase.csv"
+$staticWriteCsv = "$staticStatusBase.csv"
+if (-not (Test-Path -LiteralPath $staticReadbackCsv -PathType Leaf)) { throw "Pan did not create its static read-back CSV. Log: $staticLog" }
+if (-not (Test-Path -LiteralPath $staticWriteCsv -PathType Leaf)) { throw "Pan did not create its static write-status CSV. Log: $staticLog" }
+$staticReadbackRows = @(Import-Csv -LiteralPath $staticReadbackCsv -Delimiter ';')
+$staticWriteRows = @(Import-Csv -LiteralPath $staticWriteCsv -Delimiter ';')
+if ($staticReadbackRows.Count -ne 1 -or $staticWriteRows.Count -ne 1) {
+    throw "Expected one static write and read-back row; found write=$($staticWriteRows.Count), read-back=$($staticReadbackRows.Count). Logs: $staticLog"
+}
+if ($staticWriteRows[0].opcua_write_data_type -ne 'Int32' -or
+    $staticWriteRows[0].opcua_write_success -notin @('Y', 'true', 'True', '1') -or
+    $staticWriteRows[0].opcua_write_status -notmatch '^StatusCode\{name=Good') {
+    throw "Static write did not return Good/Int32 status. Log: $staticLog"
+}
+if ($staticReadbackRows[0].value_native -ne '456' -or
+    $staticReadbackRows[0].value_type -ne 'Int32' -or
+    $staticReadbackRows[0].status -notmatch '^StatusCode\{name=Good') {
+    throw "Static write read-back did not return Good/Int32 value 456. Log: $staticLog"
+}
+Write-Host 'PASS OPC UA Write single-node mode: one manual Int32 value written with Good status and read back.'

@@ -26,11 +26,18 @@ import org.pentaho.di.trans.step.StepMetaInterface;
 import org.w3c.dom.Node;
 
 @Step(id = "OpcUaWrite", name = "OPC UA Write",
-    description = "OPC UA Write v0.6.0-SNAPSHOT: Writes input values using an explicit OPC UA data type field and reports each write status.",
+    description = "OPC UA Write v0.7.0-SNAPSHOT: Writes one configured node or values from input rows and reports each write status.",
     categoryDescription = "i18n:org.pentaho.di.trans.step:BaseStep.Category.Output",
     image = "io/github/kubischraumzentriert/pdi/opcua/opcua-write.svg")
 public class OpcUaWriteMeta extends BaseStepMeta implements StepMetaInterface {
+  static final String MODE_SINGLE = "SINGLE";
+  static final String MODE_INPUT_FIELDS = "INPUT_FIELDS";
+
   private String endpoint = "opc.tcp://127.0.0.1:4841/wii/";
+  private String writeMode = MODE_SINGLE;
+  private String staticNodeId = "";
+  private String staticValue = "";
+  private String staticDataType = "String";
   private String nodeIdField = "node_id";
   private String namespaceField = "namespace_uri";
   private String valueField = "value";
@@ -46,6 +53,10 @@ public class OpcUaWriteMeta extends BaseStepMeta implements StepMetaInterface {
 
   @Override public void setDefault() {
     endpoint = "opc.tcp://127.0.0.1:4841/wii/";
+    writeMode = MODE_SINGLE;
+    staticNodeId = "";
+    staticValue = "";
+    staticDataType = "String";
     nodeIdField = "node_id";
     namespaceField = "namespace_uri";
     valueField = "value";
@@ -62,6 +73,10 @@ public class OpcUaWriteMeta extends BaseStepMeta implements StepMetaInterface {
 
   @Override public String getXML() throws KettleException {
     return "\n" + XMLHandler.addTagValue("endpoint", endpoint)
+        + XMLHandler.addTagValue("writeMode", writeMode)
+        + XMLHandler.addTagValue("staticNodeId", staticNodeId)
+        + XMLHandler.addTagValue("staticValue", staticValue)
+        + XMLHandler.addTagValue("staticDataType", staticDataType)
         + XMLHandler.addTagValue("nodeIdField", nodeIdField)
         + XMLHandler.addTagValue("namespaceField", namespaceField)
         + XMLHandler.addTagValue("valueField", valueField)
@@ -80,6 +95,12 @@ public class OpcUaWriteMeta extends BaseStepMeta implements StepMetaInterface {
   @Override public void loadXML(Node stepNode, List<DatabaseMeta> databases,
       java.util.Map<String, org.pentaho.di.core.Counter> counters) throws KettleXMLException {
     endpoint = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "endpoint"));
+    String storedWriteMode = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "writeMode"));
+    // Older Write-step XML always represented values as input rows.
+    writeMode = writeModeFromXml(storedWriteMode);
+    staticNodeId = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "staticNodeId"));
+    staticValue = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "staticValue"));
+    staticDataType = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "staticDataType"));
     nodeIdField = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "nodeIdField"));
     namespaceField = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "namespaceField"));
     valueField = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "valueField"));
@@ -99,6 +120,9 @@ public class OpcUaWriteMeta extends BaseStepMeta implements StepMetaInterface {
     trustAllServerCertificates = PdiXmlBoolean.parse(
         XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "trustAllServerCertificates")));
     if (endpoint == null) endpoint = "opc.tcp://127.0.0.1:4841/wii/";
+    if (staticNodeId == null) staticNodeId = "";
+    if (staticValue == null) staticValue = "";
+    if (staticDataType == null || staticDataType.trim().isEmpty()) staticDataType = "String";
     if (nodeIdField == null) nodeIdField = "node_id";
     if (namespaceField == null) namespaceField = "namespace_uri";
     if (valueField == null) valueField = "value";
@@ -131,6 +155,15 @@ public class OpcUaWriteMeta extends BaseStepMeta implements StepMetaInterface {
     return fields;
   }
 
+  private static String normalizeWriteMode(String value) {
+    String normalized = value.trim().toUpperCase(java.util.Locale.ROOT);
+    return MODE_INPUT_FIELDS.equals(normalized) ? MODE_INPUT_FIELDS : MODE_SINGLE;
+  }
+
+  static String writeModeFromXml(String value) {
+    return value == null || value.trim().isEmpty() ? MODE_INPUT_FIELDS : normalizeWriteMode(value);
+  }
+
   @Override public StepInterface getStep(StepMeta stepMeta, StepDataInterface stepData,
       int copyNr, TransMeta transMeta, Trans trans) {
     return new OpcUaWriteStep(stepMeta, stepData, copyNr, transMeta, trans);
@@ -145,6 +178,15 @@ public class OpcUaWriteMeta extends BaseStepMeta implements StepMetaInterface {
 
   public String getEndpoint() { return endpoint; }
   public void setEndpoint(String value) { endpoint = value; }
+  public String getWriteMode() { return writeMode; }
+  public void setWriteMode(String value) { writeMode = normalizeWriteMode(value); }
+  public boolean isSingleWrite() { return MODE_SINGLE.equals(writeMode); }
+  public String getStaticNodeId() { return staticNodeId; }
+  public void setStaticNodeId(String value) { staticNodeId = value; }
+  public String getStaticValue() { return staticValue; }
+  public void setStaticValue(String value) { staticValue = value; }
+  public String getStaticDataType() { return staticDataType; }
+  public void setStaticDataType(String value) { staticDataType = value; }
   public String getNodeIdField() { return nodeIdField; }
   public void setNodeIdField(String value) { nodeIdField = value; }
   public String getNamespaceField() { return namespaceField; }

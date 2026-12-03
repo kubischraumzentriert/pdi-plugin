@@ -302,9 +302,12 @@ final class OpcUaConnection implements AutoCloseable {
     if (containsAny(causeText, "bad_certificateuriinvalid",
         "applicationdescription does not match the uri in the certificate",
         "application description does not match the uri in the certificate")) {
-      return "Der Server lehnt das PDI-Clientzertifikat ab: ApplicationDescription.applicationUri und URI-SAN "
-          + "des Clientzertifikats müssen identisch sein. Trust-All betrifft nur das Serverzertifikat. "
-          + "Diese Plugin-Version setzt beide Client-URIs auf " + CLIENT_APPLICATION_URI + ".";
+      return "ApplicationDescription.applicationUri und URI-SAN des präsentierten OPC-UA-"
+          + "Anwendungszertifikats müssen übereinstimmen. Prüfen Sie beide Seiten getrennt: "
+          + "Beim PDI-Client muss die Application-URI " + CLIENT_APPLICATION_URI
+          + " im Clientzertifikat stehen; beim Server muss dessen veröffentlichte Application-URI "
+          + "zum ausgewählten Serverzertifikat passen. Trust-All überspringt nur die lokale Prüfung "
+          + "des Serverzertifikats und behebt keine URI-Abweichung oder ein vom Server abgelehntes Clientzertifikat.";
     }
     if (containsAny(causeText, "unknownhostexception", "unknown host", "name or service not known")) {
       return "Wenn im Fehler ein Hostname statt der eingetragenen IP steht, die darunter angezeigte"

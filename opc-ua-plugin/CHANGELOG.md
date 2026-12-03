@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Entwicklungsstand `0.7.0-SNAPSHOT`: Der Write-Step bietet Browse mit Einzelknotenauswahl, eine manuelle Einzelwert-Schreibweise und weiterhin zeilenbasierte Eingabefelder. Gebrowste NodeIds werden mit Namespace-URI gespeichert. Die Verbindung nutzt die Write-Sicherheitseinstellungen und liefert dieselbe strukturierte Diagnose wie der Read-Browser. Legacy-KTRs ohne `writeMode` bleiben im Eingangszeilenmodus.
+
+- Entwicklungsstand `0.6.1-SNAPSHOT`: Secure-Mode-Testserver veröffentlicht dieselbe Application-URI, die im URI-SAN seines Serverzertifikats steht. Die `Bad_CertificateUriInvalid`-Diagnose unterscheidet jetzt URI-Abweichungen auf Client- und Serverseite. Der Write-Pan-Runner kann optional mit einem explizit vertrauten Serverzertifikat statt Trust-All prüfen.
+
 - Entwicklungsstand `0.6.0-SNAPSHOT`: Der Write-Step liest den OPC-UA-Datentyp aus einem Eingabefeld je Zeile. Damit können ein einziger Grid-/CSV-Step und ein einziger Writer unterschiedliche NodeIds, Werte und Typen liefern. Unterstützte Typen stehen als Dialoghinweis; die Werte werden ohne Beachtung der Groß-/Kleinschreibung streng validiert. Der Writer hat ein eigenes Icon.
 
 - Korrektur in `0.5.1-SNAPSHOT`: Die statische Namespace-URI im Read-Step ist standardmäßig leer. Ein neutrales Beispiel wird nur als Dialoghinweis angezeigt und nicht gespeichert; beim erneuten Laden bleibt ein leerer Wert leer. Bei leerem Feld müssen NodeIds vollständig mit `ns=` oder `nsu=` angegeben sein.

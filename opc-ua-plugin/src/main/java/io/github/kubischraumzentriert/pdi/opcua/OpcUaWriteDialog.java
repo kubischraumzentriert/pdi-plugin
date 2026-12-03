@@ -8,6 +8,7 @@ import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.FileDialog;
+import org.eclipse.swt.widgets.Group;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.MessageBox;
 import org.eclipse.swt.widgets.Shell;
@@ -26,11 +27,15 @@ public final class OpcUaWriteDialog extends BaseStepDialog implements StepDialog
   };
   private static final String[] MODES = {"None", "Sign", "SignAndEncrypt"};
   private static final String[] PASSWORD_STORES = {"PDI Encrypted", "Environment variable"};
+  private static final String[] WRITE_MODES = {"Einzelknoten (Wert manuell)", "Felder aus Eingangszeilen"};
+  private static final String[] DATA_TYPES = OpcUaWriteValueConverter.DATA_TYPES.toArray(new String[0]);
   private final OpcUaWriteMeta meta;
   private Text stepNameInput, endpoint, nodeIdField, namespaceField, valueField, dataTypeField;
+  private Text staticNodeId, staticValue;
   private Text username, password, serverCertificate;
-  private Combo policy, mode, passwordStore;
-  private Button continueOnBadStatus, trustAllServerCertificates, chooseCertificate;
+  private Combo policy, mode, passwordStore, writeMode, staticDataType;
+  private Group singleWriteGroup, inputFieldsGroup;
+  private Button continueOnBadStatus, trustAllServerCertificates, chooseCertificate, browseNode;
   private String result;
   private String previousPolicy;
 
@@ -44,7 +49,7 @@ public final class OpcUaWriteDialog extends BaseStepDialog implements StepDialog
   @Override public String open() {
     Shell parent = getParent();
     shell = new Shell(parent, SWT.DIALOG_TRIM | SWT.RESIZE | SWT.APPLICATION_MODAL);
-    shell.setText("OPC UA Write v0.6.0-SNAPSHOT");
+    shell.setText("OPC UA Write v0.7.0-SNAPSHOT");
     shell.setLayout(new GridLayout(1, false));
 
     Composite heading = new Composite(shell, SWT.NONE);
@@ -68,7 +73,7 @@ public final class OpcUaWriteDialog extends BaseStepDialog implements StepDialog
     ok.addListener(SWT.Selection, event -> save());
     cancel.addListener(SWT.Selection, event -> { result = null; shell.close(); });
     shell.setDefaultButton(ok);
-    shell.setSize(760, 610);
+    shell.setSize(820, 690);
     shell.open();
     while (!shell.isDisposed()) if (!parent.getDisplay().readAndDispatch()) parent.getDisplay().sleep();
     return result;
@@ -78,19 +83,79 @@ public final class OpcUaWriteDialog extends BaseStepDialog implements StepDialog
     Composite page = tab(tabs, "Schreiben");
     page.setLayout(new GridLayout(3, false));
     endpoint = addText(page, "Endpoint", meta.getEndpoint());
-    nodeIdField = addText(page, "NodeId-Feld", meta.getNodeIdField());
-    namespaceField = addText(page, "Namespace-Feld (optional)", meta.getNamespaceField());
-    valueField = addText(page, "Werte-Feld", meta.getValueField());
-    dataTypeField = addText(page, "Datentyp-Feld", meta.getDataTypeField());
+    writeMode = addCombo(page, "Schreibmodus", WRITE_MODES,
+        meta.isSingleWrite() ? WRITE_MODES[0] : WRITE_MODES[1]);
+
+    singleWriteGroup = new Group(page, SWT.NONE);
+    singleWriteGroup.setText("Ein Zielknoten");
+    singleWriteGroup.setLayout(new GridLayout(3, false));
+    singleWriteGroup.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false, 3, 1));
+    new Label(singleWriteGroup, SWT.NONE).setText("NodeId");
+    staticNodeId = new Text(singleWriteGroup, SWT.BORDER);
+    staticNodeId.setText(nvl(meta.getStaticNodeId()));
+    staticNodeId.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    browseNode = new Button(singleWriteGroup, SWT.PUSH);
+    browseNode.setText("Browse…");
+    browseNode.addListener(SWT.Selection, event -> browseNode());
+    staticValue = addText(singleWriteGroup, "Wert", meta.getStaticValue());
+    staticDataType = addCombo(singleWriteGroup, "Datentyp", DATA_TYPES, meta.getStaticDataType());
+    Label staticHint = new Label(singleWriteGroup, SWT.WRAP);
+    staticHint.setText("Browse verbindet mit dem OPC-UA-Server und übernimmt genau eine Variable-NodeId. Der aktuelle Wert im Browse-Fenster dient als Vorschau; hier wird der zu schreibende Wert festgelegt.");
+    staticHint.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false, 3, 1));
+
+    inputFieldsGroup = new Group(page, SWT.NONE);
+    inputFieldsGroup.setText("Zuordnung aus dem Vorgänger-Step");
+    inputFieldsGroup.setLayout(new GridLayout(3, false));
+    inputFieldsGroup.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false, 3, 1));
+    nodeIdField = addText(inputFieldsGroup, "NodeId-Feld", meta.getNodeIdField());
+    namespaceField = addText(inputFieldsGroup, "Namespace-Feld (optional)", meta.getNamespaceField());
+    valueField = addText(inputFieldsGroup, "Werte-Feld", meta.getValueField());
+    dataTypeField = addText(inputFieldsGroup, "Datentyp-Feld", meta.getDataTypeField());
+    Label inputHint = new Label(inputFieldsGroup, SWT.WRAP);
+    inputHint.setText("Jede Eingangszeile beschreibt einen Schreibvorgang mit NodeId, Wert und Datentyp. Unterstützte Datentypen: "
+        + String.join(", ", OpcUaWriteValueConverter.DATA_TYPES)
+        + ". Die Feldnamen müssen verschieden sein; der Datentyp wird je Zeile geprüft.");
+    inputHint.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false, 3, 1));
+
+    writeMode.addListener(SWT.Selection, event -> updateWriteModeControls());
     continueOnBadStatus = new Button(page, SWT.CHECK);
     continueOnBadStatus.setText("Bei schlechtem Schreibstatus mit der nächsten Eingabezeile fortfahren");
     continueOnBadStatus.setSelection(meta.isContinueOnBadStatus());
     continueOnBadStatus.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
     Label note = new Label(page, SWT.WRAP);
-    note.setText("Jede Eingangszeile löst einen OPC-UA-Write-Aufruf aus. Pro Zeile werden NodeId, Wert und Datentyp aus den konfigurierten Feldern gelesen; damit kann eine Transformation verschiedene Nodes und Typen schreiben. NodeIds dürfen ns=<Index>;... oder nsu=<URI>|... verwenden. Unterstützte Datentypen: "
-        + String.join(", ", OpcUaWriteValueConverter.DATA_TYPES)
-        + ". Der Typwert wird je Zeile geprüft (Groß-/Kleinschreibung wird ignoriert). Ergebnisfelder opcua_write_node_id, opcua_write_data_type, opcua_write_status und opcua_write_success werden angehängt. Ein schlechter OPC-UA-Status wird ausgegeben und stoppt standardmäßig danach den Step. Transport- und Konvertierungsfehler stoppen immer den Step.");
+    note.setText("Im Einzelknotenmodus wird pro Transformationslauf ein Write ausgeführt. Im Eingangszeilenmodus wird pro Zeile ein Write ausgeführt. Ergebnisfelder opcua_write_node_id, opcua_write_data_type, opcua_write_status und opcua_write_success werden ausgegeben. Ein schlechter OPC-UA-Status wird ausgegeben und stoppt standardmäßig danach den Step.");
     note.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false, 3, 1));
+    updateWriteModeControls();
+  }
+
+  private void updateWriteModeControls() {
+    boolean single = writeMode != null && WRITE_MODES[0].equals(writeMode.getText());
+    setGroupVisible(singleWriteGroup, single);
+    setGroupVisible(inputFieldsGroup, !single);
+    if (continueOnBadStatus != null) {
+      continueOnBadStatus.setEnabled(!single);
+    }
+    if (singleWriteGroup != null && !singleWriteGroup.isDisposed()) {
+      singleWriteGroup.getParent().layout(true, true);
+    }
+  }
+
+  private static void setGroupVisible(Group group, boolean visible) {
+    if (group == null || group.isDisposed()) return;
+    group.setVisible(visible);
+    Object layoutData = group.getLayoutData();
+    if (layoutData instanceof GridData) ((GridData) layoutData).exclude = !visible;
+  }
+
+  private void browseNode() {
+    String selected = OpcUaBrowseDialog.open(shell, resolved(endpoint.getText()), policy.getText(),
+        mode.getText(), resolved(username.getText()), resolved(password.getText()),
+        resolved(serverCertificate.getText()), trustAllServerCertificates.getSelection(), false);
+    if (selected != null && !selected.isEmpty()) staticNodeId.setText(selected);
+  }
+
+  private String resolved(String value) {
+    return transMeta.environmentSubstitute(value == null ? "" : value);
   }
 
   private void buildSecurityTab(TabFolder tabs) {
@@ -195,18 +260,38 @@ public final class OpcUaWriteDialog extends BaseStepDialog implements StepDialog
   private void save() {
     String name = stepNameInput.getText().trim();
     if (name.isEmpty()) { error("Bitte einen Namen für den Step eingeben."); return; }
+    boolean singleWrite = WRITE_MODES[0].equals(writeMode.getText());
+    String writeModeValue = singleWrite ? OpcUaWriteMeta.MODE_SINGLE : OpcUaWriteMeta.MODE_INPUT_FIELDS;
     String nodeField = nodeIdField.getText().trim();
     String namespace = namespaceField.getText().trim();
     String value = valueField.getText().trim();
     String typeField = dataTypeField.getText().trim();
-    if (nodeField.isEmpty() || value.isEmpty() || typeField.isEmpty()) {
-      error("NodeId-Feld, Werte-Feld und Datentyp-Feld müssen angegeben werden."); return;
-    }
-    if (nodeField.equalsIgnoreCase(value) || (!namespace.isEmpty() &&
-        (nodeField.equalsIgnoreCase(namespace) || value.equalsIgnoreCase(namespace)))
-        || typeField.equalsIgnoreCase(nodeField) || typeField.equalsIgnoreCase(value)
-        || (!namespace.isEmpty() && typeField.equalsIgnoreCase(namespace))) {
-      error("NodeId-, Namespace-, Werte- und Datentyp-Feld müssen verschieden sein."); return;
+    String staticNodeIdValue = staticNodeId.getText().trim();
+    String staticValueValue = staticValue.getText();
+    String staticDataTypeValue = staticDataType.getText();
+    if (singleWrite) {
+      if (staticNodeIdValue.isEmpty()) {
+        error("Bitte einen OPC-UA-Variablenknoten browsen oder eine vollständige NodeId mit ns= oder nsu= eintragen."); return;
+      }
+      if (!staticNodeIdValue.startsWith("ns=") && !staticNodeIdValue.startsWith("nsu=")) {
+        error("Die NodeId muss vollständig mit ns= oder nsu= angegeben sein. Verwende Browse für eine stabile nsu-NodeId."); return;
+      }
+      try {
+        String canonicalType = OpcUaWriteValueConverter.canonicalType(staticDataTypeValue);
+        OpcUaWriteValueConverter.convert(staticValueValue, canonicalType);
+      } catch (IllegalArgumentException e) {
+        error("Der manuelle Schreibwert passt nicht zum Datentyp " + staticDataTypeValue + ": " + e.getMessage()); return;
+      }
+    } else {
+      if (nodeField.isEmpty() || value.isEmpty() || typeField.isEmpty()) {
+        error("NodeId-Feld, Werte-Feld und Datentyp-Feld müssen angegeben werden."); return;
+      }
+      if (nodeField.equalsIgnoreCase(value) || (!namespace.isEmpty() &&
+          (nodeField.equalsIgnoreCase(namespace) || value.equalsIgnoreCase(namespace)))
+          || typeField.equalsIgnoreCase(nodeField) || typeField.equalsIgnoreCase(value)
+          || (!namespace.isEmpty() && typeField.equalsIgnoreCase(namespace))) {
+        error("NodeId-, Namespace-, Werte- und Datentyp-Feld müssen verschieden sein."); return;
+      }
     }
     boolean secure = !"None".equals(policy.getText());
     boolean variable = PASSWORD_STORES[1].equals(passwordStore.getText());
@@ -228,6 +313,10 @@ public final class OpcUaWriteDialog extends BaseStepDialog implements StepDialog
     boolean trustAll = trustAllServerCertificates.getSelection();
     boolean continueBad = continueOnBadStatus.getSelection();
     boolean changed = !Objects.equals(meta.getEndpoint(), endpointValue)
+        || !Objects.equals(meta.getWriteMode(), writeModeValue)
+        || !Objects.equals(meta.getStaticNodeId(), staticNodeIdValue)
+        || !Objects.equals(meta.getStaticValue(), staticValueValue)
+        || !Objects.equals(meta.getStaticDataType(), staticDataTypeValue)
         || !Objects.equals(meta.getNodeIdField(), nodeField)
         || !Objects.equals(meta.getNamespaceField(), namespace)
         || !Objects.equals(meta.getValueField(), value)
@@ -240,7 +329,10 @@ public final class OpcUaWriteDialog extends BaseStepDialog implements StepDialog
         || meta.isPasswordVariable() != variable
         || !Objects.equals(meta.getServerCertificate(), certificateValue)
         || meta.isTrustAllServerCertificates() != trustAll;
-    meta.setEndpoint(endpointValue); meta.setNodeIdField(nodeField); meta.setNamespaceField(namespace);
+    meta.setEndpoint(endpointValue); meta.setWriteMode(writeModeValue);
+    meta.setStaticNodeId(staticNodeIdValue); meta.setStaticValue(staticValueValue);
+    meta.setStaticDataType(staticDataTypeValue);
+    meta.setNodeIdField(nodeField); meta.setNamespaceField(namespace);
     meta.setValueField(value); meta.setDataTypeField(typeField); meta.setContinueOnBadStatus(continueBad);
     meta.setSecurityPolicy(policyValue); meta.setSecurityMode(modeValue); meta.setUsername(usernameValue);
     meta.setPassword(passwordValue); meta.setPasswordVariable(variable); meta.setServerCertificate(certificateValue);

@@ -16,13 +16,37 @@ class OpcUaWriteMetaTest {
     Step step = OpcUaWriteMeta.class.getAnnotation(Step.class);
     assertNotNull(step);
     assertEquals("OpcUaWrite", step.id());
-    assertTrue(step.description().contains("v0.6.0-SNAPSHOT"));
+    assertTrue(step.description().contains("v0.7.0-SNAPSHOT"));
     assertTrue(step.image().endsWith("opcua-write.svg"));
 
     OpcUaWriteMeta meta = new OpcUaWriteMeta();
     meta.setDefault();
+    assertTrue(meta.isSingleWrite());
     assertEquals("data_type", meta.getDataTypeField());
     assertFalse(meta.isContinueOnBadStatus());
+  }
+
+  @Test
+  void serializesSingleNodeConfiguration() throws Exception {
+    OpcUaWriteMeta original = new OpcUaWriteMeta();
+    original.setDefault();
+    original.setStaticNodeId("nsu=urn:example:machine|s=Command");
+    original.setStaticValue("42");
+    original.setStaticDataType("Int32");
+
+    String xml = original.getXML();
+
+    assertTrue(xml.contains("<writeMode>SINGLE</writeMode>"));
+    assertTrue(xml.contains("<staticNodeId>nsu=urn:example:machine|s=Command</staticNodeId>"));
+    assertTrue(xml.contains("<staticValue>42</staticValue>"));
+    assertTrue(xml.contains("<staticDataType>Int32</staticDataType>"));
+  }
+
+  @Test
+  void legacyXmlWithoutWriteModeKeepsInputRows() {
+    assertEquals(OpcUaWriteMeta.MODE_INPUT_FIELDS, OpcUaWriteMeta.writeModeFromXml(null));
+    assertEquals(OpcUaWriteMeta.MODE_INPUT_FIELDS, OpcUaWriteMeta.writeModeFromXml(""));
+    assertEquals(OpcUaWriteMeta.MODE_INPUT_FIELDS, OpcUaWriteMeta.writeModeFromXml("INPUT_FIELDS"));
   }
 
   @Test

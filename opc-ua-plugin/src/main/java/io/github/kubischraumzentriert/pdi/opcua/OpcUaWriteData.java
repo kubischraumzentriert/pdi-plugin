@@ -10,6 +10,11 @@ final class OpcUaWriteData extends BaseStepData implements StepDataInterface {
   int valueIndex;
   int dataTypeIndex;
   boolean inputFieldsInitialized;
+  boolean staticWriteCompleted;
+  String staticNodeIdSpecification;
+  org.eclipse.milo.opcua.stack.core.types.builtin.NodeId staticNodeId;
+  Object staticValue;
+  String staticDataType;
   org.pentaho.di.core.row.RowMetaInterface inputRowMeta;
   org.pentaho.di.core.row.RowMetaInterface outputRowMeta;
 }

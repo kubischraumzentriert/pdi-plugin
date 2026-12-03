@@ -29,10 +29,12 @@
 - Diagnose- und Sicherheitsänderungen aus `feat/windows-linux-build-and-governance` werden mit dem Trigger-Branch integriert: explizite Trust-All-Option, Legacy-Policy-Warnung, angeglichene Client-Application-URI, Endpoint-IP-Korrektur und kopierbarer Verbindungsfehlerblock.
 - Die KTR-Testtransformationen bleiben plattformneutral im Repository. Linux nutzt `test-pan-regression.sh`/`pan.sh`, Windows `test-pan-regression.ps1`/`pan.bat`; beide Runner erlauben eine Endpoint-Überschreibung über `OPCUA_TEST_ENDPOINT`.
 - Die Maven-Builds führen Unit-/Regressionstests auch unter Windows aus. Die Milo-Live-Integration bleibt opt-in; Pan testet die versionierten KTR-Fixtures separat gegen einen erreichbaren Simulator.
-- Plugin erfolgreich gepackt. Der sichere Dialog wurde noch nicht manuell in Spoon gegen den Secure-Mode-Simulator durchgespielt; `OpcUaConnection` blieb in der Trigger-Phase unverändert.
+- Der sichere `OPC UA Write`-Step `0.6.0-SNAPSHOT` wurde auf Linux in Spoon gegen den Secure-Mode-Simulator manuell geprüft; der Nutzer bestätigt, dass Schreiben funktioniert. Der Read-Step wurde in dieser Änderung nicht verändert.
 
 ## Nächste Phase: UI- und Security-Regressionen prüfen
 
+- **Umgesetzt und am 3. Dezember 2026 in Spoon bestätigt (`0.7.0-SNAPSHOT`):** Write-Browse mit Einzelknotenauswahl, manuellem Wert/Datentyp und alternativem Eingangszeilenmodus. Der Browse-Dialog verwendet die Verbindungseinstellungen des Write-Steps und dieselbe strukturierte Diagnose wie der Read-Step. Maven und Pan prüfen Metadaten, Kompatibilität zum alten Zeilenmodus, sicheren Einzel-Write mit Good-Status und Readback. Speichern/Wiederöffnen einer Transformation mit dem neuen Modus ist noch nicht separat bestätigt.
+- Der einfache Schreibfall bleibt übersichtlich: ein ausgewählter Zielknoten, manuell eingetragener Wert und Datentyp. Optional kann der Nutzer Felder aus dem Vorgänger-Step übernehmen beziehungsweise zuordnen, wenn dynamische Eingabewerte benötigt werden.
 - Speichern-Hinweis für Änderungen im OPC-UA-Step in Spoon bestätigt; Polling-Einstellungen nach Speichern wirksam.
 - Neue Trigger-Register in Spoon prüfen, Transformation speichern und wieder öffnen.
 - Windows- und Linux-Builds, JUnit-/Milo-Integrationstests und jeweils fünf Pan-Regressionsszenarien sind am 2. Dezember 2026 erfolgreich durchgelaufen. Linux verwendete eine native WSL-Kopie derselben PDI-9.4.0.0-343-Installation. Prüfdetails und Artefaktbeleg stehen im Statusanker.
@@ -60,7 +62,8 @@
 - **Weitere, getrennte Erweiterungen:**
   - OPC-UA-Events und Alarme abonnieren und die gewünschten Eventfelder/Filter auswählen.
   - Historische Werte über `HistoryRead` lesen; nur verfügbar, wenn der Server historische Daten unterstützt, einschließlich Behandlung von Continuation Points und partiellen Ergebnissen.
-  - **In Umsetzung in `0.5.0-SNAPSHOT`:** eigener `OPC UA Write`-Step mit expliziter Typauswahl und Status je Eingangszeile; Sammel-Schreiben und Wiederholungsstrategie folgen erst nach Laufzeitbelegen und Bedarf.
+  - **Umgesetzt in `0.6.0-SNAPSHOT`:** eigener `OPC UA Write`-Step mit expliziter Typauswahl, Eingabefeldern aus dem Vorgänger-Step und Status je Eingangszeile. Der Nutzer hat das Schreiben in Spoon erfolgreich geprüft.
+  - **Umgesetzt in `0.7.0-SNAPSHOT`:** Browse-Auswahl für genau einen Zielknoten, manueller Wert/Datentyp und separater Eingangszeilenmodus. Sammel-Schreiben und Wiederholungsstrategie folgen erst nach Laufzeitbelegen und Bedarf.
 - Prozent-Deadband über `EURange` und weitere Subscription-Optionen prüfen.
 - Sichere Verbindung gegen den Simulator prüfen, inklusive falscher Zugangsdaten, Zertifikatswechsel und Variable `${OPCUA_PASSWORD}`.
 - Laufzeit- und PDI-Versionen breiter dokumentieren.
@@ -68,7 +71,7 @@
 
 ## MVP-Entscheidung
 
-Der Step liest ausgewählte NodeIds einmal/per Polling oder im Trigger-Modus per Subscription mit anschließendem Snapshot-Read. Namespace wird anhand der URI zur Laufzeit aufgelöst. Der Entwicklungsstand unterstützt anonyme NoSecurity-Verbindungen sowie authentifizierte, zertifikatsgeprüfte sichere Verbindungen und ergänzt typisierte Ausgabe neben den kompatiblen Textfeldern. Prozent-Deadband und Schreiben folgen später.
+Der Read-Step liest ausgewählte NodeIds einmal/per Polling oder im Trigger-Modus per Subscription mit anschließendem Snapshot-Read. Namespace wird anhand der URI zur Laufzeit aufgelöst. Der Entwicklungsstand unterstützt anonyme NoSecurity-Verbindungen sowie authentifizierte, zertifikatsgeprüfte sichere Verbindungen und ergänzt typisierte Ausgabe neben den kompatiblen Textfeldern. Der separate Write-Step bietet in `0.7.0-SNAPSHOT` Einzelknoten-Browse mit manuellem Wert sowie zeilenbasierte Eingabefelder.
 
 ## Technische Eckdaten
 
