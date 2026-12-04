@@ -9,9 +9,9 @@ Bei der Entwicklung und Erstverbindung zu einem OPC-UA-Server kann dessen Zertif
 
 ## Entscheidung
 
-Die Step-Konfiguration darf optional jedes Serverzertifikat akzeptieren. Die Option ist standardmäßig aus, wird beim Einschalten ausdrücklich bestätigt und in der Transformation gespeichert. Sie gilt für Browse, Preview und den Laufzeit-Step, wenn eine sichere Security Policy ausgewählt ist. Bei `None` wird die Einstellung ignoriert, da dort keine Serverzertifikatsprüfung stattfindet. Ohne Trust-All verlangt der Client weiterhin ein explizit ausgewähltes und vertrautes Serverzertifikat.
+Die Step-Konfiguration darf optional jedes Serverzertifikat akzeptieren. Die Option ist standardmäßig aus, wird beim Einschalten ausdrücklich bestätigt und in der Transformation gespeichert. Sie gilt für Browse, Preview und den Laufzeit-Step, wenn eine sichere Security Policy ausgewählt ist. Bei `None` wird die Einstellung ignoriert, da dort keine Serverzertifikatsprüfung stattfindet. Ohne Trust-All verlangt der Client weiterhin ein explizit ausgewähltes und vertrautes Serverzertifikat. Trust-All überspringt nur die lokale Prüfung der Serveridentität; bei `Sign` und `SignAndEncrypt` bleiben Zertifikatsaustausch und Message Security aktiv.
 
-Die Option hebt weder die Prüfung auf, dass Username/Passwort nicht über einen `None`-Security-Endpoint gesendet werden, noch aktiviert sie anonyme Anmeldung. Sie ist ausschließlich für kontrollierte Testumgebungen vorgesehen.
+Die Option hebt weder die Client-Regel auf, dass Read/Write bei einem `None`-Security-Endpoint keine Username-/Passwort-Anmeldung verwenden, noch aktiviert sie anonyme Anmeldung. Sie ist ausschließlich für kontrollierte Testumgebungen vorgesehen. Der Server-Step hat eine getrennte, ausdrücklich unsichere Username-Option für lokale `None`-Endpoints; deren Klartextübertragung ist in [ADR-008](ADR-008-opcua-server-step.md) dokumentiert.
 
 ## Betrachtete Alternativen
 

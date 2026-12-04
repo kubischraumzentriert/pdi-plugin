@@ -22,6 +22,34 @@ Der Step ersetzt PDI-Variablen zur Laufzeit in Endpoint, Namespace-URI, Security
 
 Eine gemeinsame Variable teilt nur den Konfigurationswert. Jeder OPC-UA-Read-Step erzeugt derzeit in `connect()` seinen eigenen Milo-Client und schließt ihn in `dispose()`; zwei Steps öffnen deshalb weiterhin zwei Sessions.
 
+### Portable Verbindungsprofile für Pan/Edge
+
+**Status: Idee / Bedarf offen**
+
+**Motivation:** Dieselbe KTR soll unverändert im Labor und auf einem Edge-Gerät ohne Spoon laufen. Nur die zielabhängige Konfiguration ändert sich, etwa Endpoint, Benutzername und Pfad zum Serverzertifikat.
+
+**Ist-Stand:** Read und Write lösen beim Ausführen Variablen für Endpoint, Security Policy, Security Mode, Benutzername, Passwort und Serverzertifikatspfad auf. Die Policy- und Mode-Dropdowns in Spoon enthalten derzeit feste Auswahlwerte und erlauben keine Variablenreferenz als freie Eingabe. `Trust-All` ist eine feste boolesche Option und soll für diesen Vorschlag nicht variabel werden. Im Verbindungscode werden leere aufgelöste Policy- und Mode-Werte als `None` interpretiert. Daher sollen Policy und Mode für den Einstieg wörtlich sicher in der KTR stehen; ein späteres Variabilisieren muss ausdrücklich prüfen, dass fehlende Werte nicht auf `None` beziehungsweise eine unverschlüsselte Verbindung zurückfallen.
+
+**Kleinster Einstieg:** In der KTR stehen nur Variablenreferenzen für die Zielwerte:
+
+```text
+Endpoint:                ${OPCUA_ENDPOINT}
+Username:                ${OPCUA_USER}
+Passwort:                ${OPCUA_PASSWORD}
+Serverzertifikatspfad:   ${OPCUA_CERT_PATH}
+Security Policy:         Basic256Sha256
+Message security mode:   SignAndEncrypt
+Trust-All:               ausgeschaltet
+```
+
+Der Pan-Prozess erhält `OPCUA_PASSWORD` beim Start aus einem geschützten Speicher über seine Prozessumgebung. KTR, Git-Repository, Deployment-Paket und Kommandozeilenargumente enthalten keine echten Geheimnisse. Die konkrete sichere Bereitstellung der Umgebungsvariable ist je nach Labor- und Edge-Deployment noch festzulegen.
+
+Benannte Profile oder variablenfähige Spoon-Dropdowns werden erst erwogen, wenn mehrere Zielgeräte tatsächlich unterschiedliche Sicherheitskonfigurationen benötigen oder dieselben Einstellungen in mehreren KTRs wiederholt werden. Ein gemeinsames Profil bedeutet keine gemeinsame OPC-UA-Session; jeder Step behält seinen eigenen Client und seine eigene Session.
+
+**Möglicher späterer Nachweis:** Dieselbe unveränderte KTR läuft unter Pan mit zwei verschiedenen Zielkonfigurationen und liest jeweils den erwarteten Wert. Eine fehlende oder ungültige Sicherheitskonfiguration führt zu einer verständlichen Fehlermeldung und niemals zu einem unverschlüsselten Fallback. Falls Spoon-Dropdowns später Variablenreferenzen annehmen, zusätzlich Speichern und Wiederöffnen der KTR in Spoon prüfen.
+
+**Offene Annahmen:** Pan muss die vom Deployment bereitgestellten Umgebungsvariablen an PDI weiterreichen; das ist für die Zielplattformen noch zu verifizieren. Außerdem ist vor einem späteren variablen Policy-/Mode-UI festzulegen, wie leere oder nicht aufgelöste Werte sicher abgewiesen werden.
+
 ### 3. Browse und Beispiele
 
 - Browse-Suche/Filter, Auswahl mehrerer Variablen sowie Anzeige von Datentyp und Zugriffsinformationen untersuchen. Die Browse-Liste soll kompakt bleiben; übernommene NodeIds bleiben URI-basiert.

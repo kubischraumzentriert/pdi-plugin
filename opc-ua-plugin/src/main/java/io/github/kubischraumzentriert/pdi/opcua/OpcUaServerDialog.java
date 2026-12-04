@@ -25,9 +25,18 @@ import org.pentaho.di.ui.trans.step.BaseStepDialog;
 /** Dialog for endpoint settings and the explicitly published variables. */
 final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterface {
   private static final String[] DATA_TYPES = OpcUaWriteValueConverter.DATA_TYPES.toArray(new String[0]);
+  private static final String[] POLICIES = {"Basic256Sha256", "Aes128_Sha256_RsaOaep",
+      "Aes256_Sha256_RsaPss", "None"};
+  private static final String[] MODES = {"SignAndEncrypt", "Sign", "None"};
+  private static final String[] PASSWORD_STORES = {"PDI Encrypted", "Environment variable"};
   private final OpcUaServerMeta meta;
   private Text stepName, bindAddress, advertisedHost, port, path, namespaceUri;
   private Combo sourceNodeIdField, readStepSelector;
+  private Combo securityPolicy, securityMode, passwordStore;
+  private Button usernameAuthenticationWithoutTransportSecurity;
+  private Text username, password;
+  private Label noSecurityAuthenticationWarning;
+  private Label certificateInfo, trustInfo;
   private Table variables;
   private String result;
 
@@ -40,7 +49,7 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
   @Override public String open() {
     Shell parent = getParent();
     shell = new Shell(parent, SWT.DIALOG_TRIM | SWT.RESIZE | SWT.APPLICATION_MODAL);
-    shell.setText("OPC UA Server v0.9.2-SNAPSHOT");
+    shell.setText("OPC UA Server v0.9.5-SNAPSHOT");
     shell.setLayout(new GridLayout(1, false));
 
     Composite heading = new Composite(shell, SWT.NONE);
@@ -194,13 +203,106 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
 
   private void buildSecurityTab(org.eclipse.swt.widgets.TabFolder tabs) {
     Composite page = page(tabs, "Sicherheit");
-    page.setLayout(new GridLayout(1, false));
-    Label warning = new Label(page, SWT.WRAP);
-    warning.setText("Dieser erste Server-Step verwendet SecurityPolicy None und anonymen Zugriff. "
-        + "Standardmäßig bindet er nur an 127.0.0.1. Eine Bind-Adresse im LAN macht Werte unverschlüsselt "
-        + "und ohne Anmeldung erreichbar und ist nur für ein isoliertes Testnetz geeignet. "
-        + "Zertifikate, Benutzer und sichere Endpoints kommen in einem folgenden Ausbauschritt.");
-    warning.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
+    page.setLayout(new GridLayout(3, false));
+    securityPolicy = addCombo(page, "Security policy", POLICIES, meta.getSecurityPolicy());
+    securityMode = addCombo(page, "Message security mode", MODES, meta.getSecurityMode());
+    usernameAuthenticationWithoutTransportSecurity = new Button(page, SWT.CHECK);
+    usernameAuthenticationWithoutTransportSecurity.setText(
+        "Username/Password bei Policy None erlauben (Passwort unverschlüsselt)");
+    usernameAuthenticationWithoutTransportSecurity.setSelection(
+        meta.isUsernameAuthenticationWithoutTransportSecurity());
+    usernameAuthenticationWithoutTransportSecurity.setLayoutData(
+        new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
+    new Label(page, SWT.NONE);
+    new Label(page, SWT.NONE);
+    new Label(page, SWT.NONE);
+    username = addText(page, "Username", meta.getUsername());
+    new Label(page, SWT.NONE).setText("Password storage");
+    passwordStore = new Combo(page, SWT.DROP_DOWN | SWT.READ_ONLY);
+    passwordStore.setItems(PASSWORD_STORES);
+    passwordStore.select(meta.isPasswordVariable() ? 1 : 0);
+    passwordStore.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    new Label(page, SWT.NONE);
+    new Label(page, SWT.NONE).setText("Password (masked)");
+    password = new Text(page, SWT.BORDER | SWT.PASSWORD);
+    password.setText(nvl(meta.getPassword()));
+    password.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    new Label(page, SWT.NONE);
+    certificateInfo = new Label(page, SWT.WRAP);
+    certificateInfo.setText("Serverzertifikat wird beim ersten sicheren Start erzeugt und bleibt stabil unter "
+        + OpcUaServerRuntime.defaultSecurityDirectory() + ". Zertifikat: server.der; privater Schlüssel: server.pk8. "
+        + "Clients müssen server.der als vertrauenswürdig importieren.");
+    certificateInfo.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false, 3, 1));
+    trustInfo = new Label(page, SWT.WRAP);
+    trustInfo.setText("Nur bekannte Client-Anwendungszertifikate werden akzeptiert. Lege deren DER-Dateien unter "
+        + OpcUaServerRuntime.defaultSecurityDirectory().resolve("trust-list/trusted/certs")
+        + " ab. Beim PDI Read/Write-Client ist es dessen client.der. Trust-All auf der Client-Seite ersetzt "
+        + "diese Client-Zertifikatsprüfung nicht.");
+    trustInfo.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false, 3, 1));
+    Label hint = new Label(page, SWT.WRAP);
+    hint.setText("Sign/SignAndEncrypt verwenden immer Zertifikate; diese Checkbox schaltet deren Austausch "
+        + "nicht ab und ist nur für Policy None verfügbar. Bei None/None kann der Server ohne Zertifikatsdateien "
+        + "laufen; die optionale Anmeldung überträgt das Passwort unverschlüsselt. PDI Encrypted ist reversible "
+        + "Verschleierung. Für produktive Deployments kann eine Umgebungsvariable wie "
+        + "${OPCUA_SERVER_PASSWORD} verwendet werden.");
+    hint.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false, 3, 1));
+    noSecurityAuthenticationWarning = new Label(page, SWT.WRAP);
+    noSecurityAuthenticationWarning.setText("");
+    GridData warningLayout = new GridData(SWT.FILL, SWT.TOP, true, false, 3, 1);
+    warningLayout.exclude = true;
+    noSecurityAuthenticationWarning.setLayoutData(warningLayout);
+    securityPolicy.addListener(SWT.Selection, event -> {
+      if ("None".equals(securityPolicy.getText())
+          && !usernameAuthenticationWithoutTransportSecurity.getSelection()
+          && !username.getText().trim().isEmpty() && !password.getText().isEmpty()) {
+        usernameAuthenticationWithoutTransportSecurity.setSelection(true);
+      }
+      updateSecurityControls();
+    });
+    securityMode.addListener(SWT.Selection, event -> updateSecurityControls());
+    usernameAuthenticationWithoutTransportSecurity.addListener(SWT.Selection,
+        event -> updateSecurityControls());
+    updateSecurityControls();
+  }
+
+  private void updateSecurityControls() {
+    boolean none = "None".equals(securityPolicy.getText());
+    securityMode.setEnabled(!none);
+    if (none) securityMode.setText("None");
+    else if ("None".equals(securityMode.getText())) securityMode.setText("SignAndEncrypt");
+    usernameAuthenticationWithoutTransportSecurity.setEnabled(none);
+    setExcluded(certificateInfo, none);
+    setExcluded(trustInfo, none);
+    username.setEnabled(true);
+    password.setEnabled(true);
+    passwordStore.setEnabled(true);
+    if (none && usernameAuthenticationWithoutTransportSecurity.getSelection()) {
+      noSecurityAuthenticationWarning.setText("Unsicher: Bei Security policy None werden Benutzername und Passwort "
+          + "unverschlüsselt übertragen. Nur lokal oder innerhalb eines vertrauenswürdigen, verschlüsselten VPNs "
+          + "verwenden. Für verschlüsselte Anmeldung eine sichere Policy und Sign oder SignAndEncrypt wählen.");
+    } else {
+      noSecurityAuthenticationWarning.setText("Ohne diese Option ist der None-Endpoint anonym; eingetragene "
+          + "Zugangsdaten werden dann nicht zur Anmeldung verwendet.");
+    }
+    noSecurityAuthenticationWarning.setVisible(none);
+    ((GridData) noSecurityAuthenticationWarning.getLayoutData()).exclude = !none;
+    noSecurityAuthenticationWarning.getParent().layout(true, true);
+  }
+
+  private static void setExcluded(Label label, boolean excluded) {
+    label.setVisible(!excluded);
+    ((GridData) label.getLayoutData()).exclude = excluded;
+  }
+
+  private Combo addCombo(Composite parent, String label, String[] choices, String value) {
+    new Label(parent, SWT.NONE).setText(label);
+    Combo combo = new Combo(parent, SWT.DROP_DOWN | SWT.READ_ONLY);
+    combo.setItems(choices);
+    int index = combo.indexOf(nvl(value));
+    combo.select(index < 0 ? 0 : index);
+    combo.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    new Label(parent, SWT.NONE);
+    return combo;
   }
 
   private void editSelectedCell(int x, int y) {
@@ -300,12 +402,30 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
       }
       if (definitions.isEmpty()) throw new IllegalArgumentException("Configure at least one variable.");
       validateSourceMappings(sourceNodeIdField.getText().trim(), definitions);
+      boolean secureEndpoint = !"None".equals(securityPolicy.getText());
+      boolean useUsernameAuthentication = secureEndpoint
+          || usernameAuthenticationWithoutTransportSecurity.getSelection();
+      if (useUsernameAuthentication && (username.getText().trim().isEmpty() || password.getText().isEmpty())) {
+        throw new IllegalArgumentException("Username/password authentication requires both values.");
+      }
+      if (useUsernameAuthentication && passwordStore.getSelectionIndex() == 1
+          && !password.getText().matches("\\$\\{[A-Za-z0-9_.-]+}")) {
+        throw new IllegalArgumentException("Environment variable storage requires a reference like "
+            + "${OPCUA_SERVER_PASSWORD}, not a literal password.");
+      }
       boolean changed = !nvl(meta.getBindAddress()).equals(bindAddress.getText().trim())
           || !nvl(meta.getAdvertisedHost()).equals(advertisedHost.getText().trim())
           || !nvl(meta.getPort()).equals(port.getText().trim())
           || !nvl(meta.getPath()).equals(path.getText().trim())
           || !nvl(meta.getNamespaceUri()).equals(namespaceUri.getText().trim())
           || !nvl(meta.getSourceNodeIdField()).equals(sourceNodeIdField.getText().trim())
+          || !nvl(meta.getSecurityPolicy()).equals(securityPolicy.getText())
+          || !nvl(meta.getSecurityMode()).equals(securityMode.getText())
+          || !nvl(meta.getUsername()).equals(username.getText().trim())
+          || !nvl(meta.getPassword()).equals(password.getText())
+          || meta.isPasswordVariable() != (passwordStore.getSelectionIndex() == 1)
+          || meta.isUsernameAuthenticationWithoutTransportSecurity()
+              != usernameAuthenticationWithoutTransportSecurity.getSelection()
           || !sameVariables(meta.getVariables(), definitions)
           || !nvl(stepname).equals(stepName.getText().trim());
       meta.setBindAddress(bindAddress.getText().trim());
@@ -314,6 +434,13 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
       meta.setPath(path.getText().trim());
       meta.setNamespaceUri(namespaceUri.getText().trim());
       meta.setSourceNodeIdField(sourceNodeIdField.getText().trim());
+      meta.setSecurityPolicy(securityPolicy.getText());
+      meta.setSecurityMode(securityMode.getText());
+      meta.setUsername(username.getText().trim());
+      meta.setPassword(password.getText());
+      meta.setPasswordVariable(passwordStore.getSelectionIndex() == 1);
+      meta.setUsernameAuthenticationWithoutTransportSecurity(
+          usernameAuthenticationWithoutTransportSecurity.getSelection());
       meta.setVariables(definitions);
       stepname = stepName.getText().trim();
       if (changed) meta.setChanged();

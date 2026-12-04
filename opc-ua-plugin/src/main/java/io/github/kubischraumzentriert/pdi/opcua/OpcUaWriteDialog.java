@@ -49,7 +49,7 @@ public final class OpcUaWriteDialog extends BaseStepDialog implements StepDialog
   @Override public String open() {
     Shell parent = getParent();
     shell = new Shell(parent, SWT.DIALOG_TRIM | SWT.RESIZE | SWT.APPLICATION_MODAL);
-    shell.setText("OPC UA Write v0.9.2-SNAPSHOT");
+    shell.setText("OPC UA Write v0.9.5-SNAPSHOT");
     shell.setLayout(new GridLayout(1, false));
 
     Composite heading = new Composite(shell, SWT.NONE);
@@ -164,7 +164,7 @@ public final class OpcUaWriteDialog extends BaseStepDialog implements StepDialog
     policy = addCombo(page, "Security policy", POLICIES, meta.getSecurityPolicy());
     mode = addCombo(page, "Message security mode", MODES, meta.getSecurityMode());
     trustAllServerCertificates = new Button(page, SWT.CHECK);
-    trustAllServerCertificates.setText("Trust All: Serverzertifikat ungeprüft akzeptieren (unsicher; nur Tests)");
+    trustAllServerCertificates.setText("Trust-All: Serverzertifikat nicht prüfen (unsicher; nur Tests)");
     trustAllServerCertificates.setSelection(meta.isTrustAllServerCertificates());
     trustAllServerCertificates.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
     trustAllServerCertificates.addListener(SWT.Selection, event -> {
@@ -172,14 +172,17 @@ public final class OpcUaWriteDialog extends BaseStepDialog implements StepDialog
         MessageBox warning = new MessageBox(shell, SWT.ICON_WARNING | SWT.OK | SWT.CANCEL);
         warning.setText("Unsichere OPC-UA-Verbindung");
         warning.setMessage("Trust-All wird in der Transformation gespeichert und auch bei jedem Lauf verwendet. "
-            + "Das Serverzertifikat wird nicht geprüft; ein Angreifer könnte sich als Server ausgeben und "
+            + "Die Serveridentität wird nicht geprüft. Der Zertifikatsaustausch für Sign/SignAndEncrypt bleibt "
+            + "aktiv; ein Angreifer könnte sich trotzdem als Server ausgeben und "
             + "möglicherweise Zugangsdaten erhalten. Nur in einer kontrollierten Testumgebung fortfahren?");
         if (warning.open() != SWT.OK) trustAllServerCertificates.setSelection(false);
       }
       updateTrustAllControls();
     });
     Label trustHint = new Label(page, SWT.WRAP);
-    trustHint.setText("Trust-All wird mit der Transformation gespeichert. Für Produktion ausgeschaltet lassen; bei Security policy None gibt es keine Serverzertifikatsprüfung.");
+    trustHint.setText("Trust-All überspringt nur die Prüfung der Serveridentität. Bei Sign oder "
+        + "SignAndEncrypt bleiben Zertifikatsaustausch und Verschlüsselung aktiv. Für Produktion ausgeschaltet "
+        + "lassen; bei Security policy None gibt es keine Serverzertifikatsprüfung.");
     trustHint.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
     username = addText(page, "Username", meta.getUsername());
     passwordStore = addCombo(page, "Password storage", PASSWORD_STORES,

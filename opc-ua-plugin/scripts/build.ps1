@@ -62,7 +62,7 @@ if ($javaVersion -notmatch 'version\s+"11\.') {
     throw "JDK 11 is required, but PDI_JAVA_HOME reports: $($javaVersion.Trim())"
 }
 
-foreach ($requiredJar in @('kettle-core', 'kettle-engine', 'kettle-ui-swt')) {
+foreach ($requiredJar in @('kettle-core', 'kettle-engine', 'kettle-ui-swt', 'pentaho-encryption-support')) {
     $requiredPath = Join-Path $PdiHome "lib\$requiredJar-9.4.0.0-343.jar"
     if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf)) {
         throw "PDI 9.4.0.0-343 not found under PDI_HOME=$PdiHome (missing $requiredPath)."
@@ -116,6 +116,7 @@ try {
         @{ GroupId = 'pentaho-kettle'; ArtifactId = 'kettle-core'; File = (Join-Path $PdiHome 'lib\kettle-core-9.4.0.0-343.jar') },
         @{ GroupId = 'pentaho-kettle'; ArtifactId = 'kettle-engine'; File = (Join-Path $PdiHome 'lib\kettle-engine-9.4.0.0-343.jar') },
         @{ GroupId = 'pentaho-kettle'; ArtifactId = 'kettle-ui-swt'; File = (Join-Path $PdiHome 'lib\kettle-ui-swt-9.4.0.0-343.jar') },
+        @{ GroupId = 'pentaho-kettle'; ArtifactId = 'pentaho-encryption-support'; File = (Join-Path $PdiHome 'lib\pentaho-encryption-support-9.4.0.0-343.jar') },
         @{ GroupId = 'org.eclipse.platform'; ArtifactId = 'org.eclipse.swt'; File = $compileJar }
     )
     foreach ($spec in $installSpecs) {

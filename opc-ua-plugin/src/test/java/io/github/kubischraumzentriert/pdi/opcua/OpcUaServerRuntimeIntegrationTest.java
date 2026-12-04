@@ -5,9 +5,24 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.net.ServerSocket;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.KeyPair;
+import java.security.cert.X509Certificate;
+import java.time.Period;
 import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.eclipse.milo.opcua.sdk.client.OpcUaClient;
+import org.eclipse.milo.opcua.sdk.client.api.identity.UsernameProvider;
+import org.eclipse.milo.opcua.sdk.client.api.config.OpcUaClientConfigBuilder;
+import org.eclipse.milo.opcua.stack.client.security.ClientCertificateValidator;
+import org.eclipse.milo.opcua.stack.core.security.SecurityPolicy;
+import org.eclipse.milo.opcua.stack.core.types.enumerated.MessageSecurityMode;
+import org.eclipse.milo.opcua.stack.core.types.enumerated.UserTokenType;
+import org.eclipse.milo.opcua.stack.core.types.builtin.LocalizedText;
+import org.eclipse.milo.opcua.stack.core.util.SelfSignedCertificateBuilder;
+import org.eclipse.milo.opcua.stack.core.util.SelfSignedCertificateGenerator;
 import org.eclipse.milo.opcua.stack.core.types.builtin.NodeId;
 import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.UShort;
 import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.ULong;
@@ -16,6 +31,23 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Assumptions;
 
 class OpcUaServerRuntimeIntegrationTest {
+  @Test
+  void bothAuthenticatedModesRequireCompleteCredentials() {
+    List<OpcUaPublishedVariable> variables = Collections.singletonList(
+        new OpcUaPublishedVariable("Counter", "Counter", "Int32", "", "0"));
+    IllegalArgumentException missingCredentials = org.junit.jupiter.api.Assertions.assertThrows(
+        IllegalArgumentException.class, () -> OpcUaServerRuntime.start("127.0.0.1", "127.0.0.1",
+            4844, "/test/", "urn:test:validation", variables, "Basic256Sha256",
+            "SignAndEncrypt", "", "", null));
+    assertTrue(missingCredentials.getMessage().contains("username and password"));
+
+    IllegalArgumentException missingNoSecurityCredentials = org.junit.jupiter.api.Assertions.assertThrows(
+        IllegalArgumentException.class, () -> OpcUaServerRuntime.start("127.0.0.1", "127.0.0.1",
+            4844, "/test/", "urn:test:validation", variables, "None", "None",
+            "operator", "", true, null));
+    assertTrue(missingNoSecurityCredentials.getMessage().contains("both a username and password"));
+  }
+
   @Test
   void pdiStepPublishesConfiguredVariableToAnExternalClient() throws Exception {
     String endpoint = System.getenv("OPCUA_SERVER_STEP_TEST_ENDPOINT");
@@ -43,6 +75,49 @@ class OpcUaServerRuntimeIntegrationTest {
           .get(10, TimeUnit.SECONDS).getValue().getValue());
     } finally {
       client.disconnect().get(10, TimeUnit.SECONDS);
+    }
+  }
+
+  @Test
+  void pdiStepPublishesNoSecurityUsernameAuthenticationWithoutCertificates() throws Exception {
+    String endpoint = System.getenv("OPCUA_SERVER_USERNAME_TEST_ENDPOINT");
+    String username = System.getenv("OPCUA_SERVER_TEST_USERNAME");
+    String password = System.getenv("OPCUA_SERVER_TEST_PASSWORD");
+    Assumptions.assumeTrue(endpoint != null && !endpoint.trim().isEmpty()
+            && username != null && !username.isEmpty() && password != null && !password.isEmpty(),
+        "Set the temporary endpoint and credentials while the Pan username-auth fixture is running");
+    OpcUaClient client = noSecurityClient(endpoint.trim(), username, password);
+    boolean connected = false;
+    try {
+      client.connect().get(15, TimeUnit.SECONDS);
+      connected = true;
+      UShort namespaceIndex = client.readNamespaceTable().getIndex("urn:pentaho:pdi:opcua:server:test");
+      assertNotNull(namespaceIndex);
+      assertEquals(22, client.readValue(0.0, TimestampsToReturn.Both,
+          new NodeId(namespaceIndex, "Temperature")).get(10, TimeUnit.SECONDS).getValue().getValue());
+      assertEquals(101, client.readValue(0.0, TimestampsToReturn.Both,
+          new NodeId(namespaceIndex, "Pressure")).get(10, TimeUnit.SECONDS).getValue().getValue());
+
+      OpcUaClient invalidClient = noSecurityClient(endpoint.trim(), username,
+          java.util.UUID.randomUUID().toString());
+      try {
+        org.junit.jupiter.api.Assertions.assertThrows(java.util.concurrent.ExecutionException.class,
+            () -> invalidClient.connect().get(15, TimeUnit.SECONDS));
+      } finally {
+        try { invalidClient.disconnect().get(5, TimeUnit.SECONDS); } catch (Exception ignored) { }
+      }
+
+      String kettleHome = System.getenv("KETTLE_HOME");
+      assertTrue(kettleHome != null && !kettleHome.trim().isEmpty(),
+          "Pan test must use an isolated KETTLE_HOME");
+      Path serverIdentity = java.nio.file.Paths.get(kettleHome).resolve("opcua-server");
+      assertTrue(Files.notExists(serverIdentity.resolve("server.der")));
+      assertTrue(Files.notExists(serverIdentity.resolve("server.pk8")));
+      assertTrue(Files.notExists(serverIdentity.resolve("trust-list")));
+    } finally {
+      if (connected) {
+        try { client.disconnect().get(5, TimeUnit.SECONDS); } catch (Exception ignored) { }
+      }
     }
   }
 
@@ -170,6 +245,176 @@ class OpcUaServerRuntimeIntegrationTest {
     } finally {
       if (client != null) client.disconnect().get(10, TimeUnit.SECONDS);
       runtime.shutdown();
+    }
+  }
+
+  @Test
+  void noSecurityServerDoesNotCreateOrRequireCertificateIdentity() throws Exception {
+    int port = availablePort();
+    Path securityDirectory = Files.createTempDirectory("pdi-opcua-server-no-security-");
+    OpcUaServerRuntime runtime = OpcUaServerRuntime.start("127.0.0.1", "127.0.0.1", port,
+        "/test/", "urn:test:pdi:no-security:" + port,
+        Collections.singletonList(new OpcUaPublishedVariable("Counter", "Counter", "Int32", "", "0")),
+        "None", "None", "inactive-user", "inactive-password", false, securityDirectory);
+    try {
+      assertTrue(runtime.endpoints().stream().anyMatch(endpoint ->
+          SecurityPolicy.None.getUri().equals(endpoint.getSecurityPolicyUri())
+              && endpoint.getSecurityMode() == MessageSecurityMode.None),
+          "NoSecurity mode must publish an anonymous None/None endpoint");
+      assertTrue(java.util.Arrays.stream(runtime.endpoints().get(0).getUserIdentityTokens())
+          .anyMatch(token -> token.getTokenType() == UserTokenType.Anonymous),
+          "NoSecurity mode must ignore saved credentials unless username authentication is enabled");
+      assertTrue(Files.notExists(securityDirectory.resolve("server.der")),
+          "NoSecurity mode must not generate a server certificate");
+      assertTrue(Files.notExists(securityDirectory.resolve("server.pk8")),
+          "NoSecurity mode must not generate a private server key");
+      assertTrue(Files.notExists(securityDirectory.resolve("trust-list")),
+          "NoSecurity mode must not create or require a client trustlist");
+    } finally {
+      runtime.shutdown();
+      deleteRecursively(securityDirectory);
+    }
+  }
+
+  @Test
+  void noSecurityServerCanAuthenticateUsernameWithoutCreatingCertificateIdentity() throws Exception {
+    int port = availablePort();
+    Path securityDirectory = Files.createTempDirectory("pdi-opcua-server-no-security-auth-");
+    String username = "test-" + java.util.UUID.randomUUID();
+    String password = java.util.UUID.randomUUID().toString();
+    String namespace = "urn:test:pdi:no-security-auth:" + port;
+    OpcUaServerRuntime runtime = OpcUaServerRuntime.start("127.0.0.1", "127.0.0.1", port,
+        "/test/", namespace,
+        Collections.singletonList(new OpcUaPublishedVariable("Counter", "Counter", "Int32", "", "14")),
+        "None", "None", username, password, true, securityDirectory);
+    OpcUaClient client = null;
+    try {
+      assertTrue(runtime.endpoints().stream().anyMatch(endpoint ->
+          SecurityPolicy.None.getUri().equals(endpoint.getSecurityPolicyUri())
+              && endpoint.getSecurityMode() == MessageSecurityMode.None
+              && java.util.Arrays.stream(endpoint.getUserIdentityTokens())
+                  .anyMatch(token -> token.getTokenType() == UserTokenType.UserName)),
+          "NoSecurity endpoint must advertise username authentication when explicitly enabled");
+      client = noSecurityClient("opc.tcp://127.0.0.1:" + port + "/test/", username, password);
+      client.connect().get(15, TimeUnit.SECONDS);
+      UShort namespaceIndex = client.readNamespaceTable().getIndex(namespace);
+      assertNotNull(namespaceIndex);
+      assertEquals(14, client.readValue(0.0, TimestampsToReturn.Both,
+          new NodeId(namespaceIndex, "Counter")).get(10, TimeUnit.SECONDS).getValue().getValue());
+
+      OpcUaClient invalidClient = noSecurityClient("opc.tcp://127.0.0.1:" + port + "/test/",
+          username, java.util.UUID.randomUUID().toString());
+      try {
+        org.junit.jupiter.api.Assertions.assertThrows(java.util.concurrent.ExecutionException.class,
+            () -> invalidClient.connect().get(15, TimeUnit.SECONDS));
+      } finally {
+        try { invalidClient.disconnect().get(5, TimeUnit.SECONDS); } catch (Exception ignored) { }
+      }
+      assertTrue(Files.notExists(securityDirectory.resolve("server.der")));
+      assertTrue(Files.notExists(securityDirectory.resolve("server.pk8")));
+      assertTrue(Files.notExists(securityDirectory.resolve("trust-list")));
+    } finally {
+      if (client != null) {
+        try { client.disconnect().get(5, TimeUnit.SECONDS); } catch (Exception ignored) { }
+      }
+      runtime.shutdown();
+      deleteRecursively(securityDirectory);
+    }
+  }
+
+  @Test
+  void secureServerRequiresTrustedClientCertificateAndValidUsernamePassword() throws Exception {
+    int port = availablePort();
+    Path securityDirectory = Files.createTempDirectory("pdi-opcua-server-security-");
+    KeyPair clientKeyPair = SelfSignedCertificateGenerator.generateRsaKeyPair(2048);
+    X509Certificate clientCertificate = new SelfSignedCertificateBuilder(clientKeyPair)
+        .setCommonName("PDI OPC UA Test Client")
+        .setApplicationUri("urn:pentaho:pdi:opcua:client")
+        .setValidityPeriod(Period.ofDays(1))
+        .addDnsName("localhost")
+        .addIpAddress("127.0.0.1")
+        .build();
+    String username = "test-" + java.util.UUID.randomUUID();
+    String password = java.util.UUID.randomUUID().toString();
+    String namespace = "urn:test:pdi:secure-server:" + port;
+    Path trustedClients = securityDirectory.resolve("trust-list/trusted/certs");
+    Files.createDirectories(trustedClients);
+    Files.write(trustedClients.resolve("test-client.der"), clientCertificate.getEncoded());
+    OpcUaServerRuntime runtime = OpcUaServerRuntime.start("127.0.0.1", "127.0.0.1", port,
+        "/secure/", namespace,
+        Collections.singletonList(new OpcUaPublishedVariable("Counter", "Counter", "Int32", "", "9")),
+        "Basic256Sha256", "SignAndEncrypt", username, password, securityDirectory);
+    OpcUaClient validClient = secureClient(port, clientCertificate, clientKeyPair, username, password);
+    try {
+      assertTrue(runtime.endpoints().stream().anyMatch(endpoint ->
+          SecurityPolicy.Basic256Sha256.getUri().equals(endpoint.getSecurityPolicyUri())
+              && endpoint.getSecurityMode() == MessageSecurityMode.SignAndEncrypt),
+          "secure endpoint must announce the configured policy and mode");
+      validClient.connect().get(15, TimeUnit.SECONDS);
+      UShort namespaceIndex = validClient.readNamespaceTable().getIndex(namespace);
+      assertNotNull(namespaceIndex);
+      assertEquals(9, validClient.readValue(0.0, TimestampsToReturn.Both,
+          new NodeId(namespaceIndex, "Counter")).get(10, TimeUnit.SECONDS).getValue().getValue());
+
+      OpcUaClient invalidClient = secureClient(port, clientCertificate, clientKeyPair, username,
+          java.util.UUID.randomUUID().toString());
+      try {
+        java.util.concurrent.ExecutionException error = org.junit.jupiter.api.Assertions.assertThrows(
+            java.util.concurrent.ExecutionException.class,
+            () -> invalidClient.connect().get(15, TimeUnit.SECONDS));
+        assertTrue(error.toString().contains("ExecutionException"));
+      } finally {
+        try { invalidClient.disconnect().get(5, TimeUnit.SECONDS); } catch (Exception ignored) { }
+      }
+    } finally {
+      try { validClient.disconnect().get(5, TimeUnit.SECONDS); } catch (Exception ignored) { }
+      runtime.shutdown();
+      deleteRecursively(securityDirectory);
+    }
+  }
+
+  private static OpcUaClient secureClient(int port, X509Certificate certificate, KeyPair keyPair,
+      String username, String password) throws Exception {
+    ClientCertificateValidator testServerValidator = new ClientCertificateValidator() {
+      @Override public void validateCertificateChain(java.util.List<X509Certificate> chain) { }
+      @Override public void validateCertificateChain(java.util.List<X509Certificate> chain,
+          String applicationUri, String... hostnames) { }
+    };
+    return OpcUaClient.create("opc.tcp://127.0.0.1:" + port + "/secure/", endpoints -> endpoints.stream()
+        .filter(endpoint -> SecurityPolicy.Basic256Sha256.getUri().equals(endpoint.getSecurityPolicyUri()))
+        .filter(endpoint -> endpoint.getSecurityMode() == MessageSecurityMode.SignAndEncrypt)
+        .findFirst(), builder -> {
+          builder.setApplicationName(LocalizedText.english("PDI OPC UA Test Client"));
+          builder.setApplicationUri("urn:pentaho:pdi:opcua:client");
+          builder.setProductUri("urn:test:pdi:opcua:client");
+          builder.setCertificate(certificate);
+          builder.setKeyPair(keyPair);
+          builder.setCertificateValidator(testServerValidator);
+          builder.setIdentityProvider(new UsernameProvider(username, password, testServerValidator));
+          return builder.build();
+        });
+  }
+
+  private static OpcUaClient noSecurityClient(String endpoint, String username, String password) throws Exception {
+    return OpcUaClient.create(endpoint,
+        endpoints -> endpoints.stream()
+            .filter(endpointDescription -> SecurityPolicy.None.getUri()
+                .equals(endpointDescription.getSecurityPolicyUri()))
+            .filter(endpointDescription -> endpointDescription.getSecurityMode() == MessageSecurityMode.None)
+            .findFirst(),
+        builder -> {
+          builder.setApplicationName(LocalizedText.english("PDI no-security authentication test"));
+          builder.setIdentityProvider(new UsernameProvider(username, password));
+          return builder.build();
+        });
+  }
+
+  private static void deleteRecursively(Path directory) throws Exception {
+    if (!Files.exists(directory)) return;
+    try (java.util.stream.Stream<Path> paths = Files.walk(directory)) {
+      paths.sorted(java.util.Comparator.reverseOrder()).forEach(path -> {
+        try { Files.deleteIfExists(path); } catch (java.io.IOException ignored) { }
+      });
     }
   }
 

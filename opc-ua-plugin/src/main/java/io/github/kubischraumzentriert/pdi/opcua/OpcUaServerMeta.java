@@ -7,6 +7,7 @@ import org.pentaho.di.core.annotations.Step;
 import org.pentaho.di.core.database.DatabaseMeta;
 import org.pentaho.di.core.exception.KettleException;
 import org.pentaho.di.core.exception.KettleXMLException;
+import org.pentaho.di.core.encryption.Encr;
 import org.pentaho.di.core.xml.XMLHandler;
 import org.pentaho.di.trans.Trans;
 import org.pentaho.di.trans.TransMeta;
@@ -19,7 +20,7 @@ import org.pentaho.di.trans.step.StepMetaInterface;
 import org.w3c.dom.Node;
 
 @Step(id = "OpcUaServer", name = "OPC UA Server",
-    description = "OPC UA Server v0.9.2-SNAPSHOT: Publishes configured variables while the transformation is running.",
+    description = "OPC UA Server v0.9.5-SNAPSHOT: Publishes configured variables with secure transport or explicit no-security authentication.",
     categoryDescription = "i18n:org.pentaho.di.trans.step:BaseStep.Category.Output",
     image = "io/github/kubischraumzentriert/pdi/opcua/opcua-server.svg")
 public class OpcUaServerMeta extends BaseStepMeta implements StepMetaInterface {
@@ -29,6 +30,12 @@ public class OpcUaServerMeta extends BaseStepMeta implements StepMetaInterface {
   private String path;
   private String namespaceUri;
   private String sourceNodeIdField;
+  private String securityPolicy;
+  private String securityMode;
+  private String username;
+  private String password;
+  private boolean passwordVariable;
+  private boolean usernameAuthenticationWithoutTransportSecurity;
   private List<OpcUaPublishedVariable> variables;
 
   @Override public void setDefault() {
@@ -38,6 +45,12 @@ public class OpcUaServerMeta extends BaseStepMeta implements StepMetaInterface {
     path = "/pdi/";
     namespaceUri = "urn:pentaho:pdi:opcua:server";
     sourceNodeIdField = "";
+    securityPolicy = "Basic256Sha256";
+    securityMode = "SignAndEncrypt";
+    username = "";
+    password = "";
+    passwordVariable = false;
+    usernameAuthenticationWithoutTransportSecurity = false;
     variables = new ArrayList<>();
     variables.add(new OpcUaPublishedVariable("Sequence", "Sequence", "Int32", "", "0"));
   }
@@ -50,6 +63,14 @@ public class OpcUaServerMeta extends BaseStepMeta implements StepMetaInterface {
         .append(XMLHandler.addTagValue("path", path))
         .append(XMLHandler.addTagValue("namespaceUri", namespaceUri))
         .append(XMLHandler.addTagValue("sourceNodeIdField", sourceNodeIdField))
+        .append(XMLHandler.addTagValue("securityPolicy", securityPolicy))
+        .append(XMLHandler.addTagValue("securityMode", securityMode))
+        .append(XMLHandler.addTagValue("username", username))
+        .append(XMLHandler.addTagValue("password", password == null || password.isEmpty()
+            ? "" : Encr.encryptPasswordIfNotUsingVariables(password)))
+        .append(XMLHandler.addTagValue("passwordVariable", passwordVariable))
+        .append(XMLHandler.addTagValue("usernameAuthenticationWithoutTransportSecurity",
+            usernameAuthenticationWithoutTransportSecurity))
         .append(XMLHandler.openTag("variables"));
     for (OpcUaPublishedVariable variable : variables) {
       xml.append(XMLHandler.openTag("variable"))
@@ -72,6 +93,17 @@ public class OpcUaServerMeta extends BaseStepMeta implements StepMetaInterface {
     path = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "path"));
     namespaceUri = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "namespaceUri"));
     sourceNodeIdField = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "sourceNodeIdField"));
+    securityPolicy = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "securityPolicy"));
+    securityMode = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "securityMode"));
+    username = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "username"));
+    password = Encr.decryptPasswordOptionallyEncrypted(
+        XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "password")));
+    String storedPasswordVariable = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "passwordVariable"));
+    passwordVariable = storedPasswordVariable == null
+        ? password != null && password.matches("\\$\\{[A-Za-z0-9_.-]+}")
+        : PdiXmlBoolean.parse(storedPasswordVariable);
+    String storedNoSecurityAuthentication = XMLHandler.getNodeValue(
+        XMLHandler.getSubNode(stepNode, "usernameAuthenticationWithoutTransportSecurity"));
     variables = new ArrayList<>();
     Node variableList = XMLHandler.getSubNode(stepNode, "variables");
     if (variableList != null) {
@@ -91,6 +123,13 @@ public class OpcUaServerMeta extends BaseStepMeta implements StepMetaInterface {
     if (path == null) path = "/pdi/";
     if (namespaceUri == null) namespaceUri = "urn:pentaho:pdi:opcua:server";
     if (sourceNodeIdField == null) sourceNodeIdField = "";
+    if (securityPolicy == null) securityPolicy = "Basic256Sha256";
+    if (securityMode == null) securityMode = "SignAndEncrypt";
+    if (username == null) username = "";
+    if (password == null) password = "";
+    usernameAuthenticationWithoutTransportSecurity = storedNoSecurityAuthentication == null
+        ? "None".equals(securityPolicy) && !username.isEmpty() && !password.isEmpty()
+        : PdiXmlBoolean.parse(storedNoSecurityAuthentication);
   }
 
   @Override public StepInterface getStep(StepMeta stepMeta, StepDataInterface stepData,
@@ -118,6 +157,22 @@ public class OpcUaServerMeta extends BaseStepMeta implements StepMetaInterface {
   void setNamespaceUri(String value) { namespaceUri = value; }
   String getSourceNodeIdField() { return sourceNodeIdField; }
   void setSourceNodeIdField(String value) { sourceNodeIdField = value == null ? "" : value.trim(); }
+  String getSecurityPolicy() { return securityPolicy; }
+  void setSecurityPolicy(String value) { securityPolicy = value; }
+  String getSecurityMode() { return securityMode; }
+  void setSecurityMode(String value) { securityMode = value; }
+  String getUsername() { return username; }
+  void setUsername(String value) { username = value == null ? "" : value.trim(); }
+  String getPassword() { return password; }
+  void setPassword(String value) { password = value == null ? "" : value; }
+  boolean isPasswordVariable() { return passwordVariable; }
+  void setPasswordVariable(boolean value) { passwordVariable = value; }
+  boolean isUsernameAuthenticationWithoutTransportSecurity() {
+    return usernameAuthenticationWithoutTransportSecurity;
+  }
+  void setUsernameAuthenticationWithoutTransportSecurity(boolean value) {
+    usernameAuthenticationWithoutTransportSecurity = value;
+  }
   List<OpcUaPublishedVariable> getVariables() { return variables; }
   void setVariables(List<OpcUaPublishedVariable> value) { variables = new ArrayList<>(value); }
 }

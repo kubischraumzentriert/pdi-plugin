@@ -30,6 +30,7 @@
     <partitioning><method>none</method><schema_name/></partitioning>
     <bindAddress>127.0.0.1</bindAddress><advertisedHost>127.0.0.1</advertisedHost>
     <port>${OPCUA_SERVER_TEST_PORT}</port><path>/test/</path><namespaceUri>urn:pentaho:pdi:opcua:server:test</namespaceUri>
+    <securityPolicy>None</securityPolicy><securityMode>None</securityMode><username/><password/><passwordVariable>N</passwordVariable>
     <sourceNodeIdField>node_id</sourceNodeIdField>
     <variables>
       <variable><nodeId>Temperature</nodeId><sourceNodeId>ns=2;s=Temperature</sourceNodeId><browseName>Temperature</browseName><dataType>Int32</dataType><inputField>value_native</inputField><initialValue>0</initialValue></variable>

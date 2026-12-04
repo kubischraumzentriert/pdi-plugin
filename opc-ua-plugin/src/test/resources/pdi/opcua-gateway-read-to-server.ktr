@@ -27,6 +27,7 @@
     <partitioning><method>none</method><schema_name/></partitioning>
     <bindAddress>127.0.0.1</bindAddress><advertisedHost>127.0.0.1</advertisedHost>
     <port>${OPCUA_SERVER_TEST_PORT}</port><path>/gateway/</path><namespaceUri>urn:pentaho:pdi:opcua:gateway:test</namespaceUri>
+    <securityPolicy>None</securityPolicy><securityMode>None</securityMode><username/><password/><passwordVariable>N</passwordVariable>
     <sourceNodeIdField>node_id</sourceNodeIdField>
     <variables>
       <variable><nodeId>Sequence</nodeId><sourceNodeId>Sequence</sourceNodeId><browseName>Sequence</browseName><dataType>UInt64</dataType><inputField>value_native</inputField><initialValue>0</initialValue></variable>

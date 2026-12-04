@@ -29,25 +29,45 @@ final class OpcUaServerStep extends BaseStep {
       String path = normalizePath(environmentSubstitute(meta.getPath()));
       String namespaceUri = environmentSubstitute(meta.getNamespaceUri()).trim();
       String sourceNodeIdField = environmentSubstitute(meta.getSourceNodeIdField()).trim();
+      String policy = environmentSubstitute(meta.getSecurityPolicy()).trim();
+      String mode = environmentSubstitute(meta.getSecurityMode()).trim();
+      String username = environmentSubstitute(meta.getUsername()).trim();
+      String password = environmentSubstitute(meta.getPassword());
+      boolean usernameAuthenticationWithoutTransportSecurity =
+          meta.isUsernameAuthenticationWithoutTransportSecurity();
       List<OpcUaPublishedVariable> variables = substituteVariables(meta.getVariables());
-      validateConfiguration(bindAddress, advertisedHost, port, namespaceUri, sourceNodeIdField, variables);
+      validateConfiguration(bindAddress, advertisedHost, port, namespaceUri, sourceNodeIdField, variables,
+          policy, mode, username, password, usernameAuthenticationWithoutTransportSecurity);
       data.runtime = OpcUaServerRuntime.start(bindAddress, advertisedHost, port, path,
-          namespaceUri, variables);
+          namespaceUri, variables, policy, mode, username, password,
+          usernameAuthenticationWithoutTransportSecurity,
+          OpcUaServerRuntime.defaultSecurityDirectory());
       data.serverStarted = true;
       data.inputIndexes = new LinkedHashMap<>();
       data.sourceToPublishedNodeIds = new LinkedHashMap<>();
       data.sourceNodeIdField = sourceNodeIdField;
       logBasic("OPC UA Server started at opc.tcp://" + advertisedHost + ":" + port + path
           + " with namespace " + namespaceUri + " and " + variables.size() + " read-only variable(s)."
+          + " SecurityPolicy=" + policy + ", mode=" + mode
+          + ("None".equals(policy)
+              ? (usernameAuthenticationWithoutTransportSecurity
+                  ? ", username authentication enabled WITHOUT transport encryption"
+                  : ", anonymous access (test mode)")
+              : ", username authentication enabled; certificate="
+                  + OpcUaServerRuntime.certificatePath(OpcUaServerRuntime.defaultSecurityDirectory()))
           + (sourceNodeIdField.isEmpty() ? "" : " Input mapping by field '" + sourceNodeIdField + "'."));
-      if (!isLoopback(bindAddress)) {
-        logBasic("SECURITY WARNING: This server currently uses SecurityPolicy None and anonymous access. "
-            + "It is reachable from the configured network; use only in a controlled test network.");
+      if ("None".equals(policy)) {
+        logBasic(usernameAuthenticationWithoutTransportSecurity
+            ? "SECURITY WARNING: SecurityPolicy None sends username/password credentials without encryption. "
+                + "They are visible to network observers. Use only on loopback or inside a trusted encrypted VPN."
+            : "SECURITY WARNING: SecurityPolicy None exposes OPC UA traffic without encryption or login. "
+                + "Use it only for local testing; do not bind this endpoint to an untrusted network.");
       }
       return true;
     } catch (Exception e) {
       logError("Could not start OPC UA Server. Check the bind address, port availability, namespace URI, "
-          + "variable definitions, and the endpoint path.", e);
+          + "variable definitions, endpoint path, credentials, server certificate identity, and trusted-client "
+          + "certificate directory. Secure clients must trust the server certificate.", e);
       shutdown(data);
       return false;
     }
@@ -193,9 +213,27 @@ final class OpcUaServerStep extends BaseStep {
   }
 
   private static void validateConfiguration(String bindAddress, String host, int port,
-      String namespaceUri, String sourceNodeIdField, List<OpcUaPublishedVariable> variables) {
+      String namespaceUri, String sourceNodeIdField, List<OpcUaPublishedVariable> variables,
+      String policy, String mode, String username, String password,
+      boolean usernameAuthenticationWithoutTransportSecurity) {
     if (bindAddress.isEmpty() || host.isEmpty()) throw new IllegalArgumentException("Bind address and advertised host are required.");
     if (port < 1 || port > 65535) throw new IllegalArgumentException("Port must be between 1 and 65535.");
+    boolean noSecurity = "None".equals(policy);
+    if (noSecurity && !"None".equals(mode)) {
+      throw new IllegalArgumentException("SecurityPolicy None requires Message security mode None.");
+    }
+    if (!noSecurity && ("None".equals(mode) || mode.isEmpty())) {
+      throw new IllegalArgumentException("A secure SecurityPolicy requires Sign or SignAndEncrypt.");
+    }
+    boolean usernameAuthentication = !noSecurity || usernameAuthenticationWithoutTransportSecurity;
+    if (usernameAuthentication && (username.isEmpty() || password.isEmpty())) {
+      throw new IllegalArgumentException("Username/password authentication requires both values. "
+          + "For an environment variable, enter its reference such as ${OPCUA_SERVER_PASSWORD}.");
+    }
+    if (usernameAuthentication && password.matches("\\$\\{[A-Za-z0-9_.-]+}")) {
+      throw new IllegalArgumentException("The configured OPC UA server password variable is unresolved. "
+          + "Provide it to the PDI process environment before starting the transformation.");
+    }
     if (!namespaceUri.startsWith("urn:") && !namespaceUri.startsWith("http://")
         && !namespaceUri.startsWith("https://")) {
       throw new IllegalArgumentException("Namespace URI must start with urn:, http://, or https://.");
@@ -240,8 +278,4 @@ final class OpcUaServerStep extends BaseStep {
     return path;
   }
 
-  private static boolean isLoopback(String address) {
-    return "localhost".equalsIgnoreCase(address) || "127.0.0.1".equals(address)
-        || "::1".equals(address) || "0:0:0:0:0:0:0:1".equals(address);
-  }
 }

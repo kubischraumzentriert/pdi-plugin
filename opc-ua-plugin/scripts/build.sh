@@ -23,7 +23,7 @@ if [[ ! -x "$java_home/bin/jar" ]]; then
   echo "JDK 11 not found. Set PDI_JAVA_HOME to a JDK 11 installation." >&2
   exit 1
 fi
-for required_jar in kettle-core kettle-engine kettle-ui-swt; do
+for required_jar in kettle-core kettle-engine kettle-ui-swt pentaho-encryption-support; do
   if [[ ! -f "$pdi_home/lib/${required_jar}-9.4.0.0-343.jar" ]]; then
     echo "PDI 9.4.0.0-343 not found under PDI_HOME=$pdi_home" >&2
     exit 1
@@ -59,6 +59,7 @@ install_local_jar() {
 install_local_jar pentaho-kettle kettle-core 9.4.0.0-343 "$pdi_home/lib/kettle-core-9.4.0.0-343.jar"
 install_local_jar pentaho-kettle kettle-engine 9.4.0.0-343 "$pdi_home/lib/kettle-engine-9.4.0.0-343.jar"
 install_local_jar pentaho-kettle kettle-ui-swt 9.4.0.0-343 "$pdi_home/lib/kettle-ui-swt-9.4.0.0-343.jar"
+install_local_jar pentaho-kettle pentaho-encryption-support 9.4.0.0-343 "$pdi_home/lib/pentaho-encryption-support-9.4.0.0-343.jar"
 install_local_jar org.eclipse.platform org.eclipse.swt 3.121.0 "$work_dir/pdi-swt-compile.jar"
 
 JAVA_HOME="$java_home" "$maven" -f "$repo_dir/pom.xml" \
