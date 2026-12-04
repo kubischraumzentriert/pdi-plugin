@@ -4,7 +4,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.github.kubischraumzentriert</groupId>
   <artifactId>pdi-opcua-plugin</artifactId>
-  <version>0.7.0-SNAPSHOT</version>
+  <version>0.9.2-SNAPSHOT</version>
   <name>PDI OPC UA Plugin</name>
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -34,6 +34,13 @@
       <groupId>org.eclipse.milo</groupId><artifactId>sdk-client</artifactId><version>${milo.version}</version>
       <exclusions>
         <!-- PDI supplies SLF4J; bundling another API copy breaks its plugin classloader. -->
+        <exclusion><groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId></exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.milo</groupId><artifactId>sdk-server</artifactId><version>${milo.version}</version>
+      <exclusions>
+        <!-- PDI supplies SLF4J; keep the server SDK aligned with the plugin classloader. -->
         <exclusion><groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId></exclusion>
       </exclusions>
     </dependency>

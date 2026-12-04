@@ -2,7 +2,7 @@
 
 **Stand:** 3. Dezember 2026
 
-**Status:** bestätigter Anwendungsfall; Architektur und Implementierung noch zu untersuchen
+**Status:** Nutzer möchte mit der Entwicklung beginnen; Architekturvorschlag in [ADR-008](../docs/adr/ADR-008-opcua-server-step.md) ist Proposed und noch nicht als dauerhaft angenommen.
 
 ## Zielbild
 
@@ -13,13 +13,13 @@ Maschinen-OPC-UA-Server → OPC UA Read → PDI-Transformation/Normalisierung
                          → OPC-UA-Server in PDI → übergeordnetes System
 ```
 
-Die Transformation kann Namen und Einheiten vereinheitlichen, Werte skalieren und ausgewählte Maschinendaten unter stabilen NodeIds neu veröffentlichen. Die bestehende Read-/Write-Clientfunktion bleibt ein eigener Plugin-Bereich; der OPC-UA-Server erhält ein separates PDI-Plugin beziehungsweise Maven-Modul.
+Die Transformation kann Namen und Einheiten vereinheitlichen, Werte skalieren und ausgewählte Maschinendaten unter stabilen NodeIds neu veröffentlichen. Die bestehende Read-/Write-Clientfunktion bleibt ein eigener Plugin-Bereich; der OPC-UA-Server erhält nach aktuellem Vorschlag ein separates PDI-Plugin-Verzeichnis und einen eigenen Build.
 
 ## Vorgeschlagene Laufzeit
 
 - Ein Server-Step konsumiert Zeilen aus vorgelagerten PDI-Steps und aktualisiert die ihm zugeordneten OPC-UA-Variablen.
 - Die Namespace- und NodeId-Zuordnung wird explizit konfiguriert. Eingangszeilen dürfen nicht unkontrolliert neue Serverknoten anlegen.
-- Der Step startet den Server während der Transformation und stoppt ihn beim Stoppen beziehungsweise Beenden der Transformation.
+- Der Step startet den Server während der Transformation und stoppt ihn beim Stoppen beziehungsweise Beenden der Transformation. Nach Ende eines endlichen Eingangs hält er den Server bis zum expliziten Transformationsstopp aktiv.
 - Die Transformation muss während der Bereitstellung aktiv bleiben. Zu prüfen ist ein klarer Wartezustand, auch wenn ein vorgelagerter Datenstrom vorübergehend keine Zeilen liefert oder endet.
 - Veröffentlichte Variablen sollen Wert, Quellzeit und OPC-UA-Status/Qualität tragen. Bei Verbindungsausfall darf ein letzter Wert nicht stillschweigend wie ein aktueller Wert erscheinen.
 
@@ -36,8 +36,8 @@ Eclipse Milo stellt Client- und Server-SDKs bereit. Das aktuelle Plugin nutzt Mi
 
 ## Umsetzungsschritte
 
-1. Knotenmodell, Mapping aus PDI-Zeilen, Datentypen, Qualität/Zeitstempel und Server-Lebenszyklus festlegen.
-2. Separates PDI-Server-Plugin mit sicherem Endpoint und zunächst nur lesbaren Knoten entwerfen.
+1. Knotenmodell, Mapping aus PDI-Zeilen, Datentypen, Qualität/Zeitstempel und Server-Lebenszyklus festlegen. Ein erster Vorschlag steht in ADR-008.
+2. OPC UA Server-Step im bestehenden Plugin mit ausdrücklich deklarierten, zunächst nur lesbaren Knoten umsetzen. Der erste lokale MVP nutzt `None`/anonym und Loopback; sichere Endpoints, Benutzer, Serveridentität und Trustlist sind Produktionsvoraussetzungen für einen späteren Ausbau.
 3. Gegen einen lokalen OPC-UA-Client prüfen: Browse, Read, Aktualisierung, Stale-/Bad-Status, Stop/Neustart und Zugriffsbeschränkung.
 4. Plattformbuilds und Transformationstest auf Windows und Linux ergänzen. Keine produktiven Maschinenwerte oder Zertifikate als Testdaten einchecken.
 

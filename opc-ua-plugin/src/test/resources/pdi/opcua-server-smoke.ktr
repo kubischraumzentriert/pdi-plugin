@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>OPC UA Server Mapping Regression</name><description>Maps multiple source NodeIds to the matching published variables.</description>
+    <extended_description/><trans_version/><trans_type>Normal</trans_type><directory>/</directory>
+    <parameters><parameter><name>OPCUA_SERVER_TEST_PORT</name><default_value>4845</default_value><description>Isolated local test port.</description></parameter></parameters>
+    <log><read/><write/><input/><output/><update/><connection/><table/><field/><log/></log>
+    <maxdate><connection/><table/><field/><offset>0.0</offset><diff>0.0</diff></maxdate>
+    <size_rowset>10000</size_rowset><sleep_time_empty>50</sleep_time_empty><feedback_shown>Y</feedback_shown>
+    <use_batchid>Y</use_batchid><created_user>Codex regression</created_user><created_date>2026/12/03 00:00:00.000</created_date>
+    <modified_user>Codex regression</modified_user><modified_date>2026/12/03 00:00:00.000</modified_date>
+  </info>
+  <step>
+    <name>Server input values</name><type>DataGrid</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <fields>
+      <field><name>node_id</name><type>String</type><format/><currency/><decimal/><group/><length>120</length><precision>-1</precision><set_empty_string>N</set_empty_string></field>
+      <field><name>value_native</name><type>Integer</type><format/><currency/><decimal/><group/><length>10</length><precision>0</precision><set_empty_string>N</set_empty_string></field>
+    </fields>
+    <data>
+      <line><item>ns=2;s=Temperature</item><item>21</item></line>
+      <line><item>ns=2;s=Pressure</item><item>101</item></line>
+      <line><item>ns=2;s=Temperature</item><item>22</item></line>
+    </data>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>100</xloc><yloc>170</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>OPC UA Server</name><type>OpcUaServer</type><description/><distribute>N</distribute><custom_distribution/><copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <bindAddress>127.0.0.1</bindAddress><advertisedHost>127.0.0.1</advertisedHost>
+    <port>${OPCUA_SERVER_TEST_PORT}</port><path>/test/</path><namespaceUri>urn:pentaho:pdi:opcua:server:test</namespaceUri>
+    <sourceNodeIdField>node_id</sourceNodeIdField>
+    <variables>
+      <variable><nodeId>Temperature</nodeId><sourceNodeId>ns=2;s=Temperature</sourceNodeId><browseName>Temperature</browseName><dataType>Int32</dataType><inputField>value_native</inputField><initialValue>0</initialValue></variable>
+      <variable><nodeId>Pressure</nodeId><sourceNodeId>ns=2;s=Pressure</sourceNodeId><browseName>Pressure</browseName><dataType>Int32</dataType><inputField>value_native</inputField><initialValue>0</initialValue></variable>
+    </variables>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>170</xloc><yloc>170</yloc><draw>Y</draw></GUI>
+  </step>
+  <order><hop><from>Server input values</from><to>OPC UA Server</to><enabled>Y</enabled></hop></order>
+  <step_error_handling/><slave-step-copy-partition-distribution/><slave_transformation>N</slave_transformation><attributes/>
+</transformation>

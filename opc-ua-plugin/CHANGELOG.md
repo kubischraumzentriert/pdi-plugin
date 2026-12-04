@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `0.9.2-SNAPSHOT`: Leere Startwerte im OPC-UA-Server-Step erhalten einen passenden typisierten Anfangswert (z. B. `0` für `Int32`/`Int64`). Dadurch kann ein numerischer Server-Knoten starten, bevor die erste Read-Zeile eintrifft. Die Read-zu-Server-Regression prüft außerdem, dass auch das Textfeld `value` als `Int32` konvertiert und veröffentlicht wird.
+- `0.9.2-SNAPSHOT`: Der Server-Step kann die fest ausgewählten NodeIds eines OPC-UA-Read-Steps importieren. Er fragt die Quelltypen direkt am OPC-UA-Server ab und richtet das Mapping auf `node_id` und `value_native` ein. Vorhandene Zuordnungen bleiben erhalten; dieselbe Quell-NodeId aktualisiert Datentyp und Anzeigename. Dynamische NodeIds aus Eingangszeilen bleiben manuell zu konfigurieren.
+- `0.9.1-SNAPSHOT`: Die Datentyp-Auswahlliste im OPC-UA-Server-Step schließt den Tabelleneditor nicht mehr beim Öffnen des Drop-downs. Die Spoon-Step-Beschreibung und Dialogtitel zeigen den Stand 0.9.1.
+
+- `0.9.0-SNAPSHOT`: Server-Step kann Read-Zeilen anhand der eingehenden NodeId genau einer veröffentlichten Variablen zuordnen. Der Dialog schlägt Schemafelder des Vorgänger-Steps für NodeId- und Wertzuordnung vor; die Read-Preview zeigt Anzeigename und technischen Feldnamen zusammen. Pan-Regressionen prüfen sowohl mehrere Source-NodeIds mit getrennten Zielwerten als auch den laufenden Gateway-Pfad `OPC UA Read → OPC UA Server` gegen den Testsimulator.
+
+- `0.8.0-SNAPSHOT`: erster `OPC UA Server`-Step im bestehenden Plugin. Er stellt eine explizit konfigurierte Variablenliste in einem eigenen Namespace lesbar bereit, nimmt typisierte Startwerte an und aktualisiert zugeordnete Knoten aus PDI-Eingangszeilen. Das erste Sicherheitsprofil ist bewusst auf `None`/anonym begrenzt und standardmäßig an Loopback gebunden; sichere Endpoints und Zertifikatsverwaltung bleiben offene Folgearbeit. 43 Unit-/Regressionstests bestehen; ein Pan-Smoke-Test bestätigt Variablen-Update aus Eingangszeilen sowie Browse/Read durch einen externen Client.
+
 - Entwicklungsstand `0.7.0-SNAPSHOT`: Der Write-Step bietet Browse mit Einzelknotenauswahl, eine manuelle Einzelwert-Schreibweise und weiterhin zeilenbasierte Eingabefelder. Gebrowste NodeIds werden mit Namespace-URI gespeichert. Die Verbindung nutzt die Write-Sicherheitseinstellungen und liefert dieselbe strukturierte Diagnose wie der Read-Browser. Legacy-KTRs ohne `writeMode` bleiben im Eingangszeilenmodus.
 
 - Entwicklungsstand `0.6.1-SNAPSHOT`: Secure-Mode-Testserver veröffentlicht dieselbe Application-URI, die im URI-SAN seines Serverzertifikats steht. Die `Bad_CertificateUriInvalid`-Diagnose unterscheidet jetzt URI-Abweichungen auf Client- und Serverseite. Der Write-Pan-Runner kann optional mit einem explizit vertrauten Serverzertifikat statt Trust-All prüfen.

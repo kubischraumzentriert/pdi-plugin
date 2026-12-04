@@ -4,13 +4,15 @@ Ein Pentaho Data Integration Plugin für OPC UA auf Basis von Eclipse Milo.
 
 ## Status
 
-Release **0.1.0** des Steps **OPC UA Read** unterstützt Einzel-Lesevorgang, Polling und optionalen Trigger-Modus über eine Milo-Subscription. Der aktuelle Entwicklungsstand **0.7.0-SNAPSHOT** ergänzt im **OPC UA Write**-Step einen Einzelknotenmodus mit Browse-Auswahl sowie manuellem Wert und Datentyp. Alternativ kann der Step die bestehende Zuordnung von NodeId, Wert und Datentyp aus Eingangszeilen verwenden. Der Read-Step bietet Wiederverbindung, typisierte Ausgabefelder, dynamische NodeId-Eingabe, Sammel-Lesen und Browse-Suche. Zielumgebung ist PDI CE 9.4.0.0-343 mit Java 11; Status und Prüfnachweise stehen in [CHANGELOG.md](CHANGELOG.md) und im [Statusanker](statusanker.md).
+Release **0.1.0** des Steps **OPC UA Read** unterstützt Einzel-Lesevorgang, Polling und optionalen Trigger-Modus über eine Milo-Subscription. Der Entwicklungsstand **0.9.2-SNAPSHOT** ergänzt den **OPC UA Server**-Step: Er veröffentlicht eine im Dialog definierte Variablenliste und ordnet eingehende Read-Zeilen anhand der Quell-NodeId der passenden Server-Variablen zu. Der Dialog bietet Feldvorschläge aus dem Vorgänger-Step; die Read-Preview zeigt Anzeigenamen und technische Feldnamen. Leere Startwerte werden typgerecht initialisiert, beispielsweise mit `0` für numerische Variablen. Der Server bleibt bis zum Stop der Transformation aktiv. Im ersten Schritt gibt es ein generisches eigenes Namespace, noch keine Companion-Spezifikation. Der **OPC UA Write**-Step bietet Browse-Auswahl und manuelles Schreiben eines Knotens sowie eine Zuordnung aus Eingangszeilen. Zielumgebung ist PDI CE 9.4.0.0-343 mit Java 11; Status und Prüfnachweise stehen in [CHANGELOG.md](CHANGELOG.md) und im [Statusanker](statusanker.md).
 
 Das GitHub-Sammelrepository ist [`kubischraumzentriert/pdi-plugin`](https://github.com/kubischraumzentriert/pdi-plugin). Dort liegt dieses Plugin in `opc-ua-plugin/`; der Testserver liegt daneben in `opc-ua-server/`.
 
 ## Funktionen
 
 - **OPC UA Write** ist ein eigener Step, getrennt vom Read-Step. Im Einzelknotenmodus wählst du eine Variable per Browse aus und gibst den Wert und Datentyp an; genau ein Write wird pro Transformation ausgeführt. Alternativ verwendet der Eingangszeilenmodus NodeId, optional Namespace, Wert und Datentyp je Zeile aus dem Vorgänger-Step. Beide Modi liefern `opcua_write_node_id`, `opcua_write_data_type`, `opcua_write_status` und `opcua_write_success`. Browse verwendet dieselben Sicherheitsdaten wie der Write-Step und zeigt erfolgreiche Verbindung sowie strukturierte Fehlerdiagnosen. Details und Grenzen: [ADR-007](../docs/adr/ADR-007-separater-opcua-write-step.md).
+
+- **OPC UA Server** veröffentlicht ausdrücklich definierte, lesbare Variablen unter `Objects → PDI`. Je Tabellenzeile legst du NodeId, Anzeigename, OPC-UA-Datentyp, Wertefeld, Startwert und optional die zugehörige Quell-NodeId fest. Über ein Eingangs-NodeId-Feld aktualisiert jede Zeile genau die passende Servervariable. Felder des Vorgänger-Steps werden vorgeschlagen. Nur konfigurierte NodeIds werden angelegt; Eingangszeilen können keine neuen Knoten erzeugen. Das erste Informationsmodell ist generisch; Companion-Spezifikationen können später optional ergänzt werden. Laufzeit- und Sicherheitsgrenzen stehen in [OPC UA Server-Step](docs/opcua-server-step.md) und [ADR-008](../docs/adr/ADR-008-opcua-server-step.md).
 
 - Der Dialog ist in **Verbindung & Lesen**, **Trigger & Subscription** und **Sicherheit** gegliedert.
 - Endpoint, Namespace-URI und kommaseparierte String-NodeIds sind konfigurierbar. Polling ist optional: aus bedeutet ein Durchlauf; an bedeutet eine positive Polling-Anzahl oder `0` für unbegrenzte Durchläufe, mit Intervall dazwischen.
@@ -38,6 +40,8 @@ Das GitHub-Sammelrepository ist [`kubischraumzentriert/pdi-plugin`](https://gith
 - JDK 11 für den Build (System-Java muss nicht geändert werden)
 - Maven 3.6 oder neuer und Netzwerkzugriff auf Maven Central
 - Die SWT-Datei der lokalen PDI-Installation für Windows x64 oder Linux x86_64
+
+Die lokale zentrale Maven-Installation wird mit `mvn` aufgerufen. Für PDI 9.4 muss der Build trotzdem JDK 11 verwenden; die globale Maven-Installation ändert die aktive Java-Version nicht.
 
 ## Lokale Installation
 

@@ -13,6 +13,7 @@ import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Display;
+import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.TableColumn;
@@ -70,18 +71,24 @@ final class OpcUaPreviewDialog {
     table.setHeaderVisible(true);
     table.setLinesVisible(true);
     table.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
-    addColumn("NodeId", 220);
-    addColumn("Wert", 240);
-    addColumn("Status", 250);
-    addColumn("Quellzeitstempel", 290);
-    addColumn("Datentyp", 120);
+    addColumn("NodeId (node_id)", 220);
+    addColumn("Wert (value)", 240);
+    addColumn("Status (status)", 250);
+    addColumn("Quellzeitstempel (source_timestamp)", 290);
+    addColumn("Datentyp (value_type)", 150);
+
+    Label mappingNote = new Label(shell, SWT.WRAP);
+    mappingNote.setText("Die deutschen Überschriften sind Anzeigenamen. Für nachfolgende Steps heißen die Felder "
+        + "node_id, value, value_native, value_type, status, source_timestamp, source_time und capture_id. "
+        + "Für typisierte Werte im OPC UA Server ist value_native meist die passende Werte-Spalte.");
+    mappingNote.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
 
     Button close = new Button(shell, SWT.PUSH);
     close.setText("Schließen");
     close.setLayoutData(new GridData(SWT.END, SWT.CENTER, false, false));
     close.addListener(SWT.Selection, event -> shell.close());
     shell.addListener(SWT.Dispose, event -> disconnect());
-    shell.setSize(1180, 480);
+    shell.setSize(1180, 520);
     shell.open();
     loadRows();
 
