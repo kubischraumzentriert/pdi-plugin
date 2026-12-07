@@ -6,8 +6,44 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.eclipse.milo.opcua.stack.core.types.builtin.NodeId;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
+import org.pentaho.di.core.row.RowMeta;
+import org.pentaho.di.core.row.value.ValueMetaBoolean;
+import org.pentaho.di.core.row.value.ValueMetaDate;
+import org.pentaho.di.core.row.value.ValueMetaInteger;
+import org.pentaho.di.core.row.value.ValueMetaNumber;
+import org.pentaho.di.core.row.value.ValueMetaString;
 
 class OpcUaServerVariableImporterTest {
+  @Test
+  void importsEveryGenericInputFieldInOrderWithItsPdiType() {
+    RowMeta fields = new RowMeta();
+    fields.addValueMeta(new ValueMetaString("asset"));
+    fields.addValueMeta(new ValueMetaInteger("sequence"));
+    fields.addValueMeta(new ValueMetaNumber("temperature"));
+    fields.addValueMeta(new ValueMetaBoolean("active"));
+    fields.addValueMeta(new ValueMetaDate("captured_at"));
+
+    java.util.List<OpcUaPublishedVariable> imported = OpcUaServerVariableImporter.fromInputFields(fields);
+
+    assertEquals(5, imported.size());
+    assertEquals("asset", imported.get(0).getNodeId());
+    assertEquals("asset", imported.get(0).getBrowseName());
+    assertEquals("String", imported.get(0).getDataType());
+    assertEquals("asset", imported.get(0).getInputField());
+    assertEquals("", imported.get(0).getSourceNodeId());
+    assertEquals("Int64", imported.get(1).getDataType());
+    assertEquals("Double", imported.get(2).getDataType());
+    assertEquals("Boolean", imported.get(3).getDataType());
+    assertEquals("DateTime", imported.get(4).getDataType());
+  }
+
+  @Test
+  void rejectsAnUpstreamStepWithoutFields() {
+    IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+        () -> OpcUaServerVariableImporter.fromInputFields(new RowMeta()));
+    assertEquals(true, error.getMessage().contains("keine importierbaren Felder"));
+  }
+
   @Test
   void mapsOpcUaBuiltinScalarTypesToServerTypes() {
     assertEquals("Boolean", OpcUaServerVariableImporter.dataTypeName(new NodeId(0, 1)));

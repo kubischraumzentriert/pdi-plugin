@@ -7,6 +7,7 @@ import java.util.concurrent.TimeUnit;
 import org.eclipse.milo.opcua.stack.core.AttributeId;
 import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue;
 import org.eclipse.milo.opcua.stack.core.types.builtin.NodeId;
+import org.eclipse.milo.opcua.stack.core.types.builtin.StatusCode;
 import org.eclipse.milo.opcua.stack.core.types.enumerated.TimestampsToReturn;
 import org.eclipse.milo.opcua.stack.core.types.structured.ReadValueId;
 import org.pentaho.di.core.exception.KettleException;
@@ -36,6 +37,16 @@ final class OpcUaReadStep extends BaseStep {
       data.triggerMode = meta.isTriggerEnabled();
       data.batchReadEnabled = meta.isBatchReadEnabled() && !data.triggerMode;
       data.dynamicNodeIds = meta.isNodeIdsFromInput();
+      data.routeBadStatusToError = meta.isRouteBadStatusToError();
+      data.routeUncertainStatusToError = meta.isRouteUncertainStatusToError();
+      data.reportCaptureGaps = meta.isReportCaptureGaps();
+      if (OpcUaReadDiagnostics.requiresErrorPath(data.routeBadStatusToError,
+          data.routeUncertainStatusToError, data.reportCaptureGaps)
+          && (getStepMeta() == null || !getStepMeta().isDoingErrorHandling())) {
+        logError("OPC UA error routing or capture-gap reporting is enabled, but this step has no PDI error-handling target. "
+            + "Add an error hop in the transformation or disable these options.");
+        return false;
+      }
       String configuredPollCount = environmentSubstitute(meta.getPollCount()).trim();
       String configuredInterval = environmentSubstitute(data.triggerMode
           ? meta.getTriggerPublishingIntervalMs() : meta.getPollingIntervalMs()).trim();
@@ -143,7 +154,7 @@ final class OpcUaReadStep extends BaseStep {
             .get(15, TimeUnit.SECONDS);
       }
       if (data.nodeIndex == 0) data.currentCaptureId = String.valueOf(data.completedPolls + 1);
-      putOutputRow(data, data.nodeIndex, specification, nodeId, value, data.currentCaptureId);
+      putMeasurementRow(data, data.nodeIndex, specification, nodeId, value, data.currentCaptureId);
 
       data.nodeIndex++;
       if (data.nodeIndex >= data.nodeIds.length) {
@@ -190,13 +201,7 @@ final class OpcUaReadStep extends BaseStep {
   private boolean processTriggerRow(OpcUaReadData data) throws Exception {
     if (data.currentSnapshot == null) {
       data.currentSnapshot = data.triggerReader.nextSnapshot(500);
-      long dropped = data.triggerReader.getDroppedEventCount();
-      if (dropped > data.reportedDroppedTriggerEvents) {
-        logError("OPC UA trigger subscription queue overflow: "
-            + (dropped - data.reportedDroppedTriggerEvents)
-            + " trigger event(s) were coalesced because the step could not keep up.");
-        data.reportedDroppedTriggerEvents = dropped;
-      }
+      reportDroppedTriggerEvents(data);
       if (data.currentSnapshot == null) {
         long now = System.currentTimeMillis();
         if (now - data.lastConnectivityCheckMs >= 5_000) {
@@ -213,7 +218,7 @@ final class OpcUaReadStep extends BaseStep {
     DataValue value = data.currentSnapshot[index];
     String specification = data.nodeIds[index].trim();
     NodeId nodeId = data.resolvedNodeIds[index];
-    putOutputRow(data, index, specification, nodeId, value, data.currentCaptureId);
+    putMeasurementRow(data, index, specification, nodeId, value, data.currentCaptureId);
     data.snapshotIndex++;
     if (data.snapshotIndex >= data.currentSnapshot.length) {
       data.currentSnapshot = null;
@@ -223,28 +228,99 @@ final class OpcUaReadStep extends BaseStep {
     return true;
   }
 
-  private Object[] toRow(String specification, NodeId nodeId, DataValue value, String captureId) {
+  private Object[] toRow(String specification, NodeId nodeId, DataValue value, String captureId,
+      boolean includeGapFields) {
     Object raw = value.getValue() == null ? null : value.getValue().getValue();
     Date sourceTime = value.getSourceTime() == null ? null : value.getSourceTime().getJavaDate();
-    return new Object[] { NodeIdSpec.display(specification, nodeId), raw == null ? null : String.valueOf(raw),
+    Object[] valueRow = new Object[] { NodeIdSpec.display(specification, nodeId), raw == null ? null : String.valueOf(raw),
         OpcUaValueMapper.toPdiValue(raw), OpcUaValueMapper.typeName(raw),
         value.getStatusCode().toString(), value.getSourceTime() == null ? null : value.getSourceTime().toString(),
         sourceTime, captureId };
+    return includeGapFields ? append(valueRow, emptyGapFields()) : valueRow;
   }
 
-  private void putOutputRow(OpcUaReadData data, int index, String specification, NodeId nodeId,
+  private void putMeasurementRow(OpcUaReadData data, int index, String specification, NodeId nodeId,
       DataValue value, String captureId) throws KettleException {
-    Object[] valueRow = toRow(specification, nodeId, value, captureId);
-    if (!data.dynamicNodeIds) {
-      putRow(outputRowMeta, valueRow);
+    Object[] output = toOutputRow(data, index, specification, nodeId, value, captureId);
+    StatusCode status = value.getStatusCode();
+    String errorCode = OpcUaReadDiagnostics.measurementErrorCode(status,
+        data.routeBadStatusToError, data.routeUncertainStatusToError);
+    if (errorCode != null) {
+      if (data.reportCaptureGaps) {
+        setGapFields(data, output, "MEASUREMENT_ERROR", errorCode, new Date(), null, null, null);
+      }
+      putError(outputRowMeta, output, 1,
+          "OPC UA measurement has a " + (status.isBad() ? "Bad" : "Uncertain") + " status: " + status,
+          errorFieldName(data), errorCode);
     } else {
-      Object[] inputRow = data.inputRows.get(index).values;
-      Object[] output = new Object[inputRow.length + valueRow.length];
-      System.arraycopy(inputRow, 0, output, 0, inputRow.length);
-      System.arraycopy(valueRow, 0, output, inputRow.length, valueRow.length);
       putRow(outputRowMeta, output);
+      incrementLinesOutput();
     }
-    incrementLinesOutput();
+  }
+
+  private Object[] toOutputRow(OpcUaReadData data, int index, String specification, NodeId nodeId,
+      DataValue value, String captureId) {
+    Object[] valueRow = toRow(specification, nodeId, value, captureId, data.reportCaptureGaps);
+    if (!data.dynamicNodeIds) return valueRow;
+    Object[] inputRow = data.inputRows.get(index).values;
+    Object[] output = new Object[inputRow.length + valueRow.length];
+    System.arraycopy(inputRow, 0, output, 0, inputRow.length);
+    System.arraycopy(valueRow, 0, output, inputRow.length, valueRow.length);
+    return output;
+  }
+
+  private String errorFieldName(OpcUaReadData data) {
+    return data.dynamicNodeIds ? "opcua_status" : "status";
+  }
+
+  private static Object[] emptyGapFields() {
+    return new Object[OpcUaOutputSchema.CAPTURE_GAP_FIELD_COUNT];
+  }
+
+  private static Object[] append(Object[] first, Object[] second) {
+    Object[] result = new Object[first.length + second.length];
+    System.arraycopy(first, 0, result, 0, first.length);
+    System.arraycopy(second, 0, result, first.length, second.length);
+    return result;
+  }
+
+  private void setGapFields(OpcUaReadData data, Object[] row, String type, String code,
+      Date observedAt, Date windowStart, Date windowEnd, Long droppedCount) {
+    int dataOffset = data.dynamicNodeIds ? getInputRowMeta().size() : 0;
+    int gapOffset = dataOffset + OpcUaOutputSchema.BASE_FIELD_COUNT;
+    row[gapOffset] = type;
+    row[gapOffset + 1] = code;
+    row[gapOffset + 2] = getStepname() + "." + getCopy();
+    row[gapOffset + 3] = observedAt;
+    row[gapOffset + 4] = windowStart;
+    row[gapOffset + 5] = windowEnd;
+    row[gapOffset + 6] = windowStart == null || windowEnd == null
+        ? null : Math.max(0L, windowEnd.getTime() - windowStart.getTime());
+    row[gapOffset + 7] = droppedCount;
+  }
+
+  private void emitCaptureGap(OpcUaReadData data, String code, String description,
+      Date observedAt, Date windowStart, Date windowEnd, Long droppedCount) throws KettleException {
+    if (!data.reportCaptureGaps) return;
+    int inputFieldCount = data.dynamicNodeIds && getInputRowMeta() != null ? getInputRowMeta().size() : 0;
+    Object[] eventRow = new Object[inputFieldCount + OpcUaOutputSchema.BASE_FIELD_COUNT
+        + OpcUaOutputSchema.CAPTURE_GAP_FIELD_COUNT];
+    setGapFields(data, eventRow, "CAPTURE_GAP", code, observedAt, windowStart, windowEnd, droppedCount);
+    putError(outputRowMeta, eventRow, 1, description, "event_code,event_type", code);
+  }
+
+  private void reportDroppedTriggerEvents(OpcUaReadData data) throws KettleException {
+    if (data.triggerReader == null) return;
+    long dropped = data.triggerReader.getDroppedEventCount();
+    long newlyDropped = OpcUaReadDiagnostics.unreportedDropCount(
+        dropped, data.reportedDroppedTriggerEvents);
+    if (newlyDropped <= 0) return;
+    data.reportedDroppedTriggerEvents = dropped;
+    Date observedAt = new Date();
+    String description = newlyDropped + " OPC UA trigger notification(s) were dropped because the subscription queue overflowed.";
+    logBasic("WARNING: " + description);
+    emitCaptureGap(data, OpcUaReadDiagnostics.TRIGGER_QUEUE_OVERFLOW, description,
+        observedAt, null, null, newlyDropped);
   }
 
   private boolean loadDynamicInput(OpcUaReadMeta meta, OpcUaReadData data) throws KettleException {
@@ -292,7 +368,8 @@ final class OpcUaReadStep extends BaseStep {
     }
     outputRowMeta = new RowMeta();
     outputRowMeta.addRowMeta(inputMeta);
-    for (org.pentaho.di.core.row.ValueMetaInterface field : OpcUaOutputSchema.fields(getStepname(), "opcua_")) {
+    for (org.pentaho.di.core.row.ValueMetaInterface field : OpcUaOutputSchema.fields(
+        getStepname(), "opcua_", data.reportCaptureGaps)) {
       if (outputRowMeta.indexOfValue(field.getName()) >= 0) {
         throw new KettleException("Incoming field '" + field.getName()
             + "' conflicts with an OPC UA output field. Rename the upstream field or choose fixed NodeIds.");
@@ -329,6 +406,7 @@ final class OpcUaReadStep extends BaseStep {
         environmentSubstitute(meta.getPassword()), environmentSubstitute(meta.getServerCertificate()),
         meta.isTrustAllServerCertificates());
     data.connection.getClient().connect().get(15, TimeUnit.SECONDS);
+    data.connectionEstablished = true;
 
     data.resolvedNodeIds = new NodeId[data.nodeIds.length];
     for (int i = 0; i < data.nodeIds.length; i++) {
@@ -352,6 +430,9 @@ final class OpcUaReadStep extends BaseStep {
 
   private boolean reconnect(OpcUaReadData data, OpcUaReadMeta meta, Exception cause)
       throws KettleException {
+    reportDroppedTriggerEvents(data);
+    boolean reportOutage = data.connectionEstablished && data.reportCaptureGaps;
+    Date outageStartedAt = new Date();
     String operation = data.triggerMode ? "Trigger-Snapshot" : "Lesen";
     String endpoint = environmentSubstitute(meta.getEndpoint());
     String outageDetails = OpcUaConnection.describeConnectionFailure(cause,
@@ -377,6 +458,12 @@ final class OpcUaReadStep extends BaseStep {
         connect(data, meta);
         logBasic("OPC UA connection restored after " + attempt
             + " reconnect attempt(s). The trigger subscription was recreated; events during the outage may have been lost.");
+        if (reportOutage) {
+          Date restoredAt = new Date();
+          emitCaptureGap(data, OpcUaReadDiagnostics.CONNECTION_OUTAGE,
+              "OPC UA connection was restored. Completeness of observations during the outage is unknown.",
+              restoredAt, outageStartedAt, restoredAt, null);
+        }
         return true;
       } catch (InterruptedException e) {
         Thread.currentThread().interrupt();

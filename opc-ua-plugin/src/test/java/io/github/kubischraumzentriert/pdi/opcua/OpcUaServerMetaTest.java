@@ -24,7 +24,7 @@ class OpcUaServerMetaTest {
     Step step = OpcUaServerMeta.class.getAnnotation(Step.class);
     assertNotNull(step);
     assertEquals("OpcUaServer", step.id());
-    assertTrue(step.description().contains("v0.9.5-SNAPSHOT"));
+    assertTrue(step.description().contains("v0.9.7-SNAPSHOT"));
 
     OpcUaServerMeta meta = new OpcUaServerMeta();
     meta.setDefault();
@@ -105,5 +105,24 @@ class OpcUaServerMetaTest {
     assertTrue(xml.contains("<inputField>value_native</inputField>"));
     assertTrue(xml.contains("<initialValue>21.5</initialValue>"));
 
+  }
+
+  @Test
+  void savesAndLoadsAnEmptyVariableList() throws Exception {
+    OpcUaServerMeta meta = new OpcUaServerMeta();
+    meta.setDefault();
+    meta.setVariables(java.util.Collections.emptyList());
+
+    String xml = meta.getXML();
+    assertTrue(xml.contains("<variables>"));
+    assertTrue(xml.contains("</variables>"));
+
+    org.w3c.dom.Document document = javax.xml.parsers.DocumentBuilderFactory.newInstance()
+        .newDocumentBuilder().parse(new org.xml.sax.InputSource(
+            new java.io.StringReader("<step>" + xml + "</step>")));
+    OpcUaServerMeta loaded = new OpcUaServerMeta();
+    loaded.loadXML(document.getDocumentElement(), java.util.Collections.emptyList(),
+        java.util.Collections.emptyMap());
+    assertEquals(0, loaded.getVariables().size());
   }
 }

@@ -31,7 +31,15 @@
 - Die Maven-Builds führen Unit-/Regressionstests auch unter Windows aus. Die Milo-Live-Integration bleibt opt-in; Pan testet die versionierten KTR-Fixtures separat gegen einen erreichbaren Simulator.
 - Der sichere `OPC UA Write`-Step `0.6.0-SNAPSHOT` wurde auf Linux in Spoon gegen den Secure-Mode-Simulator manuell geprüft; der Nutzer bestätigt, dass Schreiben funktioniert. Der Read-Step wurde in dieser Änderung nicht verändert.
 
-## Nächste Phase: UI- und Security-Regressionen prüfen
+## Abgeschlossen: OPC UA Read Fehlerpfad und Aufnahmelücken (`0.9.6-SNAPSHOT`)
+
+- Bad- und optionales Uncertain-Routing verwenden OPC-UA-Statusbits und `BaseStep.putError`; `Good` bleibt im normalen Strom. Alle neuen Optionen sind standardmäßig aus und werden in PDI-XML gespeichert. Bei aktivierten Optionen ist ein Fehlerziel erforderlich.
+- Optionale Lückenereignisse verwenden `event_type=CAPTURE_GAP` und stabile `OPCUA_GAP_*`-Codes. Reconnect meldet lokale Beobachtungszeiten ohne geschätzte Verlustzahl; Queue-Überläufe melden nur neu beobachtete verworfene Trigger.
+- Java-11-Maven-Test bestand mit 64 Tests, 0 Fehlern und 7 optionalen Skips. Unit-Regressionen decken Legacy-KTR-Defaults, Speichern/Laden, Statusinformationen sowie Queue-Überlauf und deduplizierte Zählerdifferenzen ab.
+- `scripts/test-pan-read-diagnostics.sh` bestand headless mit sechs Szenarien und CSV-Inhaltsprüfungen: statisches Batch-Lesen, dynamische NodeIds mit Zeilenkontext, Uncertain-Routing, drei Trigger-Aufnahmen, fehlendes Fehlerziel sowie Verbindungsabbruch während des Poll-Intervalls und Reconnect. Nach Neustart wurden genau ein Lückenereignis, leere unbekannte Verlustzahl, 5 Poll-Zyklen und 5 Bad-Fehlerdatensätze bestätigt. Ein künstlicher Queue-Überlauf im Pan-Lauf ist offen; der Überlauf-/Deduplizierungspfad ist durch Unit-Tests abgesichert.
+- Java-11-Maven-Paketbuild für `0.9.6-SNAPSHOT` bestand; das ZIP wurde in die lokale Linux-PDI-Installation eingesetzt. Spoon-Dialoge und Windows-Build/Pan/Spoon sind nicht geprüft.
+
+## Nächste Phase: Spoon- und Windows-Nachweise
 
 - **`0.9.5-SNAPSHOT` gebaut und installiert:** Security-UI-Hinweise unterscheiden Trust-All (Serveridentität nicht prüfen, Zertifikatsaustausch bleibt aktiv) von der Server-Option für unverschlüsselte Username-Anmeldung bei `Policy None`. Der eigentliche Sicherheitsmodus und die Runtime-Semantik ändern sich nicht. Java-11-Paketbuild: 58 Tests, 0 Fehler, 7 optionale Tests übersprungen. Die manuelle Spoon-Prüfung steht aus.
 - **`0.9.4-SNAPSHOT` umgesetzt, Java-11-Build bestanden:** Bei `SecurityPolicy=None` kann Username/Password ausdrücklich eingeschaltet werden, ohne dass der Server ein Zertifikat benötigt. Anonymer Zugriff bleibt Standard. Weil OPC UA das Passwort bei Token-Policy `None` unverschlüsselt überträgt, warnt der Dialog und der Laufzeitlog; sichere Policies behalten Zertifikat und Client-Trustlist. Milo-Integration prüft gültige und ungültige Zugangsdaten, die angekündigte Token-Policy und fehlende Zertifikatsdateien. Pan wurde nach Installation versucht, blieb jedoch während der Step-Initialisierung stehen, bevor der Serverport geöffnet wurde; Ursache offen. Manuelle Spoon-Prüfung steht aus.

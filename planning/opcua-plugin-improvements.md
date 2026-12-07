@@ -1,15 +1,21 @@
 # OPC-UA-Plugin-Erweiterungen
 
-**Stand: 3. Dezember 2026**
-**Status:** Sammel-Lesen wird zuerst umgesetzt. Weitere Punkte sind Vorschläge, keine Zusage für einen Release-Termin.
+**Stand: 5. Dezember 2026**
+**Status:** Sammel-Lesen und Read-Fehler-/Lückendiagnose sind umgesetzt. Weitere Punkte sind Vorschläge, keine Zusage für einen Release-Termin.
 
 ## Ziel
 
 Das Plugin in kleinen, überprüfbaren Schritten für größere OPC-UA-Adresslisten und wiederverwendbare PDI-Jobs verbessern. Die vorhandenen Steps bleiben auf PDI ausgerichtet; Funktionen anderer Clients sind Anregungen und keine Vorgabe, deren gesamtes Modell zu übernehmen.
 
+## Umgesetzt in `0.9.6-SNAPSHOT`: Read-Fehler- und Lückendiagnose
+
+- `Bad`-Messwerte können optional über den nativen PDI-Fehlerpfad ausgegeben werden. `Uncertain` bleibt mit eigener Option standardmäßig im normalen Strom; `Good` läuft normal weiter. Die Einstufung verwendet OPC-UA-Statusbits.
+- Optionale Lückenereignisse melden beobachtete Verbindungsunterbrechungen ohne geschätzte Verlustzahl sowie tatsächlich gezählte Trigger-Queue-Verluste. Stabile Codes und Ausgabeformat stehen in [ADR-009](../docs/adr/ADR-009-opcua-read-quality-and-gap-routing.md).
+- Maven- und Linux-Pan-Regressionsnachweise sowie offene Spoon-/Windows-Prüfungen sind im [Statusanker](../opc-ua-plugin/statusanker.md) dokumentiert.
+
 ## Reihenfolge
 
-### 1. Sammel-Lesen — jetzt
+### 1. Sammel-Lesen — umgesetzt
 
 - Checkbox im OPC-UA-Read-Step: alle konfigurierten oder aus Eingangszeilen gepufferten NodeIds in einem OPC-UA-Read-Serviceaufruf pro Polling-Durchlauf lesen.
 - Ausgabe bleibt eine PDI-Zeile je NodeId, in der ursprünglichen Reihenfolge und mit den vorhandenen Wert-, Status- und Zeitfeldern.

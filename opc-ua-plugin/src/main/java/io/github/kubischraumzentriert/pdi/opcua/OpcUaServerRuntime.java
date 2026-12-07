@@ -133,7 +133,7 @@ final class OpcUaServerRuntime {
         .setApplicationUri("urn:pentaho:pdi:opcua:server")
         .setProductUri("urn:pentaho:pdi:opcua:server")
         .setBuildInfo(new BuildInfo("urn:pentaho:pdi:opcua:server", "Pentaho",
-            "PDI OPC UA Server", "0.9.5-SNAPSHOT", "", DateTime.now()))
+            "PDI OPC UA Server", "0.9.7-SNAPSHOT", "", DateTime.now()))
         .setEndpoints(endpoints);
     if (identity != null) {
       configBuilder.setCertificateManager(new DefaultCertificateManager(identity.keyPair, identity.certificate));

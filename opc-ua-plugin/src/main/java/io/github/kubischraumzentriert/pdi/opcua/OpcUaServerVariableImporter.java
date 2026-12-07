@@ -5,10 +5,41 @@ import java.util.List;
 import org.eclipse.milo.opcua.sdk.client.OpcUaClient;
 import org.eclipse.milo.opcua.sdk.client.nodes.UaVariableNode;
 import org.eclipse.milo.opcua.stack.core.types.builtin.NodeId;
+import org.pentaho.di.core.row.RowMetaInterface;
+import org.pentaho.di.core.row.ValueMetaInterface;
 
-/** Imports the configured, fixed node list of an OPC UA Read step into the server mapping. */
+/** Imports configured OPC UA nodes or the fields offered by a generic predecessor step. */
 final class OpcUaServerVariableImporter {
   private OpcUaServerVariableImporter() { }
+
+  static List<OpcUaPublishedVariable> fromInputFields(RowMetaInterface fields) {
+    if (fields == null || fields.size() == 0) {
+      throw new IllegalArgumentException("Der Vorgänger-Step bietet keine importierbaren Felder an.");
+    }
+    List<OpcUaPublishedVariable> result = new ArrayList<>(fields.size());
+    for (int i = 0; i < fields.size(); i++) {
+      ValueMetaInterface field = fields.getValueMeta(i);
+      String name = field == null || field.getName() == null ? "" : field.getName().trim();
+      if (name.isEmpty()) {
+        throw new IllegalArgumentException("Ein Feld des Vorgänger-Steps hat keinen Namen und kann nicht importiert werden.");
+      }
+      result.add(new OpcUaPublishedVariable(name, name, pdiTypeName(field), name, ""));
+    }
+    return result;
+  }
+
+  static String pdiTypeName(ValueMetaInterface field) {
+    switch (field.getType()) {
+      case ValueMetaInterface.TYPE_INTEGER: return "Int64";
+      case ValueMetaInterface.TYPE_NUMBER: return "Double";
+      case ValueMetaInterface.TYPE_DATE: return "DateTime";
+      case ValueMetaInterface.TYPE_BOOLEAN: return "Boolean";
+      case ValueMetaInterface.TYPE_BINARY: return "ByteString";
+      case ValueMetaInterface.TYPE_STRING:
+      case ValueMetaInterface.TYPE_BIGNUMBER:
+      default: return "String";
+    }
+  }
 
   static List<OpcUaPublishedVariable> readVariables(OpcUaReadMeta readMeta,
       TransMetaContext context) throws Exception {

@@ -1,8 +1,27 @@
 # Statusanker: PDI OPC UA Plugin
 
-**Stand: 4. Dezember 2026**
+**Stand: 7. Dezember 2026**
 
 Bei künftiger Arbeit an diesem Projekt wird dieser Statusanker nach relevanten Entscheidungen, Umgebungsänderungen und Implementierungsschritten fortgeschrieben.
+
+## Aktuelle Änderung: Variablenliste im OPC-UA-Server-Step (`0.9.7-SNAPSHOT`)
+
+- Importbeschriftung lautet **„Aus Vorgänger-Step importieren“**; ausgewählt werden direkte eingehende Hops. CSV-/allgemeine Vorgänger liefern ihre angebotenen Felder; der Import für feste OPC-UA-Read-NodeIds bleibt bestehen.
+- Die Variablentabelle verwendet SWT-Mehrfachauswahl. **„Ausgewählte löschen“** entfernt nur markierte Zeilen. **„Alle löschen“** fragt mit **Ja/Abbrechen** nach und ist bei leerer Liste deaktiviert. Änderungen landen erst mit **OK** in den Metadaten; **Abbrechen** verwirft sie. Eine leere Variablenliste wird im bestehenden KTR-XML-Format gespeichert.
+- Automatisiert: Java-11-Maven-Paketbuild erfolgreich, 67 Tests, 0 Fehler, 7 optionale Skips. Die direkt betroffenen Testklassen liefen mit 11 Tests, 0 Fehlern, 1 optionalem Skip. Abgedeckt sind generischer Feldimport samt Datentypen sowie XML-Speichern/Laden einer leeren Liste.
+- 0.9.7-SNAPSHOT wurde in die lokale Installation unter `work/pdi-runtime/data-integration/plugins/pdi-opcua-plugin` installiert. Der Simulator läuft aktuell unter `opc.tcp://127.0.0.1:4841/wii/`. Die Spoon-Prüfung von CSV-/Read-Import, Mehrfachauswahl, Abbrechen sowie Speichern/Wiederöffnen ist noch offen.
+- UI-Test-Fixture: `src/test/resources/pdi/opcua-server-variable-list-ui.ktr` samt CSV-Datei. Spoon hat den CLI-Versuch, das Fixture direkt zu öffnen, als nicht erkannten Kettle-Dateityp abgelehnt. Ein Pan-Versuch entdeckte zunächst eine inkonsistente Fixture-Zuordnung; alle vier Beispielvariablen wurden danach für die Eingangszeilen-Zuordnung korrigiert.
+
+## Aktuelle Änderung: OPC UA Read Fehlerpfad und Aufnahmelücken (`0.9.6-SNAPSHOT`)
+
+- Die Read-Optionen für `Bad`, optional `Uncertain` und Aufnahmelücken sind standardmäßig aus. Alte KTRs behalten damit Schema und Verhalten. Statusqualität wird anhand der OPC-UA-Statusbits geprüft.
+- Aktivierte Qualitätsrouten und Lückenmeldungen benötigen einen nativen PDI-Fehlerpfad. Ohne Fehlerziel stoppt der Step vor dem Lesen. Schlechte Messwerte behalten NodeId, Originalstatus, Quellzeit, `capture_id` und bei dynamischen NodeIds den Kontext der Eingangszeile.
+- Messwertcodes: `OPCUA_BAD_STATUS`, `OPCUA_UNCERTAIN_STATUS`. Lückenereignisse tragen `event_type=CAPTURE_GAP` und die Codes `OPCUA_GAP_CONNECTION_OUTAGE` oder `OPCUA_GAP_TRIGGER_QUEUE_OVERFLOW`; dieselben Codes stehen in PDI `error_codes`. Die zusätzlichen Diagnosefelder erscheinen im normalen Output-Schema nur, wenn Lückenmeldungen eingeschaltet sind, und bleiben bei Messwertzeilen leer.
+- `event_observed_at` ist der lokale Beobachtungszeitpunkt. Für einen Reconnect markieren Start/Ende die lokal festgestellte Unterbrechung und Wiederherstellung; Dauer ist daraus errechnet, Vollständigkeit bleibt ausdrücklich unbekannt und die Verlustzahl bleibt leer. Nur tatsächlich gezählte, neu verworfene Trigger erhalten `dropped_trigger_count`; Zählerdifferenzen werden nicht doppelt gemeldet.
+- Java-11-Maven-`test`: **64 Tests, 0 Fehler, 7 optionale Skips**. Abgedeckt sind Legacy-XML-Defaults, Speichern/Laden der Optionen, Statusbits samt Informationsbits, Queue-Überlauf und deduplizierte Zählerdifferenzen.
+- Java-11-Maven-`package -DskipTests`: `BUILD SUCCESS`. Das ZIP `target/pdi-opcua-plugin-0.9.6-SNAPSHOT.zip` wurde in die lokale PDI-9.4.0.0-343-Installation unter `work/pdi-runtime/data-integration/plugins/pdi-opcua-plugin` installiert; jede vorherige Plugin-Version wurde außerhalb von `plugins` im Backup-Ordner gesichert.
+- Der vollständige Headless-Pan-Lauf `scripts/test-pan-read-diagnostics.sh` bestand am 5. Dezember. Sechs Szenarien prüften CSV-Inhalte für statisches Batch-Lesen, dynamische NodeIds samt Eingangszeile, separates `Uncertain`-Routing, drei Trigger-Aufnahmen, den fehlenden Fehlerpfad und Reconnect mit Serverstopp während des Poll-Intervalls. Die Reconnect-KTR lieferte genau ein Lückenereignis, ließ die unbekannte Verlustzahl leer und schloss alle 5 Poll-Zyklen inklusive 5 `Bad`-Fehlerdatensätzen ab. Der Queue-Überlauf ist im JUnit-Puffer-/Deduplizierungspfad geprüft; ein künstlicher Pan-Queue-Überlauf wurde nicht erzwungen.
+- Am 7. Dezember bestätigte der Nutzer einen manuellen Linux-Spoon-Lauf mit dem `Bad`-Qualitätsknoten. Der JSON-Output scheiterte zunächst an einer Feldliste, die nicht zum Read-Ausgabeschema passte; nach Aktualisierung der JSON-Felder für den verwendeten statischen/dynamischen Read-Modus lief die Transformation. Das ist eine Nutzerbestätigung, kein unabhängig reproduzierter Lauf. Windows-Build, Pan und Spoon bleiben dort separat offen; der Linux-Pan-Lauf ersetzt diese Nachweise nicht. Die Planung zu portablen Verbindungsprofilen blieb unangetastet.
 
 ## Aktuelle Arbeit: OPC UA Server-Step
 

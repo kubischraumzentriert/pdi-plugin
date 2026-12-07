@@ -4,7 +4,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.github.kubischraumzentriert</groupId>
   <artifactId>pdi-opcua-plugin</artifactId>
-  <version>0.9.5-SNAPSHOT</version>
+  <version>0.9.7-SNAPSHOT</version>
   <name>PDI OPC UA Plugin</name>
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -19,6 +19,9 @@
     </dependency>
     <dependency>
       <groupId>pentaho-kettle</groupId><artifactId>kettle-engine</artifactId><version>${pdi.version}</version><scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>pentaho-kettle</groupId><artifactId>metastore</artifactId><version>${pdi.version}</version><scope>provided</scope>
     </dependency>
     <dependency>
       <groupId>pentaho-kettle</groupId><artifactId>kettle-ui-swt</artifactId><version>${pdi.version}</version><scope>provided</scope>

@@ -33,6 +33,7 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
   private Label countLabel;
   private Combo policy, mode, passwordStore, namespaceInputType;
   private Button pollingEnabled, batchReadEnabled, triggerEnabled, trustAllServerCertificates, chooseCertificate;
+  private Button routeBadStatusToError, routeUncertainStatusToError, reportCaptureGaps;
   private Button nodeIdsFromInput, browseNodes, previewNodes;
   private String result;
   private String previousPolicy;
@@ -47,7 +48,7 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
   @Override public String open() {
     Shell parent = getParent();
     shell = new Shell(parent, SWT.DIALOG_TRIM | SWT.RESIZE | SWT.APPLICATION_MODAL);
-    shell.setText("OPC UA Read v0.9.5-SNAPSHOT");
+    shell.setText("OPC UA Read v0.9.7-SNAPSHOT");
     shell.setLayout(new GridLayout(1, false));
 
     Composite heading = new Composite(shell, SWT.NONE);
@@ -62,6 +63,7 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     tabs.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
     buildConnectionTab(tabs);
     buildTriggerTab(tabs);
+    buildErrorDiagnosticsTab(tabs);
     buildSecurityTab(tabs);
 
     Composite buttons = new Composite(shell, SWT.NONE);
@@ -221,6 +223,39 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     policy.addListener(SWT.Selection, event -> policyChanged());
     passwordStore.addListener(SWT.Selection, event -> updatePasswordHint());
     policyChanged(); updatePasswordHint();
+  }
+
+  private void buildErrorDiagnosticsTab(TabFolder tabs) {
+    Composite page = tab(tabs, "Fehler & Diagnose");
+    page.setLayout(new GridLayout(1, false));
+
+    routeBadStatusToError = new Button(page, SWT.CHECK);
+    routeBadStatusToError.setText("OPC-UA-Status Bad über den PDI-Fehlerpfad ausleiten");
+    routeBadStatusToError.setSelection(meta.isRouteBadStatusToError());
+    routeBadStatusToError.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+
+    routeUncertainStatusToError = new Button(page, SWT.CHECK);
+    routeUncertainStatusToError.setText("Status Uncertain ebenfalls über den Fehlerpfad ausleiten");
+    routeUncertainStatusToError.setSelection(meta.isRouteUncertainStatusToError());
+    routeUncertainStatusToError.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+
+    Label qualityHint = new Label(page, SWT.WRAP);
+    qualityHint.setText("Good bleibt im normalen Datenstrom. Uncertain bleibt standardmäßig ebenfalls dort. "
+        + "Ausgeleitete Messwertfehler behalten Eingangszeile, NodeId, OPC-UA-Status, Quellzeit und capture_id. "
+        + "Sie benötigen am Step einen konfigurierten PDI-Fehlerpfad.");
+    qualityHint.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
+
+    reportCaptureGaps = new Button(page, SWT.CHECK);
+    reportCaptureGaps.setText("Aufnahmelücken als Diagnoseereignisse über den PDI-Fehlerpfad ausgeben");
+    reportCaptureGaps.setSelection(meta.isReportCaptureGaps());
+    reportCaptureGaps.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+
+    Label gapHint = new Label(page, SWT.WRAP);
+    gapHint.setText("Standardmäßig aus. Meldet eine beobachtete Verbindungsunterbrechung erst nach erfolgreichem Reconnect "
+        + "und nachgewiesene Queue-Verluste einmalig. Messwerte werden dabei nicht erzeugt; Diagnosezeilen sind "
+        + "durch event_type/event_code markiert. Nicht bekannte Verlustzahlen oder Zeitfenster bleiben leer. "
+        + "Auch diese Option benötigt einen konfigurierten PDI-Fehlerpfad.");
+    gapHint.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
   }
 
   private Composite tab(TabFolder folder, String title) {
@@ -436,6 +471,9 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
         || meta.isPollingEnabled() != pollingEnabled.getSelection()
         || meta.isBatchReadEnabled() != batchReadValue
         || meta.isTriggerEnabled() != trigger
+        || meta.isRouteBadStatusToError() != routeBadStatusToError.getSelection()
+        || meta.isRouteUncertainStatusToError() != routeUncertainStatusToError.getSelection()
+        || meta.isReportCaptureGaps() != reportCaptureGaps.getSelection()
         || !Objects.equals(meta.getTriggerNodeId(), triggerNodeValue)
         || !Objects.equals(meta.getTriggerDeadband(), triggerDeadbandValue)
         || !Objects.equals(meta.getTriggerPublishingIntervalMs(), triggerPublishingValue)
@@ -453,6 +491,9 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
     meta.setNodeIdField(nodeIdFieldValue); meta.setNamespaceUriField(namespaceUriFieldValue);
     meta.setNamespaceIndexFromInput(namespaceInputType.getSelectionIndex() == 1);
     meta.setTriggerEnabled(trigger); meta.setTriggerNodeId(triggerNodeValue);
+    meta.setRouteBadStatusToError(routeBadStatusToError.getSelection());
+    meta.setRouteUncertainStatusToError(routeUncertainStatusToError.getSelection());
+    meta.setReportCaptureGaps(reportCaptureGaps.getSelection());
     meta.setTriggerDeadband(triggerDeadbandValue); meta.setTriggerPublishingIntervalMs(triggerPublishingValue);
     meta.setPollingIntervalMs(intervalValue); meta.setPollCount(pollCountValue);
     meta.setSecurityPolicy(policyValue); meta.setSecurityMode(modeValue);

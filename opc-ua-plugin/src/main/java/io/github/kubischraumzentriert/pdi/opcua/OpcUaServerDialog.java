@@ -17,6 +17,7 @@ import org.eclipse.swt.widgets.TableColumn;
 import org.eclipse.swt.widgets.TableItem;
 import org.eclipse.swt.widgets.Text;
 import org.pentaho.di.trans.TransMeta;
+import org.pentaho.di.trans.TransHopMeta;
 import org.pentaho.di.trans.step.StepMeta;
 import org.pentaho.di.trans.step.StepDialogInterface;
 import org.pentaho.di.trans.step.StepMetaInterface;
@@ -31,9 +32,10 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
   private static final String[] PASSWORD_STORES = {"PDI Encrypted", "Environment variable"};
   private final OpcUaServerMeta meta;
   private Text stepName, bindAddress, advertisedHost, port, path, namespaceUri;
-  private Combo sourceNodeIdField, readStepSelector;
+  private Combo sourceNodeIdField, sourceStepSelector;
   private Combo securityPolicy, securityMode, passwordStore;
   private Button usernameAuthenticationWithoutTransportSecurity;
+  private Button removeSelectedVariables, removeAllVariables;
   private Text username, password;
   private Label noSecurityAuthenticationWarning;
   private Label certificateInfo, trustInfo;
@@ -49,7 +51,7 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
   @Override public String open() {
     Shell parent = getParent();
     shell = new Shell(parent, SWT.DIALOG_TRIM | SWT.RESIZE | SWT.APPLICATION_MODAL);
-    shell.setText("OPC UA Server v0.9.5-SNAPSHOT");
+    shell.setText("OPC UA Server v0.9.7-SNAPSHOT");
     shell.setLayout(new GridLayout(1, false));
 
     Composite heading = new Composite(shell, SWT.NONE);
@@ -106,7 +108,7 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
     sourceNodeIdField.setText(nvl(meta.getSourceNodeIdField()));
     sourceNodeIdField.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
 
-    variables = new Table(page, SWT.BORDER | SWT.FULL_SELECTION | SWT.SINGLE);
+    variables = new Table(page, SWT.BORDER | SWT.FULL_SELECTION | SWT.MULTI);
     variables.setHeaderVisible(true);
     variables.setLinesVisible(true);
     variables.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
@@ -119,79 +121,136 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
     }
     for (OpcUaPublishedVariable variable : meta.getVariables()) addVariableRow(variable);
     variables.addListener(SWT.MouseDoubleClick, event -> editSelectedCell(event.x, event.y));
+    variables.addListener(SWT.Selection, event -> updateVariableActions());
+
+    Composite importControls = new Composite(page, SWT.NONE);
+    importControls.setLayout(new GridLayout(3, false));
+    importControls.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    new Label(importControls, SWT.NONE).setText("Vorgänger-Step");
+    sourceStepSelector = new Combo(importControls, SWT.DROP_DOWN | SWT.READ_ONLY);
+    populatePreviousSteps();
+    sourceStepSelector.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    Button importSelected = new Button(importControls, SWT.PUSH);
+    importSelected.setText("Aus Vorgänger-Step importieren");
+    importSelected.setToolTipText("Übernimmt alle angebotenen Variablen des ausgewählten Vorgänger-Steps.");
+    importSelected.setEnabled(sourceStepSelector.getItemCount() > 0);
+    importSelected.addListener(SWT.Selection, event -> importPreviousStepVariables());
 
     Composite controls = new Composite(page, SWT.NONE);
-    controls.setLayout(new GridLayout(4, false));
-    new Label(controls, SWT.NONE).setText("Variablen aus Read-Step");
-    readStepSelector = new Combo(controls, SWT.DROP_DOWN | SWT.READ_ONLY);
-    populateReadSteps();
-    readStepSelector.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-    Button importSelected = new Button(controls, SWT.PUSH); importSelected.setText("Auswahl importieren");
-    importSelected.addListener(SWT.Selection, event -> importReadVariables());
+    controls.setLayout(new GridLayout(3, false));
+    controls.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
     Button add = new Button(controls, SWT.PUSH); add.setText("Variable hinzufügen");
-    Button remove = new Button(controls, SWT.PUSH); remove.setText("Ausgewählte entfernen");
-    add.addListener(SWT.Selection, event -> addVariableRow(
-        new OpcUaPublishedVariable("NewVariable", "NewVariable", "String", "", "")));
-    remove.addListener(SWT.Selection, event -> {
-      int selection = variables.getSelectionIndex();
-      if (selection >= 0) variables.remove(selection);
+    removeSelectedVariables = new Button(controls, SWT.PUSH);
+    removeSelectedVariables.setText("Ausgewählte löschen");
+    removeAllVariables = new Button(controls, SWT.PUSH);
+    removeAllVariables.setText("Alle löschen");
+    add.addListener(SWT.Selection, event -> {
+      addVariableRow(new OpcUaPublishedVariable("NewVariable", "NewVariable", "String", "", ""));
+      updateVariableActions();
     });
+    removeSelectedVariables.addListener(SWT.Selection, event -> deleteSelectedVariables());
+    removeAllVariables.addListener(SWT.Selection, event -> confirmDeleteAllVariables());
+    updateVariableActions();
     Label note = new Label(page, SWT.WRAP);
     note.setText("Doppelklick auf eine Zelle zum Bearbeiten. Bei gefülltem Eingangs-NodeId-Feld wird jede Zeile "
         + "nur der Variablen zugeordnet, deren Quell-NodeId exakt zum Zeilenwert passt. Bei leerem Feld bleibt "
-        + "die bisherige Zuordnung über Wertefeld aktiv. Der Import übernimmt die festen NodeIds eines Read-Steps "
-        + "mit echtem OPC-UA-Typ und verwendet value_native. Feldvorschläge kommen vom Vorgänger-Step. "
+        + "die bisherige Zuordnung über Wertefeld aktiv. Ein OPC-UA-Read-Step importiert feste NodeIds mit echtem "
+        + "OPC-UA-Typ und verwendet value_native; andere Steps importieren alle angebotenen Felder mit ihrem PDI-Typ. "
         + "Ein leerer Startwert wird passend zum Datentyp initialisiert (z. B. 0 für Int32).");
     note.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
   }
 
-  private void populateReadSteps() {
-    for (StepMeta step : transMeta.getSteps()) {
-      if (step.getStepMetaInterface() instanceof OpcUaReadMeta) readStepSelector.add(step.getName());
+  private void populatePreviousSteps() {
+    StepMeta currentStep = transMeta.findStep(stepname);
+    if (currentStep == null) return;
+    for (TransHopMeta hop : transMeta.getTransHops()) {
+      if (hop.getToStep() == currentStep) sourceStepSelector.add(hop.getFromStep().getName());
     }
-    if (readStepSelector.getItemCount() == 1) readStepSelector.select(0);
+    if (sourceStepSelector.getItemCount() > 0) sourceStepSelector.select(0);
   }
 
-  private void importReadVariables() {
-    int selected = readStepSelector.getSelectionIndex();
+  private void importPreviousStepVariables() {
+    int selected = sourceStepSelector.getSelectionIndex();
     if (selected < 0) {
-      showImportError("Bitte wähle zuerst einen OPC-UA-Read-Step aus.");
+      showImportError("Bitte wähle zuerst einen Vorgänger-Step aus.");
       return;
     }
     try {
-      StepMeta readStep = transMeta.findStep(readStepSelector.getItem(selected));
-      OpcUaReadMeta readMeta = (OpcUaReadMeta) readStep.getStepMetaInterface();
-      List<OpcUaPublishedVariable> imported = OpcUaServerVariableImporter.readVariables(readMeta,
-          value -> transMeta.environmentSubstitute(value == null ? "" : value));
+      StepMeta sourceStep = transMeta.findStep(sourceStepSelector.getItem(selected));
+      if (sourceStep == null) throw new IllegalArgumentException("Der ausgewählte Vorgänger-Step wurde nicht gefunden.");
+      List<OpcUaPublishedVariable> imported;
+      if (sourceStep.getStepMetaInterface() instanceof OpcUaReadMeta
+          && !((OpcUaReadMeta) sourceStep.getStepMetaInterface()).isNodeIdsFromInput()) {
+        OpcUaReadMeta readMeta = (OpcUaReadMeta) sourceStep.getStepMetaInterface();
+        imported = OpcUaServerVariableImporter.readVariables(readMeta,
+            value -> transMeta.environmentSubstitute(value == null ? "" : value));
+        sourceNodeIdField.setText("node_id");
+      } else {
+        imported = OpcUaServerVariableImporter.fromInputFields(transMeta.getStepFields(sourceStep));
+        sourceNodeIdField.setText("");
+      }
       mergeImportedVariables(imported);
-      sourceNodeIdField.setText("node_id");
+      updateVariableActions();
       org.eclipse.swt.widgets.MessageBox message = new org.eclipse.swt.widgets.MessageBox(shell, SWT.ICON_INFORMATION | SWT.OK);
       message.setText("OPC-UA-Variablen importiert");
-      message.setMessage(imported.size() + " Variable(n) wurden aus '" + readStep.getName()
+      message.setMessage(imported.size() + " Variable(n) wurden aus '" + sourceStep.getName()
           + "' übernommen. Prüfe bei Bedarf Ziel-NodeIds, Wertefeld und Startwerte.");
       message.open();
     } catch (Exception e) {
-      showImportError("Import aus '" + readStepSelector.getText() + "' fehlgeschlagen.\n\n"
+      showImportError("Import aus '" + sourceStepSelector.getText() + "' fehlgeschlagen.\n\n"
           + OpcUaConnection.describeFailure(e));
     }
   }
 
+  private void deleteSelectedVariables() {
+    int[] selected = variables.getSelectionIndices();
+    if (selected.length > 0) variables.remove(selected);
+    updateVariableActions();
+  }
+
+  private void confirmDeleteAllVariables() {
+    int count = variables.getItemCount();
+    if (count == 0) return;
+    org.eclipse.swt.widgets.MessageBox confirm = new org.eclipse.swt.widgets.MessageBox(
+        shell, SWT.ICON_QUESTION | SWT.YES | SWT.CANCEL);
+    confirm.setText("Alle Variablen löschen?");
+    confirm.setMessage("Alle " + count + " Variablen aus der Liste entfernen?");
+    if (confirm.open() == SWT.YES) variables.removeAll();
+    updateVariableActions();
+  }
+
+  private void updateVariableActions() {
+    if (removeSelectedVariables != null && !removeSelectedVariables.isDisposed()) {
+      removeSelectedVariables.setEnabled(variables.getSelectionCount() > 0);
+    }
+    if (removeAllVariables != null && !removeAllVariables.isDisposed()) {
+      removeAllVariables.setEnabled(variables.getItemCount() > 0);
+    }
+  }
+
   private void mergeImportedVariables(List<OpcUaPublishedVariable> imported) {
-    java.util.Map<String, TableItem> bySource = new java.util.HashMap<>();
+    java.util.Map<String, TableItem> existingItems = new java.util.HashMap<>();
     for (TableItem item : variables.getItems()) {
-      if (!item.getText(1).isEmpty()) bySource.put(item.getText(1), item);
+      String identity = importIdentity(item.getText(0), item.getText(1));
+      existingItems.put(identity, item);
     }
     for (OpcUaPublishedVariable variable : imported) {
-      TableItem existing = bySource.get(variable.getSourceNodeId());
+      String identity = importIdentity(variable.getNodeId(), variable.getSourceNodeId());
+      TableItem existing = existingItems.get(identity);
       if (existing == null) {
         addVariableRow(variable);
-        bySource.put(variable.getSourceNodeId(), variables.getItem(variables.getItemCount() - 1));
+        existingItems.put(identity, variables.getItem(variables.getItemCount() - 1));
       } else {
         existing.setText(2, variable.getBrowseName());
         existing.setText(3, variable.getDataType());
         existing.setText(4, variable.getInputField());
       }
     }
+  }
+
+  private static String importIdentity(String nodeId, String sourceNodeId) {
+    return sourceNodeId == null || sourceNodeId.trim().isEmpty()
+        ? "target:" + nodeId : "source:" + sourceNodeId;
   }
 
   private void showImportError(String text) {
@@ -400,7 +459,6 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
         OpcUaServerValueConverter.convertInitialValue(variable.getInitialValue(), variable.getDataType());
         definitions.add(variable);
       }
-      if (definitions.isEmpty()) throw new IllegalArgumentException("Configure at least one variable.");
       validateSourceMappings(sourceNodeIdField.getText().trim(), definitions);
       boolean secureEndpoint = !"None".equals(securityPolicy.getText());
       boolean useUsernameAuthentication = secureEndpoint

@@ -49,7 +49,7 @@ public final class OpcUaWriteDialog extends BaseStepDialog implements StepDialog
   @Override public String open() {
     Shell parent = getParent();
     shell = new Shell(parent, SWT.DIALOG_TRIM | SWT.RESIZE | SWT.APPLICATION_MODAL);
-    shell.setText("OPC UA Write v0.9.5-SNAPSHOT");
+    shell.setText("OPC UA Write v0.9.7-SNAPSHOT");
     shell.setLayout(new GridLayout(1, false));
 
     Composite heading = new Composite(shell, SWT.NONE);

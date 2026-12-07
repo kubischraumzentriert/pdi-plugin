@@ -21,6 +21,10 @@ final class OpcUaReadData extends BaseStepData implements StepDataInterface {
   long pollingIntervalMs;
   boolean triggerMode;
   boolean dynamicNodeIds;
+  boolean routeBadStatusToError;
+  boolean routeUncertainStatusToError;
+  boolean reportCaptureGaps;
+  boolean connectionEstablished;
   OpcUaTriggerReader triggerReader;
   NodeId[] resolvedNodeIds;
   DataValue[] currentSnapshot;

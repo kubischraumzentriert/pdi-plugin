@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `0.9.7-SNAPSHOT`: Der Variablenimport im OPC-UA-Server-Step heißt **„Aus Vorgänger-Step importieren“** und bietet direkte Vorgänger an. CSV- und andere geeignete Steps importieren alle angebotenen Felder; der Import fester OPC-UA-Read-NodeIds bleibt erhalten.
+- Die Variablentabelle erlaubt Mehrfachauswahl. **„Ausgewählte löschen“** entfernt die markierten Zeilen; **„Alle löschen“** fragt mit **Ja/Abbrechen** nach. Erst **OK** übernimmt Änderungen, **Abbrechen** verwirft sie. Leere Listen lassen sich im bestehenden KTR-Format speichern.
+- Java-11-Maven-Paketbuild: 67 Tests, 0 Fehler, 7 optionale Skips. Die automatisierten Regressionen prüfen den generischen Feldimport samt Typzuordnung und das Speichern/Laden einer leeren Variablenliste. Linux-Spoon-Prüfung der Import- und Löschdialoge sowie des Speichern/Wiederöffnen-Ablaufs steht noch aus.
+
+- `0.9.6-SNAPSHOT`: Der Read-Step kann Status `Bad` optional auf den nativen PDI-Fehlerpfad leiten; `Uncertain` ist separat schaltbar und bleibt standardmäßig im normalen Datenstrom. Optional meldet er beobachtete Verbindungsunterbrechungen und nachgewiesene Trigger-Queue-Verluste als strukturierte Diagnoseereignisse. Optionen sind für bestehende Transformationen standardmäßig aus.
 - `0.9.5-SNAPSHOT`: Die Sicherheitshinweise trennen klar die beiden Funktionen: Trust-All umgeht nur die Prüfung der Serveridentität; Zertifikate bleiben bei `Sign`/`SignAndEncrypt` für den sicheren Kanal nötig. Die Server-Checkbox kennzeichnet nun ausdrücklich, dass Username/Password nur bei `Policy None` und unverschlüsselt verwendet wird.
 - `0.9.4-SNAPSHOT`: Bei `SecurityPolicy=None` kann Username/Password ausdrücklich eingeschaltet werden, während der Server zertifikatslos bleibt. Der Step warnt in GUI und Log, dass Zugangsdaten ohne Transportverschlüsselung im Klartext übertragen werden. Anonymer Zugriff bleibt der Standard für `None`; sichere Policies behalten Zertifikat und Client-Trustlist.
 - `0.9.3-SNAPSHOT`: Der OPC-UA-Server startet standardmäßig mit `Basic256Sha256`/`SignAndEncrypt`, Username/Password, persistentem Serverzertifikat und prüft Client-Anwendungszertifikate über eine Trustlist. `None` bleibt eine explizite lokale Testeinstellung. PDI-verschlüsselte Passwörter oder externe Umgebungsvariablen werden unterstützt; sichere Endpoints haben keinen unverschlüsselten Fallback.

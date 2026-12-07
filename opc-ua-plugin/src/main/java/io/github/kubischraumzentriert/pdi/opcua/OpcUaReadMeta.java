@@ -22,7 +22,7 @@ import org.pentaho.di.trans.step.StepMeta;
 import org.pentaho.di.trans.step.StepMetaInterface;
 import org.w3c.dom.Node;
 
-@Step(id = "OpcUaRead", name = "OPC UA Read", description = "OPC UA Read v0.9.5-SNAPSHOT: Reads selected nodes by polling, trigger subscription, or input rows. Trust All is in the Sicherheit tab.",
+@Step(id = "OpcUaRead", name = "OPC UA Read", description = "OPC UA Read v0.9.7-SNAPSHOT: Reads selected nodes by polling, trigger subscription, or input rows. Trust All is in the Sicherheit tab.",
     categoryDescription = "i18n:org.pentaho.di.trans.step:BaseStep.Category.Input",
     image = "io/github/kubischraumzentriert/pdi/opcua/opcua.svg")
 public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
@@ -38,6 +38,9 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
   private boolean pollingEnabled;
   private boolean batchReadEnabled;
   private boolean triggerEnabled;
+  private boolean routeBadStatusToError;
+  private boolean routeUncertainStatusToError;
+  private boolean reportCaptureGaps;
   private String triggerNodeId = "";
   private String triggerDeadband = "0";
   private String triggerPublishingIntervalMs = "250";
@@ -62,6 +65,9 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
     pollingEnabled = false;
     batchReadEnabled = false;
     triggerEnabled = false;
+    routeBadStatusToError = false;
+    routeUncertainStatusToError = false;
+    reportCaptureGaps = false;
     triggerNodeId = "";
     triggerDeadband = "0";
     triggerPublishingIntervalMs = "250";
@@ -87,6 +93,9 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
         + XMLHandler.addTagValue("pollingEnabled", pollingEnabled)
         + XMLHandler.addTagValue("batchReadEnabled", batchReadEnabled)
         + XMLHandler.addTagValue("triggerEnabled", triggerEnabled)
+        + XMLHandler.addTagValue("routeBadStatusToError", routeBadStatusToError)
+        + XMLHandler.addTagValue("routeUncertainStatusToError", routeUncertainStatusToError)
+        + XMLHandler.addTagValue("reportCaptureGaps", reportCaptureGaps)
         + XMLHandler.addTagValue("triggerNodeId", triggerNodeId)
         + XMLHandler.addTagValue("triggerDeadband", triggerDeadband)
         + XMLHandler.addTagValue("triggerPublishingIntervalMs", triggerPublishingIntervalMs)
@@ -118,6 +127,12 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
     batchReadEnabled = PdiXmlBoolean.parse(
         XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "batchReadEnabled")));
     triggerEnabled = PdiXmlBoolean.parse(XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "triggerEnabled")));
+    routeBadStatusToError = PdiXmlBoolean.parse(
+        XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "routeBadStatusToError")));
+    routeUncertainStatusToError = PdiXmlBoolean.parse(
+        XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "routeUncertainStatusToError")));
+    reportCaptureGaps = PdiXmlBoolean.parse(
+        XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "reportCaptureGaps")));
     triggerNodeId = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "triggerNodeId"));
     triggerDeadband = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "triggerDeadband"));
     triggerPublishingIntervalMs = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "triggerPublishingIntervalMs"));
@@ -153,7 +168,7 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
   @Override public void getFields(RowMetaInterface rowMeta, String origin, RowMetaInterface[] info,
       StepMeta nextStep, VariableSpace space) throws KettleStepException {
     String prefix = nodeIdsFromInput ? "opcua_" : "";
-    for (ValueMetaInterface field : OpcUaOutputSchema.fields(origin, prefix)) {
+    for (ValueMetaInterface field : OpcUaOutputSchema.fields(origin, prefix, reportCaptureGaps)) {
       if (nodeIdsFromInput && rowMeta.indexOfValue(field.getName()) >= 0) {
         throw new KettleStepException("Incoming field '" + field.getName()
             + "' conflicts with an OPC UA output field. Rename the upstream field or choose fixed NodeIds.");
@@ -168,6 +183,7 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
   }
 
   @Override public StepDataInterface getStepData() { return new OpcUaReadData(); }
+  @Override public boolean supportsErrorHandling() { return true; }
   @Override public String getDialogClassName() { return OpcUaReadDialog.class.getName(); }
 
   public StepDialogInterface getDialog(Shell shell, StepMetaInterface meta, TransMeta transMeta, String name) {
@@ -199,6 +215,12 @@ public class OpcUaReadMeta extends BaseStepMeta implements StepMetaInterface {
   public void setBatchReadEnabled(boolean value) { batchReadEnabled = value; }
   public boolean isTriggerEnabled() { return triggerEnabled; }
   public void setTriggerEnabled(boolean triggerEnabled) { this.triggerEnabled = triggerEnabled; }
+  public boolean isRouteBadStatusToError() { return routeBadStatusToError; }
+  public void setRouteBadStatusToError(boolean value) { routeBadStatusToError = value; }
+  public boolean isRouteUncertainStatusToError() { return routeUncertainStatusToError; }
+  public void setRouteUncertainStatusToError(boolean value) { routeUncertainStatusToError = value; }
+  public boolean isReportCaptureGaps() { return reportCaptureGaps; }
+  public void setReportCaptureGaps(boolean value) { reportCaptureGaps = value; }
   public String getTriggerNodeId() { return triggerNodeId; }
   public void setTriggerNodeId(String triggerNodeId) { this.triggerNodeId = triggerNodeId; }
   public String getTriggerDeadband() { return triggerDeadband; }
