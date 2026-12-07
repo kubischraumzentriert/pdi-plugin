@@ -16,7 +16,7 @@ class OpcUaWriteMetaTest {
     Step step = OpcUaWriteMeta.class.getAnnotation(Step.class);
     assertNotNull(step);
     assertEquals("OpcUaWrite", step.id());
-    assertTrue(step.description().contains("v0.9.7-SNAPSHOT"));
+    assertTrue(step.description().contains("v0.9.9-SNAPSHOT"));
     assertTrue(step.image().endsWith("opcua-write.svg"));
 
     OpcUaWriteMeta meta = new OpcUaWriteMeta();

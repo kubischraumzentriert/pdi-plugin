@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `0.9.9-SNAPSHOT`: Die Löschaktion verwendet jetzt die beim Tabellenklick erfassten SWT-Zeilenobjekte. So bleibt eine zusammenhängende oder nicht zusammenhängende Mehrfachauswahl auch erhalten, wenn der Tabellenfokus beim Klick auf **„Ausgewählte löschen“** wechselt. Der Nutzer hat Mehrfachauswahl und **„Alle löschen“** am 7. Dezember 2026 in Linux-Spoon bestätigt.
+- `0.9.8-SNAPSHOT`: Korrigiert **„Alle löschen“** im OPC-UA-Server-Step: Die Bestätigung verwendet die SWT-OK/Abbrechen-Schaltflächen; bei OK werden sämtliche Tabellenzeilen entfernt.
 - `0.9.7-SNAPSHOT`: Der Variablenimport im OPC-UA-Server-Step heißt **„Aus Vorgänger-Step importieren“** und bietet direkte Vorgänger an. CSV- und andere geeignete Steps importieren alle angebotenen Felder; der Import fester OPC-UA-Read-NodeIds bleibt erhalten.
 - Die Variablentabelle erlaubt Mehrfachauswahl. **„Ausgewählte löschen“** entfernt die markierten Zeilen; **„Alle löschen“** fragt mit **Ja/Abbrechen** nach. Erst **OK** übernimmt Änderungen, **Abbrechen** verwirft sie. Leere Listen lassen sich im bestehenden KTR-Format speichern.
 - Java-11-Maven-Paketbuild: 67 Tests, 0 Fehler, 7 optionale Skips. Die automatisierten Regressionen prüfen den generischen Feldimport samt Typzuordnung und das Speichern/Laden einer leeren Variablenliste. Linux-Spoon-Prüfung der Import- und Löschdialoge sowie des Speichern/Wiederöffnen-Ablaufs steht noch aus.
