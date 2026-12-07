@@ -20,7 +20,7 @@ import org.pentaho.di.trans.step.StepMetaInterface;
 import org.w3c.dom.Node;
 
 @Step(id = "OpcUaServer", name = "OPC UA Server",
-    description = "OPC UA Server v0.9.7-SNAPSHOT: Publishes configured variables with secure transport or explicit no-security authentication.",
+    description = "OPC UA Server v0.9.9-SNAPSHOT: Publishes configured variables with secure transport or explicit no-security authentication.",
     categoryDescription = "i18n:org.pentaho.di.trans.step:BaseStep.Category.Output",
     image = "io/github/kubischraumzentriert/pdi/opcua/opcua-server.svg")
 public class OpcUaServerMeta extends BaseStepMeta implements StepMetaInterface {

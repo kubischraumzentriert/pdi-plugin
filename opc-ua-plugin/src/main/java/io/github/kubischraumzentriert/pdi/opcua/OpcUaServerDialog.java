@@ -40,6 +40,7 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
   private Label noSecurityAuthenticationWarning;
   private Label certificateInfo, trustInfo;
   private Table variables;
+  private final OpcUaTableSelectionSnapshot<TableItem> selectedVariableItems = new OpcUaTableSelectionSnapshot<>();
   private String result;
 
   OpcUaServerDialog(Shell parent, StepMetaInterface stepMeta, TransMeta transMeta, String stepName) {
@@ -51,7 +52,7 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
   @Override public String open() {
     Shell parent = getParent();
     shell = new Shell(parent, SWT.DIALOG_TRIM | SWT.RESIZE | SWT.APPLICATION_MODAL);
-    shell.setText("OPC UA Server v0.9.7-SNAPSHOT");
+    shell.setText("OPC UA Server v0.9.9-SNAPSHOT");
     shell.setLayout(new GridLayout(1, false));
 
     Composite heading = new Composite(shell, SWT.NONE);
@@ -121,7 +122,10 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
     }
     for (OpcUaPublishedVariable variable : meta.getVariables()) addVariableRow(variable);
     variables.addListener(SWT.MouseDoubleClick, event -> editSelectedCell(event.x, event.y));
-    variables.addListener(SWT.Selection, event -> updateVariableActions());
+    variables.addListener(SWT.Selection, event -> {
+      selectedVariableItems.capture(variables.getSelection());
+      updateVariableActions();
+    });
 
     Composite importControls = new Composite(page, SWT.NONE);
     importControls.setLayout(new GridLayout(3, false));
@@ -203,8 +207,9 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
   }
 
   private void deleteSelectedVariables() {
-    int[] selected = variables.getSelectionIndices();
-    if (selected.length > 0) variables.remove(selected);
+    List<TableItem> selected = liveSelectedVariableItems();
+    removeSelectedVariableRows(variables, selected);
+    selectedVariableItems.clear();
     updateVariableActions();
   }
 
@@ -212,16 +217,35 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
     int count = variables.getItemCount();
     if (count == 0) return;
     org.eclipse.swt.widgets.MessageBox confirm = new org.eclipse.swt.widgets.MessageBox(
-        shell, SWT.ICON_QUESTION | SWT.YES | SWT.CANCEL);
+        shell, SWT.ICON_QUESTION | SWT.OK | SWT.CANCEL);
     confirm.setText("Alle Variablen löschen?");
     confirm.setMessage("Alle " + count + " Variablen aus der Liste entfernen?");
-    if (confirm.open() == SWT.YES) variables.removeAll();
+    if (confirm.open() == SWT.OK) {
+      removeAllVariableRows(variables);
+      selectedVariableItems.clear();
+    }
     updateVariableActions();
+  }
+
+  private List<TableItem> liveSelectedVariableItems() {
+    return selectedVariableItems.resolve(variables.getSelection());
+  }
+
+  static void removeSelectedVariableRows(Table table, List<TableItem> selectedItems) {
+    for (int i = selectedItems.size() - 1; i >= 0; i--) {
+      TableItem item = selectedItems.get(i);
+      if (item != null && !item.isDisposed() && item.getParent() == table) item.dispose();
+    }
+  }
+
+  static void removeAllVariableRows(Table table) {
+    int itemCount = table.getItemCount();
+    if (itemCount > 0) table.remove(0, itemCount - 1);
   }
 
   private void updateVariableActions() {
     if (removeSelectedVariables != null && !removeSelectedVariables.isDisposed()) {
-      removeSelectedVariables.setEnabled(variables.getSelectionCount() > 0);
+      removeSelectedVariables.setEnabled(!liveSelectedVariableItems().isEmpty());
     }
     if (removeAllVariables != null && !removeAllVariables.isDisposed()) {
       removeAllVariables.setEnabled(variables.getItemCount() > 0);
