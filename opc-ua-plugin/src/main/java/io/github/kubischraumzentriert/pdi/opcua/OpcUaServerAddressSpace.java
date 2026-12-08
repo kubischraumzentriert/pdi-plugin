@@ -3,6 +3,7 @@ package io.github.kubischraumzentriert.pdi.opcua;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Date;
 import org.eclipse.milo.opcua.sdk.core.AccessLevel;
 import org.eclipse.milo.opcua.sdk.core.Reference;
 import org.eclipse.milo.opcua.sdk.server.OpcUaServer;
@@ -26,12 +27,24 @@ import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.UShort;
 final class OpcUaServerAddressSpace extends ManagedNamespaceWithLifecycle {
   private final List<OpcUaPublishedVariable> definitions;
   private final Map<String, UaVariableNode> nodes = new LinkedHashMap<>();
+  private final Map<String, SourceDiagnosticNodes> diagnosticNodes = new LinkedHashMap<>();
+  private final List<OpcUaSourceDiagnostic> sourceDiagnostics;
+  private final boolean diagnosticsEnabled;
   private final SubscriptionModel subscriptionModel;
 
   OpcUaServerAddressSpace(OpcUaServer server, String namespaceUri,
       List<OpcUaPublishedVariable> definitions) {
+    this(server, namespaceUri, definitions, false, java.util.Collections.emptyList());
+  }
+
+  OpcUaServerAddressSpace(OpcUaServer server, String namespaceUri,
+      List<OpcUaPublishedVariable> definitions, boolean diagnosticsEnabled,
+      List<OpcUaSourceDiagnostic> sourceDiagnostics) {
     super(server, namespaceUri);
     this.definitions = definitions;
+    this.diagnosticsEnabled = diagnosticsEnabled;
+    this.sourceDiagnostics = sourceDiagnostics == null
+        ? java.util.Collections.emptyList() : sourceDiagnostics;
     subscriptionModel = new SubscriptionModel(server, this);
     getLifecycleManager().addLifecycle(subscriptionModel);
     getLifecycleManager().addStartupTask(this::createNodes);
@@ -54,6 +67,26 @@ final class OpcUaServerAddressSpace extends ManagedNamespaceWithLifecycle {
     node.setValue(new DataValue(new Variant(value), StatusCode.GOOD, now, now));
   }
 
+  void recordInput(String sourceId, Date receivedAt) {
+    SourceDiagnosticNodes source = requireDiagnostics(sourceId);
+    long time = receivedAt.getTime();
+    source.lastInputMillis = time;
+    Date date = new Date(time);
+    setDiagnosticValue(source.lastInputAt, new DateTime(date));
+    refreshFreshness(source, System.currentTimeMillis());
+  }
+
+  void updateSourceState(String sourceId, String state) {
+    SourceDiagnosticNodes source = requireDiagnostics(sourceId);
+    source.state = state;
+    setDiagnosticValue(source.sourceState, state);
+  }
+
+  void refreshDiagnostics(long nowMillis) {
+    if (!diagnosticsEnabled) return;
+    for (SourceDiagnosticNodes source : diagnosticNodes.values()) refreshFreshness(source, nowMillis);
+  }
+
   private void createNodes() {
     UShort index = getNamespaceIndex();
     UaFolderNode folder = new UaFolderNode(getNodeContext(), new NodeId(index, "PDI"),
@@ -61,6 +94,8 @@ final class OpcUaServerAddressSpace extends ManagedNamespaceWithLifecycle {
     getNodeManager().addNode(folder);
     getNodeManager().addReference(new Reference(Identifiers.ObjectsFolder,
         Identifiers.Organizes, folder.getNodeId().expanded(), true));
+
+    if (diagnosticsEnabled) createDiagnosticNodes(index);
 
     for (OpcUaPublishedVariable definition : definitions) {
       Object value = OpcUaServerValueConverter.convertInitialValue(
@@ -81,6 +116,91 @@ final class OpcUaServerAddressSpace extends ManagedNamespaceWithLifecycle {
       folder.addOrganizes(node);
       nodes.put(definition.getNodeId(), node);
     }
+  }
+
+  private void createDiagnosticNodes(UShort index) {
+    NodeId rootId = new NodeId(index, "Diagnose");
+    UaFolderNode root = new UaFolderNode(getNodeContext(), rootId,
+        new QualifiedName(index, "Diagnose"), LocalizedText.english("Diagnose"));
+    getNodeManager().addNode(root);
+    getNodeManager().addReference(new Reference(Identifiers.ObjectsFolder,
+        Identifiers.Organizes, rootId.expanded(), true));
+
+    for (OpcUaSourceDiagnostic definition : sourceDiagnostics) {
+      String sourceId = definition.getSourceId();
+      String sourcePath = "Diagnose/" + sourceId;
+      NodeId sourceFolderId = new NodeId(index, sourcePath);
+      UaFolderNode sourceFolder = new UaFolderNode(getNodeContext(), sourceFolderId,
+          new QualifiedName(index, sourceId), LocalizedText.english(sourceId));
+      getNodeManager().addNode(sourceFolder);
+      root.addOrganizes(sourceFolder);
+
+      SourceDiagnosticNodes source = new SourceDiagnosticNodes(definition);
+      source.lastInputAt = addDiagnosticVariable(index, sourceFolder, sourcePath + "/LastInputAt",
+          "LastInputAt", Identifiers.DateTime, null);
+      source.sourceState = addDiagnosticVariable(index, sourceFolder, sourcePath + "/SourceState",
+          "SourceState", Identifiers.String, source.state);
+      source.freshness = addDiagnosticVariable(index, sourceFolder, sourcePath + "/Freshness",
+          "Freshness", Identifiers.String, initialFreshness(definition));
+      diagnosticNodes.put(sourceId, source);
+    }
+  }
+
+  private UaVariableNode addDiagnosticVariable(UShort index, UaFolderNode folder, String nodeIdText,
+      String browseName, NodeId dataType, Object initialValue) {
+    DateTime now = DateTime.now();
+    UaVariableNode node = UaVariableNode.builder(getNodeContext())
+        .setNodeId(new NodeId(index, nodeIdText))
+        .setBrowseName(new QualifiedName(index, browseName))
+        .setDisplayName(LocalizedText.english(browseName))
+        .setDescription(LocalizedText.english("Gateway source diagnostic"))
+        .setDataType(dataType)
+        .setTypeDefinition(Identifiers.BaseDataVariableType)
+        .setValueRank(-1)
+        .setAccessLevel(AccessLevel.CurrentRead)
+        .setUserAccessLevel(AccessLevel.CurrentRead)
+        .setValue(new DataValue(new Variant(initialValue), StatusCode.GOOD, now, now))
+        .buildAndAdd();
+    folder.addOrganizes(node);
+    return node;
+  }
+
+  private SourceDiagnosticNodes requireDiagnostics(String sourceId) {
+    SourceDiagnosticNodes source = diagnosticNodes.get(sourceId);
+    if (source == null) throw new IllegalArgumentException(
+        "No source diagnostics are configured for source '" + sourceId + "'.");
+    return source;
+  }
+
+  private void refreshFreshness(SourceDiagnosticNodes source, long nowMillis) {
+    setDiagnosticValue(source.freshness, freshness(source.definition.getMaxAgeMs(),
+        source.lastInputMillis, nowMillis));
+  }
+
+  static String freshness(long maxAgeMs, long lastInputMillis, long nowMillis) {
+    if (maxAgeMs <= 0) return "UNMONITORED";
+    if (lastInputMillis == 0) return "UNKNOWN";
+    return nowMillis - lastInputMillis > maxAgeMs ? "STALE" : "FRESH";
+  }
+
+  private static String initialFreshness(OpcUaSourceDiagnostic definition) {
+    return definition.getMaxAgeMs() <= 0 ? "UNMONITORED" : "UNKNOWN";
+  }
+
+  private static void setDiagnosticValue(UaVariableNode node, Object value) {
+    DateTime now = DateTime.now();
+    node.setValue(new DataValue(new Variant(value), StatusCode.GOOD, now, now));
+  }
+
+  private static final class SourceDiagnosticNodes {
+    private final OpcUaSourceDiagnostic definition;
+    private UaVariableNode lastInputAt;
+    private UaVariableNode sourceState;
+    private UaVariableNode freshness;
+    private long lastInputMillis;
+    private String state = "UNKNOWN";
+
+    private SourceDiagnosticNodes(OpcUaSourceDiagnostic definition) { this.definition = definition; }
   }
 
   private static NodeId dataTypeId(String type) {

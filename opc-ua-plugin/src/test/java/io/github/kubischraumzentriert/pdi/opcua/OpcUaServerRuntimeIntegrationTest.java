@@ -166,6 +166,90 @@ class OpcUaServerRuntimeIntegrationTest {
   }
 
   @Test
+  void pdiMultiSourceGatewayPublishesIndependentValuesAndDiagnostics() throws Exception {
+    String endpoint = System.getenv("OPCUA_SERVER_STEP_TEST_ENDPOINT");
+    String sourceEndpoint = System.getenv("OPCUA_SOURCE_B_ENDPOINT");
+    Assumptions.assumeTrue(endpoint != null && !endpoint.trim().isEmpty()
+            && sourceEndpoint != null && !sourceEndpoint.trim().isEmpty(),
+        "Set the gateway and SourceB endpoints while the multi-source Pan fixture is running");
+    OpcUaClient client = OpcUaClient.create(endpoint.trim());
+    OpcUaClient sourceClient = OpcUaClient.create(sourceEndpoint.trim());
+    boolean clientConnected = false;
+    boolean sourceConnected = false;
+    try {
+      client.connect().get(15, TimeUnit.SECONDS);
+      clientConnected = true;
+      sourceClient.connect().get(15, TimeUnit.SECONDS);
+      sourceConnected = true;
+      UShort namespaceIndex = client.readNamespaceTable()
+          .getIndex("urn:pentaho:pdi:opcua:multi-source");
+      assertNotNull(namespaceIndex, "The shared gateway namespace must be available");
+      UShort sourceNamespaceIndex = sourceClient.readNamespaceTable()
+          .getIndex("urn:raspberry:wii-remote-adapter");
+      assertNotNull(sourceNamespaceIndex, "SourceB simulator namespace must be available");
+
+      long deadline = System.currentTimeMillis() + 15000;
+      Object temperature = null;
+      Object sequence = null;
+      Object sourceATime = null;
+      Object sourceBTime = null;
+      String sourceAFreshness = "UNKNOWN";
+      while (System.currentTimeMillis() < deadline) {
+        temperature = readObject(client, namespaceIndex, "TemperatureA");
+        sequence = readObject(client, namespaceIndex, "SequenceB");
+        sourceATime = readObject(client, namespaceIndex, "Diagnose/SourceA/LastInputAt");
+        sourceBTime = readObject(client, namespaceIndex, "Diagnose/SourceB/LastInputAt");
+        sourceAFreshness = readString(client, namespaceIndex, "Diagnose/SourceA/Freshness");
+        if (sourceATime != null && sourceBTime != null && sequence instanceof ULong
+            && "STALE".equals(sourceAFreshness)) break;
+        Thread.sleep(100L);
+      }
+      assertNotNull(sourceATime, "SourceA gateway receive time must be populated");
+      assertNotNull(sourceBTime, "SourceB gateway receive time must be populated");
+      assertTrue(temperature instanceof Number && Double.isFinite(((Number) temperature).doubleValue()),
+          "SourceA must update only its Double target");
+      assertTrue(sequence instanceof ULong && ((ULong) sequence).longValue() > 0,
+          "SourceB must update its UInt64 target with the simulator sequence");
+      Object sourceSequence = readObject(sourceClient, sourceNamespaceIndex, "Sequence");
+      long targetSequence = ((ULong) sequence).longValue();
+      long currentSourceSequence = ((ULong) sourceSequence).longValue();
+      assertTrue(currentSourceSequence >= targetSequence
+              && currentSourceSequence - targetSequence <= 30,
+          "SequenceB must match a recent SourceB Sequence value within the two-second age window; source="
+              + currentSourceSequence + ", target=" + targetSequence);
+      assertEquals("UNKNOWN", readString(client, namespaceIndex, "Diagnose/SourceA/SourceState"));
+      assertEquals("UNKNOWN", readString(client, namespaceIndex, "Diagnose/SourceB/SourceState"));
+      assertEquals("STALE", sourceAFreshness);
+      assertEquals("UNMONITORED", readString(client, namespaceIndex, "Diagnose/SourceB/Freshness"));
+
+      long stoppedATime = readDateMillis(client, namespaceIndex, "Diagnose/SourceA/LastInputAt");
+      double stoppedAValue = ((Number) temperature).doubleValue();
+      long initialSequence = ((ULong) sequence).longValue();
+      long initialBTime = readDateMillis(client, namespaceIndex, "Diagnose/SourceB/LastInputAt");
+      long laterSequence = initialSequence;
+      deadline = System.currentTimeMillis() + 5000;
+      while (System.currentTimeMillis() < deadline && laterSequence <= initialSequence) {
+        Thread.sleep(250L);
+        temperature = readObject(client, namespaceIndex, "TemperatureA");
+        sequence = readObject(client, namespaceIndex, "SequenceB");
+        laterSequence = ((ULong) sequence).longValue();
+      }
+      assertTrue(laterSequence > initialSequence,
+          "SourceB's Sequence target must continue changing while SourceA has its own target");
+      assertEquals(stoppedAValue, ((Number) temperature).doubleValue(),
+          "SourceB rows must not overwrite SourceA's last TemperatureA value");
+      assertEquals(stoppedATime,
+          readDateMillis(client, namespaceIndex, "Diagnose/SourceA/LastInputAt"),
+          "SourceA gateway receive time must stay fixed after its input becomes silent");
+      assertTrue(readDateMillis(client, namespaceIndex, "Diagnose/SourceB/LastInputAt") > initialBTime,
+          "SourceB gateway receive time must continue to advance");
+    } finally {
+      if (clientConnected) client.disconnect().get(10, TimeUnit.SECONDS);
+      if (sourceConnected) sourceClient.disconnect().get(10, TimeUnit.SECONDS);
+    }
+  }
+
+  @Test
   void pdiServerConvertsTheReadStepsTextValueToAnInt32Variable() throws Exception {
     String sourceEndpoint = System.getenv("OPCUA_GATEWAY_SOURCE_ENDPOINT");
     String serverEndpoint = System.getenv("OPCUA_SERVER_STEP_TEST_ENDPOINT");
@@ -246,6 +330,80 @@ class OpcUaServerRuntimeIntegrationTest {
       if (client != null) client.disconnect().get(10, TimeUnit.SECONDS);
       runtime.shutdown();
     }
+  }
+
+  @Test
+  void sourceDiagnosticsExposeIndependentGatewayTimesStatesAndFreshness() throws Exception {
+    int port = availablePort();
+    String namespace = "urn:test:pdi:source-diagnostics:" + port;
+    List<OpcUaPublishedVariable> variables = java.util.Arrays.asList(
+        new OpcUaPublishedVariable("TemperatureA", "TemperatureA", "Double", "value_native", "0",
+            "SourceA", "Temperature"),
+        new OpcUaPublishedVariable("SpeedB", "SpeedB", "Double", "value_native", "0",
+            "SourceB", "Speed"));
+    List<OpcUaSourceDiagnostic> sources = java.util.Arrays.asList(
+        new OpcUaSourceDiagnostic("SourceA", 1000), new OpcUaSourceDiagnostic("SourceB", 0));
+    OpcUaServerRuntime runtime = OpcUaServerRuntime.start("127.0.0.1", "127.0.0.1", port,
+        "/diagnostics/", namespace, variables, "None", "None", "", "", false, null,
+        true, sources);
+    OpcUaClient client = null;
+    try {
+      client = OpcUaClient.create("opc.tcp://127.0.0.1:" + port + "/diagnostics/");
+      client.connect().get(15, TimeUnit.SECONDS);
+      UShort namespaceIndex = client.readNamespaceTable().getIndex(namespace);
+      assertNotNull(namespaceIndex);
+      NodeId diagnoseFolder = new NodeId(namespaceIndex, "Diagnose");
+      assertTrue(client.getAddressSpace().browseNodes(org.eclipse.milo.opcua.stack.core.Identifiers.ObjectsFolder)
+          .stream().anyMatch(node -> "Diagnose".equals(node.getBrowseName().getName())
+              && diagnoseFolder.equals(node.getNodeId())));
+
+      assertEquals("UNKNOWN", readString(client, namespaceIndex, "Diagnose/SourceA/SourceState"));
+      assertEquals("UNKNOWN", readString(client, namespaceIndex, "Diagnose/SourceA/Freshness"));
+      assertEquals("UNMONITORED", readString(client, namespaceIndex, "Diagnose/SourceB/Freshness"));
+      assertEquals(null, readObject(client, namespaceIndex, "Diagnose/SourceA/LastInputAt"));
+
+      long now = System.currentTimeMillis();
+      runtime.update("TemperatureA", 21.5d);
+      runtime.recordInput("SourceA", new java.util.Date(now));
+      assertEquals(21.5d, readObject(client, namespaceIndex, "TemperatureA"));
+      assertNotNull(readObject(client, namespaceIndex, "Diagnose/SourceA/LastInputAt"));
+      assertEquals("FRESH", readString(client, namespaceIndex, "Diagnose/SourceA/Freshness"));
+      assertEquals("UNKNOWN", readString(client, namespaceIndex, "Diagnose/SourceB/SourceState"));
+      assertEquals("UNMONITORED", readString(client, namespaceIndex, "Diagnose/SourceB/Freshness"));
+
+      runtime.updateSourceState("SourceA", "DISCONNECTED");
+      assertEquals("DISCONNECTED", readString(client, namespaceIndex, "Diagnose/SourceA/SourceState"));
+      runtime.refreshDiagnostics(now + 2000);
+      assertEquals("STALE", readString(client, namespaceIndex, "Diagnose/SourceA/Freshness"));
+      assertEquals("UNMONITORED", readString(client, namespaceIndex, "Diagnose/SourceB/Freshness"));
+
+      runtime.update("SpeedB", 1200d);
+      runtime.recordInput("SourceB", new java.util.Date(now + 2000));
+      assertEquals(1200d, readObject(client, namespaceIndex, "SpeedB"));
+      assertEquals("UNMONITORED", readString(client, namespaceIndex, "Diagnose/SourceB/Freshness"));
+    } finally {
+      if (client != null) client.disconnect().get(10, TimeUnit.SECONDS);
+      runtime.shutdown();
+    }
+  }
+
+  private static Object readObject(OpcUaClient client, UShort namespaceIndex, String nodeId)
+      throws Exception {
+    return client.readValue(0.0, TimestampsToReturn.Both, new NodeId(namespaceIndex, nodeId))
+        .get(10, TimeUnit.SECONDS).getValue().getValue();
+  }
+
+  private static String readString(OpcUaClient client, UShort namespaceIndex, String nodeId)
+      throws Exception {
+    return String.valueOf(readObject(client, namespaceIndex, nodeId));
+  }
+
+  private static long readDateMillis(OpcUaClient client, UShort namespaceIndex, String nodeId)
+      throws Exception {
+    Object value = readObject(client, namespaceIndex, nodeId);
+    assertTrue(value instanceof org.eclipse.milo.opcua.stack.core.types.builtin.DateTime,
+        "Expected OPC UA DateTime at " + nodeId);
+    return ((org.eclipse.milo.opcua.stack.core.types.builtin.DateTime) value).getJavaDate().getTime();
   }
 
   @Test

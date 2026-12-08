@@ -1,8 +1,16 @@
 # Statusanker: PDI OPC UA Plugin
 
-**Stand: 7. Dezember 2026**
+**Stand: 8. Dezember 2026**
 
 Bei künftiger Arbeit an diesem Projekt wird dieser Statusanker nach relevanten Entscheidungen, Umgebungsänderungen und Implementierungsschritten fortgeschrieben.
+
+## Aktuelle Änderung: Mehrquellen-Gateway und Quellendiagnose (`0.9.10-SNAPSHOT`)
+
+- Server-Mapping um Quellkennung erweitert: `(source_id, source node_id)` wählt genau eine Zielvariable aus. Nullwerte bleiben ohne Schreibwirkung; die bisherigen KTRs ohne `source_id` laden mit ihrem bestehenden NodeId-Mapping.
+- Diagnose optional im Serverstep: `LastInputAt` (Gateway-Eingang), expliziter `SourceState` (`UNKNOWN` ohne Signal) und `Freshness` (`UNKNOWN`, `FRESH`, `STALE`, `UNMONITORED`). Reader-Werte allein setzen keinen Verbindungszustand.
+- KTR, Mehrquellen-Anleitung und Pan-Regressionsskript hinzugefügt. Java-11-Maven-Test: **77 Tests, 0 Fehler, 8 optionale Skips**. Der Pan-Mehrquellentest startete eine temporäre SourceA-Instanz auf 4843 und las `TemperatureA` sowie `SequenceB` über einen getrennten Milo-Client zurück. SourceA wurde im Test auf fünf Polls begrenzt; nach dem Ende seiner Zeilen wurde es `STALE`, während dessen Zielwert und `LastInputAt` unverändert blieben. SourceB lieferte weiter neue Sequenzwerte und Eingangszeiten. Beide Quellenzustände blieben `UNKNOWN`, da der Read-Step kein aktuelles Zustandsfeld liefert. Pan prüfte zudem die bestehende Einquellen-Gateway-KTR erfolgreich mit Plugin `0.9.10-SNAPSHOT`.
+- Ein tatsächlicher Transportabbruch mit Wiederverbindung wurde nicht als bestanden gewertet. Eine frühere unbegrenzte Zwei-Reader-Variante beobachtete bei der temporären SourceA-Instanz `Bad_ConnectionClosed` und beendete die Transformation; die Wiederverbindungslogik wurde gemäß Auftragsgrenze nicht geändert. Die KTR-/Pan-Regression prüft daher die Altersgrenze bei still gewordener Quelle, nicht das Wiederanlaufen derselben Read-Instanz. Aktive Simulatoren 4841 und 4842 blieben unangetastet; nur die testeigene 4843-Instanz wurde am Laufende beendet.
+- `0.9.10-SNAPSHOT` wurde in die lokale Linux-PDI-Installation eingesetzt. Spoon-Dialog speichern/wiederöffnen, Windows-Build/Pan/Spoon bleiben offen.
 
 ## Aktuelle Änderung: OPC-UA-Server-Step (`0.9.9-SNAPSHOT`)
 

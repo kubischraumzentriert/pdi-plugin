@@ -29,6 +29,8 @@ final class OpcUaServerStep extends BaseStep {
       String path = normalizePath(environmentSubstitute(meta.getPath()));
       String namespaceUri = environmentSubstitute(meta.getNamespaceUri()).trim();
       String sourceNodeIdField = environmentSubstitute(meta.getSourceNodeIdField()).trim();
+      String sourceIdField = environmentSubstitute(meta.getSourceIdField()).trim();
+      String sourceStateField = environmentSubstitute(meta.getSourceStateField()).trim();
       String policy = environmentSubstitute(meta.getSecurityPolicy()).trim();
       String mode = environmentSubstitute(meta.getSecurityMode()).trim();
       String username = environmentSubstitute(meta.getUsername()).trim();
@@ -36,16 +38,25 @@ final class OpcUaServerStep extends BaseStep {
       boolean usernameAuthenticationWithoutTransportSecurity =
           meta.isUsernameAuthenticationWithoutTransportSecurity();
       List<OpcUaPublishedVariable> variables = substituteVariables(meta.getVariables());
-      validateConfiguration(bindAddress, advertisedHost, port, namespaceUri, sourceNodeIdField, variables,
-          policy, mode, username, password, usernameAuthenticationWithoutTransportSecurity);
+      List<OpcUaSourceDiagnostic> sourceDiagnostics = substituteSources(meta.getSourceDiagnostics());
+      validateConfiguration(bindAddress, advertisedHost, port, namespaceUri, sourceNodeIdField,
+          sourceIdField, sourceStateField, meta.isSourceDiagnosticsEnabled(), sourceDiagnostics,
+          variables, policy, mode, username, password, usernameAuthenticationWithoutTransportSecurity);
       data.runtime = OpcUaServerRuntime.start(bindAddress, advertisedHost, port, path,
           namespaceUri, variables, policy, mode, username, password,
           usernameAuthenticationWithoutTransportSecurity,
-          OpcUaServerRuntime.defaultSecurityDirectory());
+          OpcUaServerRuntime.defaultSecurityDirectory(), meta.isSourceDiagnosticsEnabled(), sourceDiagnostics);
       data.serverStarted = true;
       data.inputIndexes = new LinkedHashMap<>();
       data.sourceToPublishedNodeIds = new LinkedHashMap<>();
       data.sourceNodeIdField = sourceNodeIdField;
+      data.sourceIdField = sourceIdField;
+      data.sourceStateField = meta.isSourceDiagnosticsEnabled() ? sourceStateField : "";
+      data.diagnosticsEnabled = meta.isSourceDiagnosticsEnabled();
+      data.configuredSourceIds = new java.util.HashSet<>();
+      for (OpcUaSourceDiagnostic source : sourceDiagnostics) {
+        data.configuredSourceIds.add(source.getSourceId());
+      }
       logBasic("OPC UA Server started at opc.tcp://" + advertisedHost + ":" + port + path
           + " with namespace " + namespaceUri + " and " + variables.size() + " read-only variable(s)."
           + " SecurityPolicy=" + policy + ", mode=" + mode
@@ -55,7 +66,9 @@ final class OpcUaServerStep extends BaseStep {
                   : ", anonymous access (test mode)")
               : ", username authentication enabled; certificate="
                   + OpcUaServerRuntime.certificatePath(OpcUaServerRuntime.defaultSecurityDirectory()))
-          + (sourceNodeIdField.isEmpty() ? "" : " Input mapping by field '" + sourceNodeIdField + "'."));
+          + (sourceNodeIdField.isEmpty() ? "" : " Input mapping by field '" + sourceNodeIdField + "'.")
+          + (meta.isSourceDiagnosticsEnabled() ? " Per-source diagnostics enabled for "
+              + sourceDiagnostics.size() + " source(s)." : ""));
       if ("None".equals(policy)) {
         logBasic(usernameAuthenticationWithoutTransportSecurity
             ? "SECURITY WARNING: SecurityPolicy None sends username/password credentials without encryption. "
@@ -85,6 +98,7 @@ final class OpcUaServerStep extends BaseStep {
         incrementLinesInput();
         try {
           updateFromRow(meta.getVariables(), data, row);
+          data.runtime.refreshDiagnostics(System.currentTimeMillis());
           return true;
         } catch (Exception e) {
           shutdown(data);
@@ -97,7 +111,10 @@ final class OpcUaServerStep extends BaseStep {
     }
 
     try {
-      while (!isStopped()) Thread.sleep(250L);
+      while (!isStopped()) {
+        data.runtime.refreshDiagnostics(System.currentTimeMillis());
+        Thread.sleep(250L);
+      }
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
     }
@@ -108,6 +125,10 @@ final class OpcUaServerStep extends BaseStep {
       Object[] row) {
     if (!data.inputIndexesInitialized) initializeInputIndexes(variables, data);
     if (data.sourceNodeIdIndex >= 0) {
+      if (data.sourceIdIndex >= 0) {
+        updateSourceMappedVariable(variables, data, row);
+        return;
+      }
       updateMappedVariable(variables, data, row);
       return;
     }
@@ -115,11 +136,53 @@ final class OpcUaServerStep extends BaseStep {
       Integer index = data.inputIndexes.get(variable.getNodeId());
       if (index == null) continue;
       Object input = row[index];
-      if (input == null) throw new IllegalArgumentException("Input field '" + variable.getInputField()
-          + "' is null for variable '" + variable.getBrowseName() + "'.");
+      if (input == null) continue;
       Object typed = OpcUaServerValueConverter.convert(input, variable.getDataType());
       data.runtime.update(variable.getNodeId(), typed);
     }
+  }
+
+  private void updateSourceMappedVariable(List<OpcUaPublishedVariable> variables,
+      OpcUaServerData data, Object[] row) {
+    String sourceId = rowText(row, data.sourceIdIndex);
+    if (sourceId.isEmpty()) throw new IllegalArgumentException("Incoming source identifier field '"
+        + data.sourceIdField + "' is empty.");
+    if (data.diagnosticsEnabled && !data.configuredSourceIds.contains(sourceId)) {
+      throw new IllegalArgumentException("Unknown source '" + sourceId
+          + "'. Add it to the Server step's Diagnose source list.");
+    }
+
+    String stateSignal = data.sourceStateIndex < 0 ? "" : rowText(row, data.sourceStateIndex);
+    if (!stateSignal.isEmpty()) {
+      String state = parseSourceState(stateSignal);
+      if (!data.diagnosticsEnabled) {
+        throw new IllegalArgumentException("A source state field is configured, but source diagnostics are disabled.");
+      }
+      data.runtime.updateSourceState(sourceId, state);
+    }
+
+    String sourceNodeId = rowText(row, data.sourceNodeIdIndex);
+    if (sourceNodeId.isEmpty()) {
+      if (!stateSignal.isEmpty()) return;
+      throw new IllegalArgumentException("Incoming row has neither a source NodeId nor an explicit source state.");
+    }
+    String key = sourceMappingKey(sourceId, sourceNodeId);
+    String publishedNodeId = data.sourceToPublishedNodeIds.get(key);
+    if (publishedNodeId == null) {
+      throw new IllegalArgumentException("No published variable is mapped to source '" + sourceId
+          + "' and source NodeId '" + sourceNodeId + "'. Check the source and NodeId mappings.");
+    }
+    OpcUaPublishedVariable variable = variableByNodeId(variables, publishedNodeId);
+    Integer valueIndex = data.inputIndexes.get(publishedNodeId);
+    Object input = row[valueIndex];
+    if (input == null) return;
+
+    Object typedValue = OpcUaServerValueConverter.convert(input, variable.getDataType());
+    data.runtime.update(publishedNodeId, typedValue);
+    if (data.diagnosticsEnabled) data.runtime.recordInput(sourceId, new java.util.Date());
+    logDetailed("Mapped source '" + sourceId + "' NodeId '" + sourceNodeId
+        + "' to server NodeId '" + publishedNodeId + "' using value field '"
+        + variable.getInputField() + "'.");
   }
 
   private void updateMappedVariable(List<OpcUaPublishedVariable> variables, OpcUaServerData data,
@@ -134,16 +197,10 @@ final class OpcUaServerStep extends BaseStep {
       throw new IllegalArgumentException("No published variable is mapped to incoming source NodeId '"
           + sourceNodeId + "'. Add it to the Server step's source NodeId mapping.");
     }
-    OpcUaPublishedVariable variable = variables.stream()
-        .filter(candidate -> candidate.getNodeId().equals(publishedNodeId)).findFirst()
-        .orElseThrow(() -> new IllegalStateException("Mapped server variable '" + publishedNodeId
-            + "' is not configured."));
+    OpcUaPublishedVariable variable = variableByNodeId(variables, publishedNodeId);
     Integer valueIndex = data.inputIndexes.get(publishedNodeId);
     Object input = row[valueIndex];
-    if (input == null) {
-      throw new IllegalArgumentException("Input field '" + variable.getInputField()
-          + "' is null for variable '" + variable.getBrowseName() + "'.");
-    }
+    if (input == null) return;
     Object typedValue = OpcUaServerValueConverter.convert(input, variable.getDataType());
     logDetailed("Mapped source NodeId '" + sourceNodeId + "' to server NodeId '"
         + publishedNodeId + "' using value field '" + variable.getInputField()
@@ -161,6 +218,22 @@ final class OpcUaServerStep extends BaseStep {
             + "' was not found in the incoming row.");
       }
     }
+    String sourceIdField = environmentSubstitute(data.sourceIdField).trim();
+    if (!sourceIdField.isEmpty()) {
+      data.sourceIdIndex = rowMeta == null ? -1 : rowMeta.indexOfValue(sourceIdField);
+      if (data.sourceIdIndex < 0) {
+        throw new IllegalArgumentException("Configured source identifier field '" + sourceIdField
+            + "' was not found in the incoming row.");
+      }
+    }
+    String stateField = environmentSubstitute(data.sourceStateField).trim();
+    if (!stateField.isEmpty()) {
+      data.sourceStateIndex = rowMeta == null ? -1 : rowMeta.indexOfValue(stateField);
+      if (data.sourceStateIndex < 0) {
+        throw new IllegalArgumentException("Configured source state field '" + stateField
+            + "' was not found in the incoming row.");
+      }
+    }
     for (OpcUaPublishedVariable variable : variables) {
       String field = environmentSubstitute(variable.getInputField()).trim();
       if (field.isEmpty()) {
@@ -175,10 +248,37 @@ final class OpcUaServerStep extends BaseStep {
           + "' for variable '" + variable.getBrowseName() + "' was not found in the incoming row.");
       data.inputIndexes.put(variable.getNodeId(), index);
       if (data.sourceNodeIdIndex >= 0) {
-        data.sourceToPublishedNodeIds.put(variable.getSourceNodeId(), variable.getNodeId());
+        String key = data.sourceIdIndex >= 0
+            ? sourceMappingKey(variable.getSourceId(), variable.getSourceNodeId())
+            : variable.getSourceNodeId();
+        data.sourceToPublishedNodeIds.put(key, variable.getNodeId());
       }
     }
     data.inputIndexesInitialized = true;
+  }
+
+  private static String rowText(Object[] row, int index) {
+    if (index < 0 || index >= row.length || row[index] == null) return "";
+    return String.valueOf(row[index]).trim();
+  }
+
+  private static String parseSourceState(String value) {
+    if ("CONNECTED".equalsIgnoreCase(value.trim())) return "CONNECTED";
+    if ("DISCONNECTED".equalsIgnoreCase(value.trim())) return "DISCONNECTED";
+    if ("UNKNOWN".equalsIgnoreCase(value.trim())) return "UNKNOWN";
+    throw new IllegalArgumentException("Source state '" + value
+        + "' is not recognized. Use CONNECTED or DISCONNECTED, or leave it empty for UNKNOWN.");
+  }
+
+  private static String sourceMappingKey(String sourceId, String sourceNodeId) {
+    return sourceId + "\u0000" + sourceNodeId;
+  }
+
+  private static OpcUaPublishedVariable variableByNodeId(List<OpcUaPublishedVariable> variables,
+      String nodeId) {
+    return variables.stream().filter(candidate -> candidate.getNodeId().equals(nodeId)).findFirst()
+        .orElseThrow(() -> new IllegalStateException("Mapped server variable '" + nodeId
+            + "' is not configured."));
   }
 
   private boolean finish(OpcUaServerData data) {
@@ -207,13 +307,26 @@ final class OpcUaServerStep extends BaseStep {
     for (OpcUaPublishedVariable variable : source) {
       result.add(new OpcUaPublishedVariable(variable.getNodeId(), variable.getBrowseName(),
           variable.getDataType(), environmentSubstitute(variable.getInputField()),
-          environmentSubstitute(variable.getInitialValue()), variable.getSourceNodeId()));
+          environmentSubstitute(variable.getInitialValue()),
+          environmentSubstitute(variable.getSourceId()), variable.getSourceNodeId()));
     }
     return result;
   }
 
-  private static void validateConfiguration(String bindAddress, String host, int port,
-      String namespaceUri, String sourceNodeIdField, List<OpcUaPublishedVariable> variables,
+  private List<OpcUaSourceDiagnostic> substituteSources(List<OpcUaSourceDiagnostic> source) {
+    List<OpcUaSourceDiagnostic> result = new java.util.ArrayList<>();
+    if (source == null) return result;
+    for (OpcUaSourceDiagnostic diagnostic : source) {
+      result.add(new OpcUaSourceDiagnostic(environmentSubstitute(diagnostic.getSourceId()),
+          diagnostic.getMaxAgeMs()));
+    }
+    return result;
+  }
+
+  static void validateConfiguration(String bindAddress, String host, int port,
+      String namespaceUri, String sourceNodeIdField, String sourceIdField, String sourceStateField,
+      boolean diagnosticsEnabled, List<OpcUaSourceDiagnostic> sourceDiagnostics,
+      List<OpcUaPublishedVariable> variables,
       String policy, String mode, String username, String password,
       boolean usernameAuthenticationWithoutTransportSecurity) {
     if (bindAddress.isEmpty() || host.isEmpty()) throw new IllegalArgumentException("Bind address and advertised host are required.");
@@ -240,7 +353,26 @@ final class OpcUaServerStep extends BaseStep {
     }
     if (variables == null || variables.isEmpty()) throw new IllegalArgumentException("Configure at least one OPC UA variable.");
     Map<String, Boolean> nodeIds = new LinkedHashMap<>();
-    Map<String, Boolean> sourceNodeIds = new LinkedHashMap<>();
+    Map<String, Boolean> sourceMappings = new LinkedHashMap<>();
+    Map<String, Boolean> sourceIds = new LinkedHashMap<>();
+    if (!sourceIdField.isEmpty() && sourceNodeIdField.isEmpty()) {
+      throw new IllegalArgumentException("Configure the incoming source NodeId field when using a source identifier field.");
+    }
+    if (diagnosticsEnabled && sourceIdField.isEmpty()) {
+      throw new IllegalArgumentException("Source diagnostics require an incoming source identifier field.");
+    }
+    if (diagnosticsEnabled && (sourceDiagnostics == null || sourceDiagnostics.isEmpty())) {
+      throw new IllegalArgumentException("Source diagnostics are enabled, but no sources are configured.");
+    }
+    if (sourceDiagnostics != null) {
+      for (OpcUaSourceDiagnostic diagnostic : sourceDiagnostics) {
+        if (diagnostic.getSourceId().isEmpty()) throw new IllegalArgumentException("Every diagnostic source needs an identifier.");
+        if (diagnostic.getMaxAgeMs() < 0) throw new IllegalArgumentException("Maximum source age must be zero or greater.");
+        if (sourceIds.put(diagnostic.getSourceId(), Boolean.TRUE) != null) {
+          throw new IllegalArgumentException("Duplicate diagnostic source identifier '" + diagnostic.getSourceId() + "'.");
+        }
+      }
+    }
     for (OpcUaPublishedVariable variable : variables) {
       if (variable.getNodeId().isEmpty() || variable.getBrowseName().isEmpty()) {
         throw new IllegalArgumentException("Every variable needs a NodeId and browse name.");
@@ -251,9 +383,23 @@ final class OpcUaServerStep extends BaseStep {
       OpcUaWriteValueConverter.canonicalType(variable.getDataType());
       OpcUaServerValueConverter.convertInitialValue(variable.getInitialValue(), variable.getDataType());
       if (!variable.getSourceNodeId().isEmpty()) {
-        if (sourceNodeIds.put(variable.getSourceNodeId(), Boolean.TRUE) != null) {
-          throw new IllegalArgumentException("Duplicate source NodeId mapping '"
-              + variable.getSourceNodeId() + "'.");
+        if (sourceIdField.isEmpty() && !variable.getSourceId().isEmpty()) {
+          throw new IllegalArgumentException("Variable '" + variable.getBrowseName()
+              + "' has a source identifier, but no incoming source identifier field is configured.");
+        }
+        if (!sourceIdField.isEmpty() && variable.getSourceId().isEmpty()) {
+          throw new IllegalArgumentException("Variable '" + variable.getBrowseName()
+              + "' needs a source identifier for composite source mapping.");
+        }
+        if (diagnosticsEnabled && !sourceIds.containsKey(variable.getSourceId())) {
+          throw new IllegalArgumentException("Variable '" + variable.getBrowseName()
+              + "' refers to source '" + variable.getSourceId() + "', which is missing from Diagnose.");
+        }
+        String key = sourceIdField.isEmpty() ? variable.getSourceNodeId()
+            : sourceMappingKey(variable.getSourceId(), variable.getSourceNodeId());
+        if (sourceMappings.put(key, Boolean.TRUE) != null) {
+          throw new IllegalArgumentException("Duplicate source mapping for '" + variable.getSourceId()
+              + "' / '" + variable.getSourceNodeId() + "'.");
         }
         if (variable.getInputField().isEmpty()) {
           throw new IllegalArgumentException("A value input field is required for mapped variable '"
@@ -261,11 +407,11 @@ final class OpcUaServerStep extends BaseStep {
         }
       }
     }
-    if (!sourceNodeIdField.isEmpty() && sourceNodeIds.size() != variables.size()) {
+    if (!sourceNodeIdField.isEmpty() && sourceMappings.size() != variables.size()) {
       throw new IllegalArgumentException("When mapping by source NodeId, every published variable needs "
           + "a unique source NodeId and a value input field.");
     }
-    if (sourceNodeIdField.isEmpty() && !sourceNodeIds.isEmpty()) {
+    if (sourceNodeIdField.isEmpty() && !sourceMappings.isEmpty()) {
       throw new IllegalArgumentException("Configure the incoming source NodeId field to use source NodeId mappings.");
     }
   }

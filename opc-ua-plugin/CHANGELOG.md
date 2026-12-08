@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `0.9.10-SNAPSHOT`: Der OPC-UA-Server-Step kann Messzeilen über `source_id` plus Quell-`node_id` auf mehrere Zielvariablen abbilden. Optionale Diagnoseknoten melden je Quelle den letzten Gateway-Eingang, einen ausschließlich explizit gesetzten Zustand (`UNKNOWN` ohne Signal) sowie `FRESH`/`STALE`/`UNMONITORED`. Eine versionierte Mehrquellen-KTR und Pan-Regression sind ergänzt.
 - `0.9.9-SNAPSHOT`: Die Löschaktion verwendet jetzt die beim Tabellenklick erfassten SWT-Zeilenobjekte. So bleibt eine zusammenhängende oder nicht zusammenhängende Mehrfachauswahl auch erhalten, wenn der Tabellenfokus beim Klick auf **„Ausgewählte löschen“** wechselt. Der Nutzer hat Mehrfachauswahl und **„Alle löschen“** am 7. Dezember 2026 in Linux-Spoon bestätigt.
 - `0.9.8-SNAPSHOT`: Korrigiert **„Alle löschen“** im OPC-UA-Server-Step: Die Bestätigung verwendet die SWT-OK/Abbrechen-Schaltflächen; bei OK werden sämtliche Tabellenzeilen entfernt.
 - `0.9.7-SNAPSHOT`: Der Variablenimport im OPC-UA-Server-Step heißt **„Aus Vorgänger-Step importieren“** und bietet direkte Vorgänger an. CSV- und andere geeignete Steps importieren alle angebotenen Felder; der Import fester OPC-UA-Read-NodeIds bleibt erhalten.

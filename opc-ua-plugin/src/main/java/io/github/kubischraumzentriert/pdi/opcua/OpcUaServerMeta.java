@@ -20,7 +20,7 @@ import org.pentaho.di.trans.step.StepMetaInterface;
 import org.w3c.dom.Node;
 
 @Step(id = "OpcUaServer", name = "OPC UA Server",
-    description = "OPC UA Server v0.9.9-SNAPSHOT: Publishes configured variables with secure transport or explicit no-security authentication.",
+    description = "OPC UA Server v0.9.10-SNAPSHOT: Publishes mapped variables with optional per-source diagnostics.",
     categoryDescription = "i18n:org.pentaho.di.trans.step:BaseStep.Category.Output",
     image = "io/github/kubischraumzentriert/pdi/opcua/opcua-server.svg")
 public class OpcUaServerMeta extends BaseStepMeta implements StepMetaInterface {
@@ -30,6 +30,10 @@ public class OpcUaServerMeta extends BaseStepMeta implements StepMetaInterface {
   private String path;
   private String namespaceUri;
   private String sourceNodeIdField;
+  private String sourceIdField;
+  private String sourceStateField;
+  private boolean sourceDiagnosticsEnabled;
+  private List<OpcUaSourceDiagnostic> sourceDiagnostics;
   private String securityPolicy;
   private String securityMode;
   private String username;
@@ -45,6 +49,10 @@ public class OpcUaServerMeta extends BaseStepMeta implements StepMetaInterface {
     path = "/pdi/";
     namespaceUri = "urn:pentaho:pdi:opcua:server";
     sourceNodeIdField = "";
+    sourceIdField = "";
+    sourceStateField = "";
+    sourceDiagnosticsEnabled = false;
+    sourceDiagnostics = new ArrayList<>();
     securityPolicy = "Basic256Sha256";
     securityMode = "SignAndEncrypt";
     username = "";
@@ -63,6 +71,9 @@ public class OpcUaServerMeta extends BaseStepMeta implements StepMetaInterface {
         .append(XMLHandler.addTagValue("path", path))
         .append(XMLHandler.addTagValue("namespaceUri", namespaceUri))
         .append(XMLHandler.addTagValue("sourceNodeIdField", sourceNodeIdField))
+        .append(XMLHandler.addTagValue("sourceIdField", sourceIdField))
+        .append(XMLHandler.addTagValue("sourceStateField", sourceStateField))
+        .append(XMLHandler.addTagValue("sourceDiagnosticsEnabled", sourceDiagnosticsEnabled))
         .append(XMLHandler.addTagValue("securityPolicy", securityPolicy))
         .append(XMLHandler.addTagValue("securityMode", securityMode))
         .append(XMLHandler.addTagValue("username", username))
@@ -75,6 +86,7 @@ public class OpcUaServerMeta extends BaseStepMeta implements StepMetaInterface {
     for (OpcUaPublishedVariable variable : variables) {
       xml.append(XMLHandler.openTag("variable"))
           .append(XMLHandler.addTagValue("nodeId", variable.getNodeId()))
+          .append(XMLHandler.addTagValue("sourceId", variable.getSourceId()))
           .append(XMLHandler.addTagValue("sourceNodeId", variable.getSourceNodeId()))
           .append(XMLHandler.addTagValue("browseName", variable.getBrowseName()))
           .append(XMLHandler.addTagValue("dataType", variable.getDataType()))
@@ -82,7 +94,16 @@ public class OpcUaServerMeta extends BaseStepMeta implements StepMetaInterface {
           .append(XMLHandler.addTagValue("initialValue", variable.getInitialValue()))
           .append(XMLHandler.closeTag("variable"));
     }
-    return xml.append(XMLHandler.closeTag("variables")).toString();
+    xml.append(XMLHandler.closeTag("variables")).append(XMLHandler.openTag("sourceDiagnostics"));
+    if (sourceDiagnostics != null) {
+      for (OpcUaSourceDiagnostic diagnostic : sourceDiagnostics) {
+        xml.append(XMLHandler.openTag("source"))
+            .append(XMLHandler.addTagValue("sourceId", diagnostic.getSourceId()))
+            .append(XMLHandler.addTagValue("maxAgeMs", diagnostic.getMaxAgeMs()))
+            .append(XMLHandler.closeTag("source"));
+      }
+    }
+    return xml.append(XMLHandler.closeTag("sourceDiagnostics")).toString();
   }
 
   @Override public void loadXML(Node stepNode, List<DatabaseMeta> databases,
@@ -93,6 +114,10 @@ public class OpcUaServerMeta extends BaseStepMeta implements StepMetaInterface {
     path = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "path"));
     namespaceUri = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "namespaceUri"));
     sourceNodeIdField = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "sourceNodeIdField"));
+    sourceIdField = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "sourceIdField"));
+    sourceStateField = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "sourceStateField"));
+    sourceDiagnosticsEnabled = PdiXmlBoolean.parse(
+        XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "sourceDiagnosticsEnabled")));
     securityPolicy = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "securityPolicy"));
     securityMode = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "securityMode"));
     username = XMLHandler.getNodeValue(XMLHandler.getSubNode(stepNode, "username"));
@@ -114,7 +139,18 @@ public class OpcUaServerMeta extends BaseStepMeta implements StepMetaInterface {
             XMLHandler.getNodeValue(XMLHandler.getSubNode(node, "dataType")),
             XMLHandler.getNodeValue(XMLHandler.getSubNode(node, "inputField")),
             XMLHandler.getNodeValue(XMLHandler.getSubNode(node, "initialValue")),
+            XMLHandler.getNodeValue(XMLHandler.getSubNode(node, "sourceId")),
             XMLHandler.getNodeValue(XMLHandler.getSubNode(node, "sourceNodeId"))));
+      }
+    }
+    sourceDiagnostics = new ArrayList<>();
+    Node sourceList = XMLHandler.getSubNode(stepNode, "sourceDiagnostics");
+    if (sourceList != null) {
+      for (Node node : XMLHandler.getNodes(sourceList, "source")) {
+        String maxAge = XMLHandler.getNodeValue(XMLHandler.getSubNode(node, "maxAgeMs"));
+        sourceDiagnostics.add(new OpcUaSourceDiagnostic(
+            XMLHandler.getNodeValue(XMLHandler.getSubNode(node, "sourceId")),
+            maxAge == null || maxAge.trim().isEmpty() ? 0L : Long.parseLong(maxAge.trim())));
       }
     }
     if (bindAddress == null) bindAddress = "127.0.0.1";
@@ -123,6 +159,8 @@ public class OpcUaServerMeta extends BaseStepMeta implements StepMetaInterface {
     if (path == null) path = "/pdi/";
     if (namespaceUri == null) namespaceUri = "urn:pentaho:pdi:opcua:server";
     if (sourceNodeIdField == null) sourceNodeIdField = "";
+    if (sourceIdField == null) sourceIdField = "";
+    if (sourceStateField == null) sourceStateField = "";
     if (securityPolicy == null) securityPolicy = "Basic256Sha256";
     if (securityMode == null) securityMode = "SignAndEncrypt";
     if (username == null) username = "";
@@ -157,6 +195,16 @@ public class OpcUaServerMeta extends BaseStepMeta implements StepMetaInterface {
   void setNamespaceUri(String value) { namespaceUri = value; }
   String getSourceNodeIdField() { return sourceNodeIdField; }
   void setSourceNodeIdField(String value) { sourceNodeIdField = value == null ? "" : value.trim(); }
+  String getSourceIdField() { return sourceIdField; }
+  void setSourceIdField(String value) { sourceIdField = value == null ? "" : value.trim(); }
+  String getSourceStateField() { return sourceStateField; }
+  void setSourceStateField(String value) { sourceStateField = value == null ? "" : value.trim(); }
+  boolean isSourceDiagnosticsEnabled() { return sourceDiagnosticsEnabled; }
+  void setSourceDiagnosticsEnabled(boolean value) { sourceDiagnosticsEnabled = value; }
+  List<OpcUaSourceDiagnostic> getSourceDiagnostics() { return sourceDiagnostics; }
+  void setSourceDiagnostics(List<OpcUaSourceDiagnostic> value) {
+    sourceDiagnostics = value == null ? new ArrayList<>() : new ArrayList<>(value);
+  }
   String getSecurityPolicy() { return securityPolicy; }
   void setSecurityPolicy(String value) { securityPolicy = value; }
   String getSecurityMode() { return securityMode; }
