@@ -197,7 +197,7 @@ final class OpcUaServerAddressSpace extends ManagedNamespaceWithLifecycle {
     private UaVariableNode lastInputAt;
     private UaVariableNode sourceState;
     private UaVariableNode freshness;
-    private long lastInputMillis;
+    private volatile long lastInputMillis;
     private String state = "UNKNOWN";
 
     private SourceDiagnosticNodes(OpcUaSourceDiagnostic definition) { this.definition = definition; }

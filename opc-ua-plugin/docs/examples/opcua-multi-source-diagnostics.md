@@ -21,7 +21,7 @@ Ein stiller Eingang ohne konfigurierte Altersgrenze wird nicht als gestört mark
 
 ## Linux Pan-Regression
 
-Voraussetzungen: JDK 11, Maven, PDI 9.4 und die versionierte Python-Umgebung unter `opc-ua-server/.venv`. Der anonyme Testsimulator auf `opc.tcp://127.0.0.1:4841/wii/` muss laufen. Das Skript startet eine zweite, temporäre Instanz mit derselben versionierten Simulator-Konfiguration auf `127.0.0.1:4843`, verwendet beide Instanzen unverändert und beendet nur die selbst gestartete Instanz. Ein zusätzlicher aktiver Simulator, etwa auf 4842, bleibt unangetastet.
+Voraussetzungen: JDK 11, Maven, PDI 9.4 und die versionierte Python-Umgebung unter `opc-ua-server/.venv`. Der anonyme Testsimulator auf `opc.tcp://127.0.0.1:4841/wii/` muss laufen. Das Skript startet eine zweite, temporäre Instanz mit derselben versionierten Simulator-Konfiguration auf einem dynamisch gewählten lokalen Port, verwendet beide Instanzen unverändert und beendet nur die selbst gestartete Instanz. Ein zusätzlicher aktiver Simulator, etwa auf 4842, bleibt unangetastet.
 
 ```bash
 cd opc-ua-plugin
@@ -32,6 +32,8 @@ cd opc-ua-plugin
 
 Spoon muss vor der Installation geschlossen sein. Für den Pan-Lauf wird SourceA auf fünf Poll-Zyklen begrenzt; danach bleibt der Simulator erreichbar, während keine neuen Eingangszeilen aus diesem Zweig kommen. Ein separater Milo-Clienttest prüft, dass `Freshness` für A `STALE` wird, `TemperatureA` und `LastInputAt` feststehen und `SequenceB` samt B-Eingangszeit weiterläuft. Beide `SourceState`-Werte bleiben `UNKNOWN`: Der Read-Step liefert kein fortlaufendes Quellenzustandsfeld. Der Test beendet keine der vorhandenen Simulatorinstanzen und behauptet daher keinen tatsächlichen Transportabbruch oder Wiederverbindungsnachweis. Unit-/Runtime-Tests prüfen zusätzlich `UNKNOWN`, `FRESH`, `STALE` und `UNMONITORED`.
 
-Die zweite Simulatorinstanz verwendet standardmäßig Port `4843` (mit `OPCUA_SOURCE_A_TEST_PORT` änderbar); der Gateway-Port wird frei ermittelt. Pan-Logs liegen im temporären Ordner unter `work/pdi-transformations/opcua-multi-source.*`. `OPCUA_SOURCE_B_ENDPOINT`, `PDI_HOME`, `PDI_JAVA_HOME`, `MAVEN_BIN`, `PDI_MAVEN_REPO` und `OPCUA_SERVER_PYTHON` können überschrieben werden. Die Transformation selbst ist portabel; nur die Quellendpunkte und der lokale Serverport sind zielabhängig.
+Der Port für die zweite Simulatorinstanz wird dynamisch gewählt; `OPCUA_SOURCE_A_TEST_PORT` kann ihn festlegen. Der Gateway-Port wird ebenfalls frei ermittelt. Pan-Logs liegen im temporären Ordner unter `work/pdi-transformations/opcua-multi-source.*`. `OPCUA_SOURCE_B_ENDPOINT`, `PDI_HOME`, `PDI_JAVA_HOME`, `MAVEN_BIN`, `PDI_MAVEN_REPO` und `OPCUA_SERVER_PYTHON` können überschrieben werden. Die Transformation selbst ist portabel; nur die Quellendpunkte und der lokale Serverport sind zielabhängig.
+
+Für den ergänzenden Fall, in dem **beide verbundenen Quellen vorübergehend keine Zeile liefern**, den Runner mit `./scripts/test-pan-multi-source-diagnostics.sh both-silent` starten. Dabei pollt jeder Read-Step alle sechs Sekunden; beide Diagnose-Altersgrenzen sind im Laufzeit-KTR auf eine Sekunde gesetzt. Ein separater Milo-Client wartet auf die ersten Eingangszeiten und prüft, dass beide Frischewerte vor dem nächsten Poll unabhängig zu `STALE` wechseln und sich die Eingangszeiten währenddessen nicht ändern.
 
 Windows-Pan und Speichern/Wiederöffnen der Diagnosekonfiguration in Windows- oder Linux-Spoon sind separat zu prüfen.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `0.9.11-SNAPSHOT`: Die Frische-Diagnose wird unabhängig vom PDI-Zeilenfluss zeitgesteuert aktualisiert. Dadurch wechseln auch mehrere verbundene, aber momentan stille Quellen zuverlässig zu `STALE`; der Timer wird beim Stop des Server-Steps beendet. Eine Pan-Regression deckt sowohl einen stillen Quellenzweig bei weiterlaufender Quelle B als auch zwei gleichzeitig stille Polling-Zweige ab.
 - `0.9.10-SNAPSHOT`: Der OPC-UA-Server-Step kann Messzeilen über `source_id` plus Quell-`node_id` auf mehrere Zielvariablen abbilden. Optionale Diagnoseknoten melden je Quelle den letzten Gateway-Eingang, einen ausschließlich explizit gesetzten Zustand (`UNKNOWN` ohne Signal) sowie `FRESH`/`STALE`/`UNMONITORED`. Eine versionierte Mehrquellen-KTR und Pan-Regression sind ergänzt.
 - `0.9.9-SNAPSHOT`: Die Löschaktion verwendet jetzt die beim Tabellenklick erfassten SWT-Zeilenobjekte. So bleibt eine zusammenhängende oder nicht zusammenhängende Mehrfachauswahl auch erhalten, wenn der Tabellenfokus beim Klick auf **„Ausgewählte löschen“** wechselt. Der Nutzer hat Mehrfachauswahl und **„Alle löschen“** am 7. Dezember 2026 in Linux-Spoon bestätigt.
 - `0.9.8-SNAPSHOT`: Korrigiert **„Alle löschen“** im OPC-UA-Server-Step: Die Bestätigung verwendet die SWT-OK/Abbrechen-Schaltflächen; bei OK werden sämtliche Tabellenzeilen entfernt.

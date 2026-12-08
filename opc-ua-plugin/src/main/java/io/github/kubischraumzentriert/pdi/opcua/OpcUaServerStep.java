@@ -98,7 +98,6 @@ final class OpcUaServerStep extends BaseStep {
         incrementLinesInput();
         try {
           updateFromRow(meta.getVariables(), data, row);
-          data.runtime.refreshDiagnostics(System.currentTimeMillis());
           return true;
         } catch (Exception e) {
           shutdown(data);
@@ -112,7 +111,6 @@ final class OpcUaServerStep extends BaseStep {
 
     try {
       while (!isStopped()) {
-        data.runtime.refreshDiagnostics(System.currentTimeMillis());
         Thread.sleep(250L);
       }
     } catch (InterruptedException e) {

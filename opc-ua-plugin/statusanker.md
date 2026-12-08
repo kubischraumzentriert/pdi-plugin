@@ -4,7 +4,15 @@
 
 Bei künftiger Arbeit an diesem Projekt wird dieser Statusanker nach relevanten Entscheidungen, Umgebungsänderungen und Implementierungsschritten fortgeschrieben.
 
-## Aktuelle Änderung: Mehrquellen-Gateway und Quellendiagnose (`0.9.10-SNAPSHOT`)
+## Aktuelle Änderung: Frische-Diagnose auch bei stillem Zeilenfluss (`0.9.11-SNAPSHOT`)
+
+- Pan-Reproduktion gegen das installierte `0.9.10-SNAPSHOT`: Mit zwei verbundenen Read-Schritten und 6-Sekunden-Polling blieb `SourceA/Freshness` nach Ablauf der konfigurierten Altersgrenze `FRESH`, weil der Server-Step beim Warten auf die nächste Zeile in `getRow()` blockierte. Der gleiche Zustand konnte SourceB betreffen. Das war ein reproduzierter Laufzeitfehler.
+- `OpcUaServerRuntime` aktualisiert Diagnose-Frische jetzt durch einen eigenen daemon ScheduledExecutor unabhängig vom PDI-Zeileneingang; er läuft nur bei aktivierter Diagnose und wird beim Server-Shutdown beendet. Pro Quelle wird weiterhin nur deren eigener letzter Eingangszeitpunkt ausgewertet.
+- Der Pan-Runner prüft beide Szenarien mit dem lokal installierten `0.9.11-SNAPSHOT`: A wird `STALE`, während B weiter Werte sendet; außerdem bleiben beide verbundenen Quellen zwischen zwei 6-Sekunden-Polls ohne Zeilen und werden innerhalb der 1-Sekunden-Altersgrenze unabhängig `STALE`, ohne dass sich ihre letzten Eingangszeiten bewegen. Beide Läufe bestanden.
+- Java-11-Maven-Test: **78 Tests, 0 Fehler, 9 optionale Skips**. `package -DskipTests` bestand; ZIP `target/pdi-opcua-plugin-0.9.11-SNAPSHOT.zip` wurde in die lokale Linux-PDI-Installation eingesetzt. Vorversion gesichert unter `work/pdi-runtime/data-integration/plugin-backups/pdi-opcua-plugin.backup-20261208165111`.
+- Der SourceA-Testport wird automatisch gewählt (oder durch `OPCUA_SOURCE_A_TEST_PORT` festgelegt). Die Tests starteten und beendeten nur ihre temporäre Simulatorinstanz; bestehende Simulatoren `4841` und `4842` blieben unangetastet. Keine Transportunterbrechung wird simuliert; Spoon-Dialog und Windows bleiben nicht Teil dieses Fixnachweises.
+
+## Vorherige Änderung: Mehrquellen-Gateway und Quellendiagnose (`0.9.10-SNAPSHOT`)
 
 - Server-Mapping um Quellkennung erweitert: `(source_id, source node_id)` wählt genau eine Zielvariable aus. Nullwerte bleiben ohne Schreibwirkung; die bisherigen KTRs ohne `source_id` laden mit ihrem bestehenden NodeId-Mapping.
 - Diagnose optional im Serverstep: `LastInputAt` (Gateway-Eingang), expliziter `SourceState` (`UNKNOWN` ohne Signal) und `Freshness` (`UNKNOWN`, `FRESH`, `STALE`, `UNMONITORED`). Reader-Werte allein setzen keinen Verbindungszustand.
