@@ -4,6 +4,21 @@
 
 Bei künftiger Arbeit an diesem Projekt wird dieser Statusanker nach relevanten Entscheidungen, Umgebungsänderungen und Implementierungsschritten fortgeschrieben.
 
+## Aktuelle Änderung: eigenes OPC UA Analyze-Icon (`0.10.1-SNAPSHOT`)
+
+- Das Analyze-Icon zeigt eine OPC-UA-Knotenstruktur mit Lupe und kleiner Analysekurve; der Read-Step behält sein bisheriges Ziel-/Sensor-Icon.
+- POM, `version.xml`, Step-Beschreibungen und Dialogtitel wurden auf `0.10.1-SNAPSHOT` angehoben, damit Spoon den neuen Build von der bereits installierten `0.10.0-SNAPSHOT` unterscheiden kann.
+- `opcua-analyze.svg` wurde als Plugin-Ressource angelegt und in der Analyze-Step-Metadatenannotation eingetragen. Java-11-Compile/Paketierung mit `mvn -DskipTests package` bestanden; Tests wurden für diese reine Icon-/Versionsänderung nicht ausgeführt. ZIP `target/pdi-opcua-plugin-0.10.1-SNAPSHOT.zip` ist in die gemeinsame PDI-Installation unter `work/pdi-runtime/data-integration/plugins/pdi-opcua-plugin` eingesetzt. Die Vorversion `0.10.0-SNAPSHOT` ist gesichert unter `work/pdi-runtime/data-integration/plugin-backups/pdi-opcua-plugin.backup-20261208210124`. Die visuelle Prüfung des Symbols in Spoon steht noch aus.
+
+## Vorherige Änderung: OPC UA Analyze (`0.10.0-SNAPSHOT`)
+
+- Neuer rein lesender Input-Step mit **Inventory** und **Activity**. Inventory untersucht ausschließlich explizite NodeIds oder einen Startknoten; Grenzwerte für Tiefe, Knotenzahl und Laufzeit markieren Teilergebnisse maschinenlesbar über `scan_complete` und `analysis_status`. Variablen liefern Namespace-URI, stabile NodeId, Pfad, Name, Klasse, Datentyp, Beschreibung und Einheit, soweit der Server sie bereitstellt. Der optionale Lesetest unterscheidet `READABLE`, `READABLE_UNCERTAIN`, `NO_READ_RIGHT`, `NOT_FOUND`, `UNREADABLE` und `TYPE_MISMATCH`; `last_status` enthält den vom Server gelieferten Statuscode.
+- Activity beobachtet eine explizite Variablenliste für eine eingestellte Dauer. Erste Probe dient als Baseline. Wertänderung, Statuswechsel und SourceTimestamp-Fortschritt werden getrennt gezählt; fehlende Zeitstempel, nicht lesbare Proben und Beobachtungslücken sind eigene Zähler. Eine gültige Beobachtung ohne Wertänderungen wird als `UNCHANGED_IN_WINDOW` ausgegeben.
+- Java-11-Maven-Build: **85 Tests, 0 Fehler, 9 optionale Skips**. Sieben Analyze-Tests prüfen Status-/Solltypklassifikation, Zeitstempel-/Statuswechsel, Wertänderung, fehlende Zeitstempel, Verhalten nach einer fehlerhaften Erstprobe, Abschluss-/Abbruchstatus, Legacy-XML-Defaults und Modus-Konfigurationen. ZIP `target/pdi-opcua-plugin-0.10.0-SNAPSHOT.zip` wurde in einen isolierten Pan-Runtime-Overlay eingesetzt.
+- Headless-Pan gegen den unveränderten Simulator unter `opc.tcp://127.0.0.1:4841/wii/`: vollständige Inventur mit 28 JSON-Zeilen inkl. `WiiRemote/Sequence` (`UInt64`, `READABLE`, Status Good) sowie `AdapterId` als `TYPE_MISMATCH` gegen Solltyp `UInt64`; Node-Limit mit genau 4 JSON-Zeilen und `scan_complete=false`; letzter Aktivitätslauf mit Sequence (13 Wertänderungen, 1 Statuswechsel, 14 SourceTimestamp-Fortschritte, 1 nicht lesbare Probe) und konstantem AdapterId (0 Wertänderungen, `UNCHANGED_IN_WINDOW`), Beobachtungsdauer 1520 ms. Die kurzzeitige `Bad_Timeout`-Probe war im JSON als `unreadable_samples` und Statuswechsel sichtbar; der Lauf blieb vollständig. JSON-Inhalte wurden vom Runner geprüft.
+- Vor dem Pan-Lauf war der Simulator aus. Da Port 4841 frei war, wurde der vorhandene `config.pdi-test.toml`-Simulator gestartet und für den Test weiterlaufen gelassen.
+- Spoon-Moduswechsel sowie Speichern/Wiederöffnen wurden in diesem Durchgang nicht manuell geprüft; Windows-Build/Pan/Spoon ebenfalls nicht. Pan ersetzt diese UI- und Windows-Nachweise nicht.
+
 ## Aktuelle Änderung: Frische-Diagnose auch bei stillem Zeilenfluss (`0.9.11-SNAPSHOT`)
 
 - Pan-Reproduktion gegen das installierte `0.9.10-SNAPSHOT`: Mit zwei verbundenen Read-Schritten und 6-Sekunden-Polling blieb `SourceA/Freshness` nach Ablauf der konfigurierten Altersgrenze `FRESH`, weil der Server-Step beim Warten auf die nächste Zeile in `getRow()` blockierte. Der gleiche Zustand konnte SourceB betreffen. Das war ein reproduzierter Laufzeitfehler.
