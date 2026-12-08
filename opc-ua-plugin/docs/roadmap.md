@@ -1,5 +1,13 @@
 # Entwicklungsfahrplan
 
+## Abgeschlossen: OPC UA Analyze (`0.10.0-SNAPSHOT`)
+
+- Neuer read-only Input-Step mit zwei getrennten Modi: begrenzte Inventur und Aktivitätsanalyse über eine definierte Dauer.
+- Inventur akzeptiert NodeId-Liste oder Startknoten, begrenzt Tiefe/Knotenzahl/Laufzeit und markiert unvollständige Läufe. Der optionale Lesetest unterscheidet `READABLE`, `READABLE_UNCERTAIN`, `NO_READ_RIGHT`, `NOT_FOUND`, `UNREADABLE` und `TYPE_MISMATCH`; `last_status` enthält den OPC-UA-Statuscode.
+- Aktivität beobachtet nur ausgewählte Variablen. Erste Probe ist Baseline; Wertänderungen, Statuswechsel und Fortschritt der Quellzeit werden getrennt gezählt. Fehlende Zeitstempel, nicht lesbare Proben und Beobachtungslücken haben eigene Zähler.
+- Versionierte KTRs und JSON-Output-Runner prüfen Inventur, Limit-Teilergebnis und Aktivität gegen den vorhandenen Simulator. Der zeitstempel- und status-only Fall ist in einer kontrollierten JUnit-Folge abgesichert.
+- Linux-Spoon-Moduswechsel, Speichern/Wiederöffnen und Windows-Build/Pan/Spoon stehen noch als separate Plattform-/UI-Prüfungen aus.
+
 ## Abgeschlossen: Umgebung
 
 - PDI CE 9.4.0.0-343, Temurin JDK 11 und Maven 3.10.2 lokal eingerichtet.

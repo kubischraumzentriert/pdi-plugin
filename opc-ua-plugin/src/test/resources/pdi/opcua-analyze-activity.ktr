@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>OPC UA Analyze Activity</name><description>Time-window activity analysis for one changing and one constant simulator variable.</description><extended_description/><trans_version/><trans_type>Normal</trans_type><directory>/</directory>
+    <parameters>
+      <parameter><name>OPCUA_ANALYZE_ENDPOINT</name><default_value>opc.tcp://127.0.0.1:4841/wii/</default_value><description>Local test simulator endpoint.</description></parameter>
+      <parameter><name>OPCUA_ANALYZE_OUTPUT</name><default_value>${java.io.tmpdir}/opc-ua-analyze-activity</default_value><description>JSON output base path.</description></parameter>
+      <parameter><name>OPCUA_ANALYZE_MAX_NODES</name><default_value>1000</default_value><description>Inventory node limit.</description></parameter>
+      <parameter><name>OPCUA_ANALYZE_DURATION_MS</name><default_value>1500</default_value><description>Activity window in milliseconds.</description></parameter>
+    </parameters>
+    <log><read/><write/><input/><output/><update/><connection/><table/><field/><log/></log>
+    <maxdate><connection/><table/><field/><offset>0.0</offset><diff>0.0</diff></maxdate>
+    <size_rowset>10000</size_rowset><sleep_time_empty>50</sleep_time_empty><feedback_shown>Y</feedback_shown><use_batchid>Y</use_batchid>
+    <created_user>Codex regression</created_user><created_date>2026/12/08 00:00:00.000</created_date><modified_user>Codex regression</modified_user><modified_date>2026/12/08 00:00:00.000</modified_date>
+  </info>
+  <step>
+    <name>OPC UA Analyze</name><type>OpcUaAnalyze</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies><partitioning><method>none</method><schema_name/></partitioning>
+    <analysisMode>Activity</analysisMode><endpoint>${OPCUA_ANALYZE_ENDPOINT}</endpoint><namespaceUri>urn:raspberry:wii-remote-adapter</namespaceUri>
+    <nodeIds>nsu=urn:raspberry:wii-remote-adapter|s=Sequence,nsu=urn:raspberry:wii-remote-adapter|s=AdapterId</nodeIds><startNodeId></startNodeId><maxDepth>1</maxDepth><maxNodes>${OPCUA_ANALYZE_MAX_NODES}</maxNodes><maxRuntimeMs>30000</maxRuntimeMs>
+    <readTest>N</readTest><expectedType></expectedType><sampleIntervalMs>100</sampleIntervalMs><observationDurationMs>${OPCUA_ANALYZE_DURATION_MS}</observationDurationMs>
+    <securityPolicy>None</securityPolicy><securityMode>None</securityMode><username/><password/><passwordVariable>N</passwordVariable><serverCertificate/><trustAllServerCertificates>N</trustAllServerCertificates>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>150</xloc><yloc>170</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>JSON output</name><type>JsonOutput</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies><partitioning><method>none</method><schema_name/></partitioning>
+    <outputValue>data</outputValue><jsonBloc>data</jsonBloc><nrRowsInBloc>1000</nrRowsInBloc><operation_type>writetofile</operation_type><compatibility_mode>N</compatibility_mode><encoding>UTF-8</encoding><addtoresult>N</addtoresult>
+    <file><name>${OPCUA_ANALYZE_OUTPUT}</name><extention>js</extention><append>N</append><split>N</split><haspartno>N</haspartno><add_date>N</add_date><add_time>N</add_time><create_parent_folder>Y</create_parent_folder><DoNotOpenNewFileInit>N</DoNotOpenNewFileInit><servlet_output>N</servlet_output></file>
+    <fields>
+        <field><name>analysis_mode</name><element>analysis_mode</element></field>
+        <field><name>namespace_uri</name><element>namespace_uri</element></field>
+        <field><name>node_id</name><element>node_id</element></field>
+        <field><name>browse_path</name><element>browse_path</element></field>
+        <field><name>browse_name</name><element>browse_name</element></field>
+        <field><name>node_class</name><element>node_class</element></field>
+        <field><name>data_type</name><element>data_type</element></field>
+        <field><name>description</name><element>description</element></field>
+        <field><name>engineering_unit</name><element>engineering_unit</element></field>
+        <field><name>read_test</name><element>read_test</element></field>
+        <field><name>expected_type</name><element>expected_type</element></field>
+        <field><name>actual_type</name><element>actual_type</element></field>
+        <field><name>analysis_status</name><element>analysis_status</element></field>
+        <field><name>analysis_result</name><element>analysis_result</element></field>
+        <field><name>last_status</name><element>last_status</element></field>
+        <field><name>scan_complete</name><element>scan_complete</element></field>
+        <field><name>scan_duration_ms</name><element>scan_duration_ms</element></field>
+        <field><name>sample_interval_ms</name><element>sample_interval_ms</element></field>
+        <field><name>observation_duration_ms</name><element>observation_duration_ms</element></field>
+        <field><name>sample_count</name><element>sample_count</element></field>
+        <field><name>value_changes</name><element>value_changes</element></field>
+        <field><name>status_changes</name><element>status_changes</element></field>
+        <field><name>source_timestamp_progress</name><element>source_timestamp_progress</element></field>
+        <field><name>missing_source_timestamps</name><element>missing_source_timestamps</element></field>
+        <field><name>unreadable_samples</name><element>unreadable_samples</element></field>
+        <field><name>observation_gaps</name><element>observation_gaps</element></field>
+    </fields>
+    <attributes/><cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>420</xloc><yloc>170</yloc><draw>Y</draw></GUI>
+  </step>
+  <order><hop><from>OPC UA Analyze</from><to>JSON output</to><enabled>Y</enabled></hop></order>
+  <step_error_handling/><slave-step-copy-partition-distribution/><slave_transformation>N</slave_transformation><attributes/>
+</transformation>

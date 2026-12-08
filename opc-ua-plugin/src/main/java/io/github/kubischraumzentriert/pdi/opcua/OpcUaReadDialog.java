@@ -48,7 +48,7 @@ public final class OpcUaReadDialog extends BaseStepDialog implements StepDialogI
   @Override public String open() {
     Shell parent = getParent();
     shell = new Shell(parent, SWT.DIALOG_TRIM | SWT.RESIZE | SWT.APPLICATION_MODAL);
-    shell.setText("OPC UA Read v0.9.11-SNAPSHOT");
+    shell.setText("OPC UA Read v0.10.2-SNAPSHOT");
     shell.setLayout(new GridLayout(1, false));
 
     Composite heading = new Composite(shell, SWT.NONE);
