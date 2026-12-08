@@ -1,6 +1,7 @@
 package io.github.kubischraumzentriert.pdi.opcua;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -297,6 +298,69 @@ class OpcUaServerRuntimeIntegrationTest {
       assertEquals(sourceBTime,
           readDateMillis(client, namespaceIndex, "Diagnose/SourceB/LastInputAt"),
           "SourceB input time must not advance before the next polling interval");
+    } finally {
+      if (connected) client.disconnect().get(10, TimeUnit.SECONDS);
+    }
+  }
+
+  @Test
+  void pdiMultiSourceGatewayRefreshesOnlySourceBAfterBothBecomeStale() throws Exception {
+    String endpoint = System.getenv("OPCUA_SERVER_STEP_TEST_ENDPOINT");
+    Assumptions.assumeTrue(endpoint != null && !endpoint.trim().isEmpty(),
+        "Set the gateway endpoint while the stale-then-resume Pan fixture is running");
+    OpcUaClient client = OpcUaClient.create(endpoint.trim());
+    boolean connected = false;
+    try {
+      client.connect().get(15, TimeUnit.SECONDS);
+      connected = true;
+      UShort namespaceIndex = client.readNamespaceTable()
+          .getIndex("urn:pentaho:pdi:opcua:multi-source");
+      assertNotNull(namespaceIndex);
+
+      long deadline = System.currentTimeMillis() + 15000;
+      long sourceATime = 0;
+      long sourceBTime = 0;
+      while (System.currentTimeMillis() < deadline && (sourceATime == 0 || sourceBTime == 0)) {
+        sourceATime = readDateMillisOrZero(client, namespaceIndex, "Diagnose/SourceA/LastInputAt");
+        sourceBTime = readDateMillisOrZero(client, namespaceIndex, "Diagnose/SourceB/LastInputAt");
+        if (sourceATime == 0 || sourceBTime == 0) Thread.sleep(100L);
+      }
+      assertTrue(sourceATime > 0, "SourceA must deliver before going silent");
+      assertTrue(sourceBTime > 0, "SourceB must deliver before going silent");
+
+      deadline = System.currentTimeMillis() + 11000;
+      while (System.currentTimeMillis() < deadline) {
+        if ("STALE".equals(readString(client, namespaceIndex, "Diagnose/SourceA/Freshness"))
+            && "STALE".equals(readString(client, namespaceIndex, "Diagnose/SourceB/Freshness"))) break;
+        Thread.sleep(100L);
+      }
+      assertEquals("STALE", readString(client, namespaceIndex, "Diagnose/SourceA/Freshness"));
+      assertEquals("STALE", readString(client, namespaceIndex, "Diagnose/SourceB/Freshness"));
+      assertEquals(sourceATime, readDateMillis(client, namespaceIndex, "Diagnose/SourceA/LastInputAt"));
+      assertEquals(sourceBTime, readDateMillis(client, namespaceIndex, "Diagnose/SourceB/LastInputAt"));
+
+      deadline = System.currentTimeMillis() + 5000;
+      long resumedBTime = sourceBTime;
+      Object sequenceBeforeResume = readObject(client, namespaceIndex, "SequenceB");
+      Object sequenceAfterResume = sequenceBeforeResume;
+      while (System.currentTimeMillis() < deadline && resumedBTime <= sourceBTime) {
+        Thread.sleep(100L);
+        resumedBTime = readDateMillis(client, namespaceIndex, "Diagnose/SourceB/LastInputAt");
+        sequenceAfterResume = readObject(client, namespaceIndex, "SequenceB");
+      }
+      assertTrue(resumedBTime > sourceBTime, "SourceB must publish a new input after both sources go stale");
+      assertFalse(java.util.Objects.equals(sequenceBeforeResume, sequenceAfterResume),
+          "SourceB's published sequence value must update when its input resumes");
+
+      for (int sample = 0; sample < 10; sample++) {
+        assertEquals("STALE", readString(client, namespaceIndex, "Diagnose/SourceA/Freshness"),
+            "silent SourceA must remain stale while SourceB resumes");
+        assertEquals("FRESH", readString(client, namespaceIndex, "Diagnose/SourceB/Freshness"),
+            "SourceB freshness must remain fresh after the timer's next refresh");
+        assertEquals(sourceATime, readDateMillis(client, namespaceIndex, "Diagnose/SourceA/LastInputAt"));
+        assertEquals(resumedBTime, readDateMillis(client, namespaceIndex, "Diagnose/SourceB/LastInputAt"));
+        Thread.sleep(100L);
+      }
     } finally {
       if (connected) client.disconnect().get(10, TimeUnit.SECONDS);
     }
