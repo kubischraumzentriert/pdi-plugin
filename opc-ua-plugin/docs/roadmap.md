@@ -39,6 +39,12 @@
 - `scripts/test-pan-read-diagnostics.sh` bestand headless mit sechs Szenarien und CSV-Inhaltsprüfungen: statisches Batch-Lesen, dynamische NodeIds mit Zeilenkontext, Uncertain-Routing, drei Trigger-Aufnahmen, fehlendes Fehlerziel sowie Verbindungsabbruch während des Poll-Intervalls und Reconnect. Nach Neustart wurden genau ein Lückenereignis, leere unbekannte Verlustzahl, 5 Poll-Zyklen und 5 Bad-Fehlerdatensätze bestätigt. Ein künstlicher Queue-Überlauf im Pan-Lauf ist offen; der Überlauf-/Deduplizierungspfad ist durch Unit-Tests abgesichert.
 - Java-11-Maven-Paketbuild für `0.9.6-SNAPSHOT` bestand; das ZIP wurde in die lokale Linux-PDI-Installation eingesetzt. Spoon-Dialoge und Windows-Build/Pan/Spoon sind nicht geprüft.
 
+## OPC-UA-Server Frische-Diagnose bei stillem Eingang (`0.9.11-SNAPSHOT`)
+
+- Fehler reproduziert: zwei verbundene, 6 Sekunden pollende Read-Schritte ließen den Server-Step auf `getRow()` warten; deshalb wurden abgelaufene Frischewerte nicht aktualisiert.
+- Diagnose-Frische wird jetzt unabhängig vom Zeilenfluss zeitgesteuert aktualisiert. Ein eigener daemon Timer läuft nur bei aktivierter Diagnose und endet beim Server-Shutdown.
+- Java-11-Maven: 78 Tests, 0 Fehler, 9 optionale Skips. Pan besteht für beide gleichzeitig stillen Quellen sowie den Fall A-still/B-aktiv. Das `0.9.11-SNAPSHOT`-ZIP ist lokal installiert; Spoon-Speichern/Wiederöffnen und Windows bleiben offen.
+
 ## OPC-UA-Server Mehrquellen-Gateway und Diagnose (`0.9.10-SNAPSHOT`)
 
 - Ein gemeinsames optionales Mapping aus Quellkennung plus Quell-NodeId ordnet jede Messzeile genau einem veröffentlichten Ziel zu. Das Mapping bleibt generisch für OPC-UA Read, CSV und andere PDI-Eingänge; `null` ist kein Schreibauftrag. Bestehende Ein-Quellen-KTRs ohne neue XML-Tags behalten das alte NodeId-Mapping.

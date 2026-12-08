@@ -250,6 +250,59 @@ class OpcUaServerRuntimeIntegrationTest {
   }
 
   @Test
+  void pdiMultiSourceGatewayMarksBothSilentSourcesStale() throws Exception {
+    String endpoint = System.getenv("OPCUA_SERVER_STEP_TEST_ENDPOINT");
+    Assumptions.assumeTrue(endpoint != null && !endpoint.trim().isEmpty(),
+        "Set the gateway endpoint while the silent-source Pan fixture is running");
+    OpcUaClient client = OpcUaClient.create(endpoint.trim());
+    boolean connected = false;
+    try {
+      client.connect().get(15, TimeUnit.SECONDS);
+      connected = true;
+      UShort namespaceIndex = client.readNamespaceTable()
+          .getIndex("urn:pentaho:pdi:opcua:multi-source");
+      assertNotNull(namespaceIndex);
+
+      long deadline = System.currentTimeMillis() + 15000;
+      long sourceATime = 0;
+      long sourceBTime = 0;
+      while (System.currentTimeMillis() < deadline && (sourceATime == 0 || sourceBTime == 0)) {
+        sourceATime = readDateMillisOrZero(client, namespaceIndex, "Diagnose/SourceA/LastInputAt");
+        sourceBTime = readDateMillisOrZero(client, namespaceIndex, "Diagnose/SourceB/LastInputAt");
+        if (sourceATime == 0 || sourceBTime == 0) Thread.sleep(100L);
+      }
+      assertTrue(sourceATime > 0, "SourceA must deliver its initial row");
+      assertTrue(sourceBTime > 0, "SourceB must deliver its initial row");
+
+      deadline = System.currentTimeMillis() + 4000;
+      String sourceAFreshness = "UNKNOWN";
+      String sourceBFreshness = "UNKNOWN";
+      while (System.currentTimeMillis() < deadline) {
+        sourceAFreshness = readString(client, namespaceIndex, "Diagnose/SourceA/Freshness");
+        sourceBFreshness = readString(client, namespaceIndex, "Diagnose/SourceB/Freshness");
+        if ("STALE".equals(sourceAFreshness) && "STALE".equals(sourceBFreshness)) break;
+        Thread.sleep(100L);
+      }
+
+      String observedSourceAFreshness = sourceAFreshness;
+      String observedSourceBFreshness = sourceBFreshness;
+      org.junit.jupiter.api.Assertions.assertAll(
+          () -> assertEquals("STALE", observedSourceAFreshness,
+              "SourceA must become stale while its poll remains connected but produces no new row"),
+          () -> assertEquals("STALE", observedSourceBFreshness,
+              "SourceB must become stale independently while its poll remains connected but produces no new row"));
+      assertEquals(sourceATime,
+          readDateMillis(client, namespaceIndex, "Diagnose/SourceA/LastInputAt"),
+          "SourceA input time must not advance before the next polling interval");
+      assertEquals(sourceBTime,
+          readDateMillis(client, namespaceIndex, "Diagnose/SourceB/LastInputAt"),
+          "SourceB input time must not advance before the next polling interval");
+    } finally {
+      if (connected) client.disconnect().get(10, TimeUnit.SECONDS);
+    }
+  }
+
+  @Test
   void pdiServerConvertsTheReadStepsTextValueToAnInt32Variable() throws Exception {
     String sourceEndpoint = System.getenv("OPCUA_GATEWAY_SOURCE_ENDPOINT");
     String serverEndpoint = System.getenv("OPCUA_SERVER_STEP_TEST_ENDPOINT");
@@ -373,8 +426,13 @@ class OpcUaServerRuntimeIntegrationTest {
 
       runtime.updateSourceState("SourceA", "DISCONNECTED");
       assertEquals("DISCONNECTED", readString(client, namespaceIndex, "Diagnose/SourceA/SourceState"));
-      runtime.refreshDiagnostics(now + 2000);
-      assertEquals("STALE", readString(client, namespaceIndex, "Diagnose/SourceA/Freshness"));
+      long staleDeadline = System.currentTimeMillis() + 3000;
+      while (System.currentTimeMillis() < staleDeadline
+          && !"STALE".equals(readString(client, namespaceIndex, "Diagnose/SourceA/Freshness"))) {
+        Thread.sleep(50L);
+      }
+      assertEquals("STALE", readString(client, namespaceIndex, "Diagnose/SourceA/Freshness"),
+          "Freshness must age out even when no new input rows are recorded");
       assertEquals("UNMONITORED", readString(client, namespaceIndex, "Diagnose/SourceB/Freshness"));
 
       runtime.update("SpeedB", 1200d);
@@ -396,6 +454,13 @@ class OpcUaServerRuntimeIntegrationTest {
   private static String readString(OpcUaClient client, UShort namespaceIndex, String nodeId)
       throws Exception {
     return String.valueOf(readObject(client, namespaceIndex, nodeId));
+  }
+
+  private static long readDateMillisOrZero(OpcUaClient client, UShort namespaceIndex, String nodeId)
+      throws Exception {
+    Object value = readObject(client, namespaceIndex, nodeId);
+    if (!(value instanceof org.eclipse.milo.opcua.stack.core.types.builtin.DateTime)) return 0L;
+    return ((org.eclipse.milo.opcua.stack.core.types.builtin.DateTime) value).getJavaDate().getTime();
   }
 
   private static long readDateMillis(OpcUaClient client, UShort namespaceIndex, String nodeId)

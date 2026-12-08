@@ -4,6 +4,8 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.Predicate;
 import org.eclipse.milo.opcua.sdk.server.OpcUaServer;
 import org.eclipse.milo.opcua.sdk.server.api.config.OpcUaServerConfig;
@@ -43,13 +45,20 @@ final class OpcUaServerRuntime {
   private final OpcUaServer server;
   private final OpcUaServerAddressSpace addressSpace;
   private final DefaultTrustListManager trustList;
+  private final ScheduledExecutorService diagnosticsRefresher;
   private boolean started;
 
   private OpcUaServerRuntime(OpcUaServer server, OpcUaServerAddressSpace addressSpace,
-      DefaultTrustListManager trustList) {
+      DefaultTrustListManager trustList, boolean diagnosticsEnabled) {
     this.server = server;
     this.addressSpace = addressSpace;
     this.trustList = trustList;
+    this.diagnosticsRefresher = diagnosticsEnabled
+        ? Executors.newSingleThreadScheduledExecutor(runnable -> {
+          Thread thread = new Thread(runnable, "pdi-opcua-server-diagnostics");
+          thread.setDaemon(true);
+          return thread;
+        }) : null;
   }
 
   static OpcUaServerRuntime start(String bindAddress, String advertisedHost, int port,
@@ -144,7 +153,7 @@ final class OpcUaServerRuntime {
         .setApplicationUri("urn:pentaho:pdi:opcua:server")
         .setProductUri("urn:pentaho:pdi:opcua:server")
         .setBuildInfo(new BuildInfo("urn:pentaho:pdi:opcua:server", "Pentaho",
-            "PDI OPC UA Server", "0.9.10-SNAPSHOT", "", DateTime.now()))
+            "PDI OPC UA Server", "0.9.11-SNAPSHOT", "", DateTime.now()))
         .setEndpoints(endpoints);
     if (identity != null) {
       configBuilder.setCertificateManager(new DefaultCertificateManager(identity.keyPair, identity.certificate));
@@ -165,10 +174,12 @@ final class OpcUaServerRuntime {
         variables, diagnosticsEnabled, sourceDiagnostics);
     server.getAddressSpaceManager().register(addressSpace);
     addressSpace.startup();
-    OpcUaServerRuntime runtime = new OpcUaServerRuntime(server, addressSpace, trustList);
+    OpcUaServerRuntime runtime = new OpcUaServerRuntime(server, addressSpace, trustList,
+        diagnosticsEnabled);
     runtime.started = true;
     try {
       server.startup().get(20, TimeUnit.SECONDS);
+      runtime.startDiagnosticsRefresher();
       return runtime;
     } catch (Exception e) {
       runtime.shutdown();
@@ -188,8 +199,12 @@ final class OpcUaServerRuntime {
     addressSpace.updateSourceState(sourceId, state);
   }
 
-  void refreshDiagnostics(long nowMillis) {
-    addressSpace.refreshDiagnostics(nowMillis);
+  private void startDiagnosticsRefresher() {
+    if (diagnosticsRefresher != null) {
+      diagnosticsRefresher.scheduleWithFixedDelay(
+          () -> addressSpace.refreshDiagnostics(System.currentTimeMillis()),
+          100, 100, TimeUnit.MILLISECONDS);
+    }
   }
 
   java.util.List<org.eclipse.milo.opcua.stack.core.types.structured.EndpointDescription> endpoints() {
@@ -333,6 +348,7 @@ final class OpcUaServerRuntime {
   }
 
   synchronized void shutdown() {
+    if (diagnosticsRefresher != null) diagnosticsRefresher.shutdownNow();
     if (started) {
       started = false;
       try {

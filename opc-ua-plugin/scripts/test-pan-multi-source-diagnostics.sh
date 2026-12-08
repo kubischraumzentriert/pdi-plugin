@@ -15,6 +15,12 @@ server_executable="$server_dir/.venv/bin/wii-remote-adapter"
 fixture="$plugin_dir/src/test/resources/pdi/opcua-multi-source-diagnostics.ktr"
 source_a_override="${OPCUA_SOURCE_A_ENDPOINT:-}"
 source_b="${OPCUA_SOURCE_B_ENDPOINT:-opc.tcp://127.0.0.1:4841/wii/}"
+scenario="${1:-source-a-stale}"
+case "$scenario" in
+  source-a-stale) test_method="pdiMultiSourceGatewayPublishesIndependentValuesAndDiagnostics" ;;
+  both-silent) test_method="pdiMultiSourceGatewayMarksBothSilentSourcesStale" ;;
+  *) echo "Unknown scenario '$scenario'. Use source-a-stale or both-silent." >&2; exit 2 ;;
+esac
 
 if [[ ! -x "$pan" || ! -x "$java_home/bin/java" || ! -x "$maven" ]]; then
   echo "Pan, JDK 11, or Maven missing. Set PDI_HOME, PDI_JAVA_HOME, MAVEN_BIN." >&2
@@ -37,14 +43,24 @@ mkdir -p "$test_root"
 test_dir="$(mktemp -d "$test_root/opcua-multi-source.XXXXXX")"
 kettle_home="$test_dir/kettle-home"
 mkdir -p "$kettle_home/.kettle" "$kettle_home/metastore"
-source_a_port="${OPCUA_SOURCE_A_TEST_PORT:-4843}"
+source_a_port="${OPCUA_SOURCE_A_TEST_PORT:-}"
 if [[ -z "$source_a_override" ]]; then
-  python3 - "$source_a_port" <<'PY'
+  if [[ -z "$source_a_port" ]]; then
+    source_a_port="$(python3 - <<'PY'
+import socket
+with socket.socket() as sock:
+    sock.bind(("127.0.0.1", 0))
+    print(sock.getsockname()[1])
+PY
+)"
+  else
+    python3 - "$source_a_port" <<'PY'
 import socket, sys
 with socket.socket() as sock:
     try: sock.bind(("127.0.0.1", int(sys.argv[1])))
     except OSError as error: raise SystemExit(f"SourceA test port {sys.argv[1]} is already in use: {error}")
 PY
+  fi
 fi
 gateway_port="$(python3 - <<'PY'
 import socket
@@ -67,16 +83,21 @@ pathlib.Path(sys.argv[2]).write_text(source, encoding="utf-8")
 PY
 fi
 cp "$fixture" "$runtime_ktr"
-python3 - "$runtime_ktr" "$source_a" "$source_b" "$gateway_port" <<'PY'
+python3 - "$runtime_ktr" "$source_a" "$source_b" "$gateway_port" "$scenario" <<'PY'
 import pathlib, sys
 path = pathlib.Path(sys.argv[1])
 text = path.read_text(encoding="utf-8")
 text = text.replace("${OPCUA_SOURCE_A_ENDPOINT}", sys.argv[2])
 text = text.replace("${OPCUA_SOURCE_B_ENDPOINT}", sys.argv[3])
 text = text.replace("${OPCUA_GATEWAY_PORT}", sys.argv[4])
-# Let SourceA finish a short poll burst, then verify the age-based silent-source diagnosis
-# while SourceB remains live. This avoids disrupting either long-running simulator.
-text = text.replace("<pollCount>0</pollCount>", "<pollCount>5</pollCount>", 1)
+if sys.argv[5] == "source-a-stale":
+    # Let SourceA finish a short poll burst while SourceB remains live.
+    text = text.replace("<pollCount>0</pollCount>", "<pollCount>5</pollCount>", 1)
+else:
+    # Keep both Read steps connected but idle between their initial and next polls.
+    text = text.replace("<pollingIntervalMs>100</pollingIntervalMs>", "<pollingIntervalMs>6000</pollingIntervalMs>")
+    text = text.replace("<maxAgeMs>2000</maxAgeMs>", "<maxAgeMs>1000</maxAgeMs>")
+    text = text.replace("<maxAgeMs>0</maxAgeMs>", "<maxAgeMs>1000</maxAgeMs>")
 path.write_text(text, encoding="utf-8")
 PY
 
@@ -136,6 +157,10 @@ if [[ "$ready" != 1 ]]; then cat "$pan_log" >&2; exit 1; fi
 
 JAVA_HOME="$java_home" "$maven" -f "$plugin_dir/pom.xml" \
   -Dmaven.repo.local="$local_repo" \
-  -Dtest=OpcUaServerRuntimeIntegrationTest#pdiMultiSourceGatewayPublishesIndependentValuesAndDiagnostics test
+  -Dtest="OpcUaServerRuntimeIntegrationTest#$test_method" test
 
-echo "PASS Pan multi-source: SourceA AccelX -> TemperatureA became STALE after its finite polling burst; SourceB Sequence -> SequenceB continued updating. No source was forcibly stopped."
+if [[ "$scenario" == "both-silent" ]]; then
+  echo "PASS Pan multi-source idle: both connected sources became STALE independently before their next polling cycle."
+else
+  echo "PASS Pan multi-source: SourceA AccelX -> TemperatureA became STALE after its finite polling burst; SourceB Sequence -> SequenceB continued updating. No source was forcibly stopped."
+fi
