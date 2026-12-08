@@ -56,7 +56,7 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
   @Override public String open() {
     Shell parent = getParent();
     shell = new Shell(parent, SWT.DIALOG_TRIM | SWT.RESIZE | SWT.APPLICATION_MODAL);
-    shell.setText("OPC UA Server v0.10.2-SNAPSHOT");
+    shell.setText("OPC UA Server v0.10.4-SNAPSHOT");
     shell.setLayout(new GridLayout(1, false));
 
     Composite heading = new Composite(shell, SWT.NONE);
@@ -75,8 +75,13 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
     buildSecurityTab(tabs);
 
     Composite buttons = new Composite(shell, SWT.NONE);
-    buttons.setLayout(new GridLayout(2, true));
-    buttons.setLayoutData(new GridData(SWT.END, SWT.CENTER, false, false));
+    buttons.setLayout(new GridLayout(4, false));
+    buttons.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    Button help = new Button(buttons, SWT.PUSH); help.setText("Hilfe");
+    help.addListener(SWT.Selection, event -> OpcUaStepHelp.open(
+        shell, "OPC UA Server", OpcUaStepHelp.SERVER_DOCUMENTATION_URL));
+    Label spacer = new Label(buttons, SWT.NONE);
+    spacer.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
     Button ok = new Button(buttons, SWT.PUSH); ok.setText("OK");
     Button cancel = new Button(buttons, SWT.PUSH); cancel.setText("Cancel");
     ok.addListener(SWT.Selection, event -> save());
