@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `0.10.4-SNAPSHOT`: Read, Write und Analyze erhalten einen **Hilfe**-Button im Dialogfuß. Jeder Button öffnet die passende bestehende Anleitung als formatierten GitHub-Blob; bei fehlgeschlagenem Browserstart zeigt ein gemeinsamer, kopierbarer URL-Rückfall die jeweilige Adresse. Der Server-Step verwendet denselben Hilfemechanismus.
+- `0.10.3-SNAPSHOT`: Der OPC-UA-Server-Step öffnet seine formatierte GitHub-Anleitung über **Hilfe** im Standardbrowser. Der Button lässt den Step-Dialog und seine ungespeicherten Eingaben offen. Wenn kein Browser geöffnet werden kann, zeigt ein separates Fenster die auswählbare URL zum Kopieren.
 - `0.10.2-SNAPSHOT`: Aktivitätsanalyse meldet `UNCHANGED_IN_WINDOW` erst nach mindestens zwei lesbaren Proben; null Proben bleiben `UNREADABLE`, eine Probe ist `INSUFFICIENT_READABLE_SAMPLES`. Die rekursive Inventur verfolgt jetzt hierarchische Referenzen unter Variablen, exportiert Properties mit vollständigem Browse-Pfad und markiert ausgelassene Unterknoten an Tiefenlimits als unvollständig. Regressionen decken Ergebniszustände, eine kontrollierte Variable-Property-Hierarchie und den expliziten nicht-rekursiven NodeId-Modus ab.
 - `0.10.1-SNAPSHOT`: Eigenständiges Analyze-Step-Icon kombiniert OPC-UA-Knoten mit Lupe und Analysekurve, damit es sich visuell vom Read-Step unterscheidet.
 - `0.10.0-SNAPSHOT`: Neuer rein lesender `OPC UA Analyze`-Step mit begrenzter Inventur (Startknoten oder explizite NodeIds) und zeitlich begrenzter Aktivitätsanalyse. Ausgabe trennt Wertänderungen, Statuswechsel und Fortschritt der SourceTimestamp; versionierte JSON-Output-KTRs und Pan-Inhaltsprüfungen dokumentieren beide Modi.

@@ -4,6 +4,23 @@
 
 Bei künftiger Arbeit an diesem Projekt wird dieser Statusanker nach relevanten Entscheidungen, Umgebungsänderungen und Implementierungsschritten fortgeschrieben.
 
+## Aktuelle Änderung: Hilfe-Buttons in allen Steps (`0.10.4-SNAPSHOT`)
+
+- Read, Write und Analyze erhalten denselben **Hilfe**-Button im Dialogfuß wie Server. Der Button öffnet je Step die vorhandene formatierte GitHub-Dokumentation. Wenn SWT keinen Browser öffnen kann, erscheint ein gemeinsamer Rückfalldialog mit auswählbarer URL; keine Help-Aktion speichert oder schließt den Step-Dialog.
+- Links: Read und Write führen zum Funktionsabschnitt der Plugin-README, Analyze zum Analyze-Beispiel- und Modusleitfaden, Server zur eigenen Server-Step-Anleitung.
+- Die GitHub-Integration bestätigt alle vier Zielseiten auf `main`; das Repository ist öffentlich. Direkte anonyme HTTP-Prüfungen bleiben durch DNS-Auflösung dieser Umgebung eingeschränkt.
+- Java-11-Maven-Paketbuild: **92 Tests, 0 Fehler, 9 optionale Skips**. Drei neue Regressionen prüfen die vier `blob`-URLs, den Browser-Aufruf und `false`-/Ausnahme-Rückfälle. `git diff --check` ist sauber.
+- ZIP `target/pdi-opcua-plugin-0.10.4-SNAPSHOT.zip` wurde in die Linux-PDI-Installation unter `work/pdi-runtime/data-integration/plugins/pdi-opcua-plugin` eingesetzt; die `0.10.3-SNAPSHOT`-Vorversion liegt unter `plugin-backups/pdi-opcua-plugin.backup-20261208230048`.
+- Der Nutzer bestätigte den Server-Help-Button in Spoon vor dieser Erweiterung. Read-, Write- und Analyze-Dialoge sowie deren ungespeicherte Eingaben wurden in diesem Durchgang nicht manuell in Spoon geprüft; Windows bleibt ungeprüft.
+
+## Aktuelle Änderung: Hilfe im OPC-UA-Server-Dialog (`0.10.3-SNAPSHOT`)
+
+- Der Server-Step zeigt **Hilfe** links neben **OK/Cancel**. Der Button öffnet die formatierte GitHub-Anleitung `opc-ua-plugin/docs/opcua-server-step.md`; der Step-Dialog bleibt geöffnet, sodass ungespeicherte Eingaben erhalten bleiben.
+- Wenn SWT keinen Standardbrowser starten kann, erscheint ein separates Dialogfenster mit auswählbarer vollständiger URL. Der Rückfalldialog schließt oder speichert den Server-Step nicht.
+- GitHub bestätigt das Repository als öffentlich und liefert die Anleitung auf `main`. Die direkte anonyme HTTP-Prüfung war wegen fehlender DNS-Auflösung nicht möglich.
+- Java-11-Maven-Paketbuild: **91 Tests, 0 Fehler, 9 optionale Skips**. Neue Tests prüfen den normalen Browserstart sowie `false`-/Ausnahme-Rückfälle der Startfunktion. Das ZIP `target/pdi-opcua-plugin-0.10.3-SNAPSHOT.zip` wurde in die Linux-PDI-Installation unter `work/pdi-runtime/data-integration/plugins/pdi-opcua-plugin` eingesetzt; die vorige Installation wurde unter `plugin-backups/pdi-opcua-plugin.backup-20261208224236` gesichert.
+- Spoon wurde gestartet, aber der Server-Dialog konnte in dieser Sitzung nicht verlässlich visuell bedient werden. Daher sind das tatsächliche Öffnen der URL, der Erhalt ungespeicherter Dialogeingaben sowie die sichtbare Rückfall-URL im Linux-Spoon noch manuell zu bestätigen. Windows wurde nicht geprüft.
+
 ## Aktuelle Änderung: Analyze-Reviewbefunde behoben (`0.10.2-SNAPSHOT`)
 
 - Activity gibt `UNREADABLE` bei null lesbaren Proben und `INSUFFICIENT_READABLE_SAMPLES` bei genau einer lesbaren Probe aus. `UNCHANGED_IN_WINDOW` erfordert mindestens zwei lesbare Proben ohne Wertwechsel. `INCOMPLETE` bleibt für abgebrochene/unvollständige Beobachtungen vorrangig; Status- und SourceTimestamp-Wechsel bleiben getrennte Zähler.
