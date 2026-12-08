@@ -74,6 +74,7 @@ final class OpcUaActivityMetrics {
   String getResult(boolean complete) {
     if (!complete) return "INCOMPLETE";
     if (readableSamples == 0) return "UNREADABLE";
+    if (readableSamples == 1) return "INSUFFICIENT_READABLE_SAMPLES";
     return valueChanges == 0 ? "UNCHANGED_IN_WINDOW" : "VALUE_CHANGED";
   }
 

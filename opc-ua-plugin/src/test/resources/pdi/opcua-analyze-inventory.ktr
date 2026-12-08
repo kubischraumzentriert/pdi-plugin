@@ -7,6 +7,10 @@
       <parameter><name>OPCUA_ANALYZE_OUTPUT</name><default_value>${java.io.tmpdir}/opc-ua-analyze-inventory</default_value><description>JSON output base path.</description></parameter>
       <parameter><name>OPCUA_ANALYZE_MAX_NODES</name><default_value>1000</default_value><description>Inventory node limit.</description></parameter>
       <parameter><name>OPCUA_ANALYZE_DURATION_MS</name><default_value>1500</default_value><description>Activity window in milliseconds.</description></parameter>
+      <parameter><name>OPCUA_ANALYZE_NAMESPACE</name><default_value>urn:raspberry:wii-remote-adapter</default_value><description>Inventory namespace URI.</description></parameter>
+      <parameter><name>OPCUA_ANALYZE_START_NODE</name><default_value>nsu=urn:raspberry:wii-remote-adapter|s=WiiRemote</default_value><description>Inventory start node.</description></parameter>
+      <parameter><name>OPCUA_ANALYZE_MAX_DEPTH</name><default_value>1</default_value><description>Maximum recursive browse depth.</description></parameter>
+      <parameter><name>OPCUA_ANALYZE_NODE_IDS</name><default_value></default_value><description>Optional non-recursive list of explicit NodeIds.</description></parameter>
     </parameters>
     <log><read/><write/><input/><output/><update/><connection/><table/><field/><log/></log>
     <maxdate><connection/><table/><field/><offset>0.0</offset><diff>0.0</diff></maxdate>
@@ -15,8 +19,8 @@
   </info>
   <step>
     <name>OPC UA Analyze</name><type>OpcUaAnalyze</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies><partitioning><method>none</method><schema_name/></partitioning>
-    <analysisMode>Inventory</analysisMode><endpoint>${OPCUA_ANALYZE_ENDPOINT}</endpoint><namespaceUri>urn:raspberry:wii-remote-adapter</namespaceUri>
-    <nodeIds></nodeIds><startNodeId>nsu=urn:raspberry:wii-remote-adapter|s=WiiRemote</startNodeId><maxDepth>1</maxDepth><maxNodes>${OPCUA_ANALYZE_MAX_NODES}</maxNodes><maxRuntimeMs>30000</maxRuntimeMs>
+    <analysisMode>Inventory</analysisMode><endpoint>${OPCUA_ANALYZE_ENDPOINT}</endpoint><namespaceUri>${OPCUA_ANALYZE_NAMESPACE}</namespaceUri>
+    <nodeIds>${OPCUA_ANALYZE_NODE_IDS}</nodeIds><startNodeId>${OPCUA_ANALYZE_START_NODE}</startNodeId><maxDepth>${OPCUA_ANALYZE_MAX_DEPTH}</maxDepth><maxNodes>${OPCUA_ANALYZE_MAX_NODES}</maxNodes><maxRuntimeMs>30000</maxRuntimeMs>
     <readTest>Y</readTest><expectedType>UInt64</expectedType><sampleIntervalMs>100</sampleIntervalMs><observationDurationMs>${OPCUA_ANALYZE_DURATION_MS}</observationDurationMs>
     <securityPolicy>None</securityPolicy><securityMode>None</securityMode><username/><password/><passwordVariable>N</passwordVariable><serverCertificate/><trustAllServerCertificates>N</trustAllServerCertificates>
     <cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>150</xloc><yloc>170</yloc><draw>Y</draw></GUI>

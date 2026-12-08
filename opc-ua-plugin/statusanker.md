@@ -4,7 +4,16 @@
 
 Bei künftiger Arbeit an diesem Projekt wird dieser Statusanker nach relevanten Entscheidungen, Umgebungsänderungen und Implementierungsschritten fortgeschrieben.
 
-## Aktuelle Änderung: eigenes OPC UA Analyze-Icon (`0.10.1-SNAPSHOT`)
+## Aktuelle Änderung: Analyze-Reviewbefunde behoben (`0.10.2-SNAPSHOT`)
+
+- Activity gibt `UNREADABLE` bei null lesbaren Proben und `INSUFFICIENT_READABLE_SAMPLES` bei genau einer lesbaren Probe aus. `UNCHANGED_IN_WINDOW` erfordert mindestens zwei lesbare Proben ohne Wertwechsel. `INCOMPLETE` bleibt für abgebrochene/unvollständige Beobachtungen vorrangig; Status- und SourceTimestamp-Wechsel bleiben getrennte Zähler.
+- Rekursive Inventory traversiert jetzt hierarchische Referenzen auch unter Variablen. Properties erscheinen als eigene Variablenzeile mit Browse-Pfad, z. B. `Root/Sensor/Scale`. Am Tiefenlimit werden vorhandene, ausgelassene Kinder über `scan_complete=false` und `LIMIT_DEPTH` sichtbar; eine explizite NodeId-Liste bleibt nicht-rekursiv. Zyklenschutz, Tiefen-, Knoten- und Zeitlimits bleiben erhalten.
+- Java-11-Maven-Paketbuild: **89 Tests, 0 Fehler, 9 optionale Skips**. Neue Unit-Tests decken null lesbare Proben, genau eine lesbare Probe mit Folgefehlern, zwei gleiche und zwei unterschiedliche lesbare Werte ab. Status-/Zeitstempelwechsel bleiben mit getrennten Tests abgesichert.
+- ZIP `target/pdi-opcua-plugin-0.10.2-SNAPSHOT.zip` wurde in das isolierte Pan-Overlay `work/pdi-analyze-runtime/plugins/pdi-opcua-plugin` eingesetzt; die bisherige Overlay-Version liegt in `work/pdi-analyze-runtime/review-backups/pdi-opcua-plugin-before-0.10.2`.
+- Pan-JSON-Regressionen mit Plugin `0.10.2-SNAPSHOT`: bestehender Simulator auf 4841 lieferte 28 Inventurzeilen inkl. `WiiRemote/Sequence` (`UInt64`, `READABLE`), `LIMIT_NODE_COUNT` lieferte 4 unvollständige Zeilen, Activity lieferte `Sequence` mit 13 Wertwechseln aus 14 lesbaren Proben und konstante `AdapterId` mit `UNCHANGED_IN_WINDOW`. Ein separater, kurzlebiger asyncua-Testserver lieferte `Root/Sensor/Scale` als `Double` mit vollständigem Pfad; Depth 1 ließ `Scale` aus und markierte beide sichtbaren Zeilen mit `LIMIT_DEPTH`; die explizite NodeId-Inventur gab nur `Sensor` aus. Die JSON-Inhalte wurden geprüft.
+- Der vorhandene Simulator auf `opc.tcp://127.0.0.1:4841/wii/` wurde mit `config.pdi-test.toml` gestartet und bleibt für Spoon-Tests aktiv. Der Property-Testserver wurde nach den Pan-Läufen beendet; der bestehende Simulator und seine Nodes wurden nicht verändert. Spoon und Windows wurden in diesem Durchgang nicht geprüft.
+
+## Vorherige Änderung: eigenes OPC UA Analyze-Icon (`0.10.1-SNAPSHOT`)
 
 - Das Analyze-Icon zeigt eine OPC-UA-Knotenstruktur mit Lupe und kleiner Analysekurve; der Read-Step behält sein bisheriges Ziel-/Sensor-Icon.
 - POM, `version.xml`, Step-Beschreibungen und Dialogtitel wurden auf `0.10.1-SNAPSHOT` angehoben, damit Spoon den neuen Build von der bereits installierten `0.10.0-SNAPSHOT` unterscheiden kann.

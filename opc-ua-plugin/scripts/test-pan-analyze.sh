@@ -37,6 +37,14 @@ test_root="$workspace_dir/work/pdi-transformations"
 mkdir -p "$test_root"
 test_dir="$(mktemp -d "$test_root/opcua-analyze.XXXXXX")"
 kettle_home="$test_dir/kettle-home"
+property_server_pid=""
+cleanup() {
+  if [[ -n "$property_server_pid" ]]; then
+    kill "$property_server_pid" 2>/dev/null || true
+    wait "$property_server_pid" 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT
 mkdir -p "$kettle_home/.kettle" "$kettle_home/metastore"
 export PENTAHO_JAVA_HOME="$java_home"
 export KETTLE_HOME="$kettle_home"
@@ -45,12 +53,19 @@ export PENTAHO_DI_JAVA_OPTIONS="-Xms256m -Xmx1024m -Duser.home=$kettle_home"
 
 run_case() {
   local name="$1" fixture="$2" node_limit="$3" duration="$4"
+  local namespace="${5:-urn:raspberry:wii-remote-adapter}"
+  local start_node="${6-nsu=urn:raspberry:wii-remote-adapter|s=WiiRemote}"
+  local depth="${7:-1}" case_endpoint="${8:-$endpoint}" node_ids="${9:-}"
   local output_base="$test_dir/$name" log="$test_dir/$name-pan.log"
   if ! "$pan" -file="$plugin_dir/src/test/resources/pdi/$fixture" -level=Basic \
-      -param:OPCUA_ANALYZE_ENDPOINT="$endpoint" \
+      -param:OPCUA_ANALYZE_ENDPOINT="$case_endpoint" \
       -param:OPCUA_ANALYZE_OUTPUT="$output_base" \
       -param:OPCUA_ANALYZE_MAX_NODES="$node_limit" \
-      -param:OPCUA_ANALYZE_DURATION_MS="$duration" >"$log" 2>&1; then
+      -param:OPCUA_ANALYZE_DURATION_MS="$duration" \
+      -param:OPCUA_ANALYZE_NAMESPACE="$namespace" \
+      -param:OPCUA_ANALYZE_START_NODE="$start_node" \
+      -param:OPCUA_ANALYZE_NODE_IDS="$node_ids" \
+      -param:OPCUA_ANALYZE_MAX_DEPTH="$depth" >"$log" 2>&1; then
     cat "$log" >&2
     return 1
   fi
@@ -89,6 +104,27 @@ elif name == "inventory-limit":
         raise SystemExit(f"inventory-limit: expected four visible partial rows, got {len(rows)}")
     if any(r.get("scan_complete") is not False or r.get("analysis_status") != "LIMIT_NODE_COUNT" for r in rows):
         raise SystemExit(f"inventory-limit: partial rows are not marked with the node limit: {rows}")
+elif name == "inventory-property":
+    property_rows = [r for r in rows if r.get("browse_name") == "Scale"]
+    if len(property_rows) != 1:
+        raise SystemExit(f"inventory-property: expected one Scale property, got {rows}")
+    row = property_rows[0]
+    if row.get("node_class") != "Variable" or row.get("data_type") != "Double":
+        raise SystemExit(f"inventory-property: unexpected property metadata: {row}")
+    if row.get("browse_path") != "Root/Sensor/Scale" or row.get("scan_complete") is not True:
+        raise SystemExit(f"inventory-property: expected complete full property path, got {row}")
+elif name == "inventory-property-depth-limit":
+    if not any(r.get("browse_name") == "Sensor" for r in rows):
+        raise SystemExit(f"inventory-property-depth-limit: expected parent Sensor row, got {rows}")
+    if any(r.get("browse_name") == "Scale" for r in rows):
+        raise SystemExit("inventory-property-depth-limit: property should be omitted at the depth limit")
+    if any(r.get("scan_complete") is not False or r.get("analysis_status") != "LIMIT_DEPTH" for r in rows):
+        raise SystemExit(f"inventory-property-depth-limit: omitted child was not reported as partial: {rows}")
+elif name == "inventory-explicit-node":
+    if len(rows) != 1 or rows[0].get("browse_name") != "Sensor":
+        raise SystemExit(f"inventory-explicit-node: expected only the listed Sensor node, got {rows}")
+    if rows[0].get("scan_complete") is not True:
+        raise SystemExit(f"inventory-explicit-node: a non-recursive NodeId lookup should be complete: {rows[0]}")
 elif name == "activity":
     by_name = {r.get("browse_name"): r for r in rows}
     if not {"Sequence", "AdapterId"}.issubset(by_name):
@@ -109,4 +145,40 @@ PY
 run_case inventory opcua-analyze-inventory.ktr 1000 1500
 run_case inventory-limit opcua-analyze-inventory.ktr 4 1500
 run_case activity opcua-analyze-activity.ktr 1000 1500
+
+property_port="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')"
+property_endpoint="opc.tcp://127.0.0.1:$property_port/analyze-property/"
+property_python="$repo_dir/opc-ua-server/.venv/bin/python"
+ready_file="$test_dir/property-server.ready"
+property_log="$test_dir/property-server.log"
+if [[ ! -x "$property_python" ]]; then
+  echo "The versioned asyncua test environment is missing at $property_python." >&2
+  exit 1
+fi
+"$property_python" "$repo_dir/opc-ua-server/tests/support/opcua_analyze_property_server.py" \
+  --endpoint "$property_endpoint" --ready-file "$ready_file" >"$property_log" 2>&1 &
+property_server_pid=$!
+for _ in $(seq 1 100); do
+  if [[ -f "$ready_file" ]]; then break; fi
+  if ! kill -0 "$property_server_pid" 2>/dev/null; then
+    cat "$property_log" >&2
+    echo "Controlled property test server exited before becoming ready." >&2
+    exit 1
+  fi
+  sleep 0.1
+done
+if [[ ! -f "$ready_file" ]]; then
+  cat "$property_log" >&2
+  echo "Controlled property test server did not become ready." >&2
+  exit 1
+fi
+property_namespace="urn:pdi:opcua:analyze-property-test"
+property_root="nsu=$property_namespace|s=Root"
+run_case inventory-property opcua-analyze-inventory.ktr 100 1500 \
+  "$property_namespace" "$property_root" 4 "$property_endpoint"
+run_case inventory-property-depth-limit opcua-analyze-inventory.ktr 100 1500 \
+  "$property_namespace" "$property_root" 1 "$property_endpoint"
+property_sensor="nsu=$property_namespace|s=Sensor"
+run_case inventory-explicit-node opcua-analyze-explicit-node.ktr 100 1500 \
+  "$property_namespace" "" 4 "$property_endpoint" "$property_sensor"
 echo "Pan Analyze regressions passed. Logs and JSON are in $test_dir"

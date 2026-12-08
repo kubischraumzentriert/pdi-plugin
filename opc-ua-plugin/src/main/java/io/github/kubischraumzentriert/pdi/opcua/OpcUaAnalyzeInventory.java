@@ -80,13 +80,7 @@ final class OpcUaAnalyzeInventory {
       }
       Entry result = describe(client, node, item, testRead, expectedType, deadline);
       results.add(result);
-      if (!recursive || node.getNodeClass() == NodeClass.Variable) continue;
-      if (item.depth >= maxDepth) {
-        complete = false;
-        analysisStatus = "LIMIT_DEPTH";
-        continue;
-      }
-      if (stopBrowsing) continue;
+      if (!recursive || stopBrowsing) continue;
       if (System.nanoTime() >= deadline) {
         complete = false;
         analysisStatus = "LIMIT_RUNTIME";
@@ -99,6 +93,12 @@ final class OpcUaAnalyzeInventory {
       } catch (Exception browseFailure) {
         complete = false;
         analysisStatus = System.nanoTime() >= deadline ? "LIMIT_RUNTIME" : "BROWSE_FAILED";
+        continue;
+      }
+      if (children.isEmpty()) continue;
+      if (item.depth >= maxDepth) {
+        complete = false;
+        analysisStatus = "LIMIT_DEPTH";
         continue;
       }
       String parentPath = item.browsePath.isEmpty() ? browseName(node) : item.browsePath;

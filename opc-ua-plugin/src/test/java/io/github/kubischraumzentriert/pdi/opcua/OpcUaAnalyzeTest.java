@@ -39,6 +39,47 @@ class OpcUaAnalyzeTest {
   }
 
   @Test
+  void activityWithNoReadableSamplesRemainsUnreadable() {
+    OpcUaActivityMetrics metrics = new OpcUaActivityMetrics(100);
+    metrics.observe(badSample(1000L), 1000);
+    metrics.observe(badSample(2000L), 1100);
+
+    assertEquals(0, metrics.getReadableSamples());
+    assertEquals("UNREADABLE", metrics.getResult(true));
+  }
+
+  @Test
+  void oneReadableSampleAndSeveralReadFailuresIsInsufficientForComparison() {
+    OpcUaActivityMetrics metrics = new OpcUaActivityMetrics(100);
+    metrics.observe(sample(7, StatusCode.GOOD, 1000L), 1000);
+    metrics.observe(badSample(2000L), 1100);
+    metrics.observe(badSample(3000L), 1200);
+
+    assertEquals(1, metrics.getReadableSamples());
+    assertEquals(2, metrics.getUnreadableSamples());
+    assertEquals("INSUFFICIENT_READABLE_SAMPLES", metrics.getResult(true));
+  }
+
+  @Test
+  void twoEqualReadableSamplesAreEnoughToReportUnchanged() {
+    OpcUaActivityMetrics metrics = new OpcUaActivityMetrics(100);
+    metrics.observe(sample(7, StatusCode.GOOD, 1000L), 1000);
+    metrics.observe(sample(7, StatusCode.GOOD, 2000L), 1100);
+
+    assertEquals("UNCHANGED_IN_WINDOW", metrics.getResult(true));
+  }
+
+  @Test
+  void twoDifferentReadableSamplesReportAValueChange() {
+    OpcUaActivityMetrics metrics = new OpcUaActivityMetrics(100);
+    metrics.observe(sample(7, StatusCode.GOOD, 1000L), 1000);
+    metrics.observe(sample(8, StatusCode.GOOD, 2000L), 1100);
+
+    assertEquals(1, metrics.getValueChanges());
+    assertEquals("VALUE_CHANGED", metrics.getResult(true));
+  }
+
+  @Test
   void inventoryReadTestClassifiesStatusAndExpectedTypeWithoutUsingDisplayText() {
     assertEquals("READABLE", OpcUaAnalyzeInventory.classify(
         sample(7, StatusCode.GOOD, 1000L), "UInt64", "UInt64"));
@@ -117,6 +158,11 @@ class OpcUaAnalyzeTest {
   private static DataValue sample(Object value, StatusCode status, Long sourceTimeMillis) {
     DateTime sourceTime = sourceTimeMillis == null ? null : new DateTime(new Date(sourceTimeMillis));
     return new DataValue(new Variant(value), status, sourceTime);
+  }
+
+  private static DataValue badSample(Long sourceTimeMillis) {
+    return sample(null, new StatusCode(org.eclipse.milo.opcua.stack.core.StatusCodes.Bad_Timeout),
+        sourceTimeMillis);
   }
 
   private static OpcUaAnalyzeMeta load(String xml) throws Exception {
