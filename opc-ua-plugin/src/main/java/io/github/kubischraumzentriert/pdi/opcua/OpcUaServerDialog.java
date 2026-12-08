@@ -33,9 +33,13 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
   private final OpcUaServerMeta meta;
   private Text stepName, bindAddress, advertisedHost, port, path, namespaceUri;
   private Combo sourceNodeIdField, sourceStepSelector;
+  private Text sourceIdField, sourceStateField;
   private Combo securityPolicy, securityMode, passwordStore;
   private Button usernameAuthenticationWithoutTransportSecurity;
   private Button removeSelectedVariables, removeAllVariables;
+  private Button sourceDiagnosticsEnabled, removeSourceDiagnostic;
+  private Table sourceDiagnosticsTable;
+  private Composite sourceDiagnosticsControls;
   private Text username, password;
   private Label noSecurityAuthenticationWarning;
   private Label certificateInfo, trustInfo;
@@ -52,7 +56,7 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
   @Override public String open() {
     Shell parent = getParent();
     shell = new Shell(parent, SWT.DIALOG_TRIM | SWT.RESIZE | SWT.APPLICATION_MODAL);
-    shell.setText("OPC UA Server v0.9.9-SNAPSHOT");
+    shell.setText("OPC UA Server v0.9.10-SNAPSHOT");
     shell.setLayout(new GridLayout(1, false));
 
     Composite heading = new Composite(shell, SWT.NONE);
@@ -67,6 +71,7 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
     tabs.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
     buildEndpointTab(tabs);
     buildVariablesTab(tabs);
+    buildDiagnosticsTab(tabs);
     buildSecurityTab(tabs);
 
     Composite buttons = new Composite(shell, SWT.NONE);
@@ -108,14 +113,19 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
     sourceNodeIdField.setItems(fieldSuggestionsWithCurrent(meta.getSourceNodeIdField()));
     sourceNodeIdField.setText(nvl(meta.getSourceNodeIdField()));
     sourceNodeIdField.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+    new Label(mapping, SWT.NONE).setText("Quell-ID-Feld (optional)");
+    sourceIdField = new Text(mapping, SWT.BORDER);
+    sourceIdField.setText(nvl(meta.getSourceIdField()));
+    sourceIdField.setMessage("z. B. source_id");
+    sourceIdField.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
 
     variables = new Table(page, SWT.BORDER | SWT.FULL_SELECTION | SWT.MULTI);
     variables.setHeaderVisible(true);
     variables.setLinesVisible(true);
     variables.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
-    String[] headers = {"Server-NodeId", "Quell-NodeId (Zeilenwert)", "Anzeigename", "Datentyp",
+    String[] headers = {"Server-NodeId", "Quelle", "Quell-NodeId (Zeilenwert)", "Anzeigename", "Datentyp",
         "Wertefeld (optional)", "Startwert"};
-    int[] widths = {130, 180, 130, 95, 155, 120};
+    int[] widths = {130, 105, 180, 130, 95, 155, 120};
     for (int i = 0; i < headers.length; i++) {
       TableColumn column = new TableColumn(variables, SWT.NONE);
       column.setText(headers[i]); column.setWidth(widths[i]);
@@ -157,11 +167,107 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
     updateVariableActions();
     Label note = new Label(page, SWT.WRAP);
     note.setText("Doppelklick auf eine Zelle zum Bearbeiten. Bei gefülltem Eingangs-NodeId-Feld wird jede Zeile "
-        + "nur der Variablen zugeordnet, deren Quell-NodeId exakt zum Zeilenwert passt. Bei leerem Feld bleibt "
-        + "die bisherige Zuordnung über Wertefeld aktiv. Ein OPC-UA-Read-Step importiert feste NodeIds mit echtem "
+        + "nur der Variablen zugeordnet, deren Quell-NodeId exakt zum Zeilenwert passt. Mit Quell-ID-Feld wird "
+        + "zusätzlich Quelle + Quell-NodeId abgeglichen. Quelle und NodeId kommen als normale PDI-Eingabefelder; "
+        + "der Server-Step ist nicht an OPC-UA-Read gebunden. Bei leerem NodeId-Feld bleibt die bisherige "
+        + "Zuordnung über Wertefeld aktiv. Ein OPC-UA-Read-Step importiert feste NodeIds mit echtem "
         + "OPC-UA-Typ und verwendet value_native; andere Steps importieren alle angebotenen Felder mit ihrem PDI-Typ. "
         + "Ein leerer Startwert wird passend zum Datentyp initialisiert (z. B. 0 für Int32).");
     note.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
+  }
+
+  private void buildDiagnosticsTab(org.eclipse.swt.widgets.TabFolder tabs) {
+    Composite page = page(tabs, "Diagnose");
+    page.setLayout(new GridLayout(1, false));
+    sourceDiagnosticsEnabled = new Button(page, SWT.CHECK);
+    sourceDiagnosticsEnabled.setText("Quellendiagnose am OPC-UA-Endpunkt veröffentlichen");
+    sourceDiagnosticsEnabled.setSelection(meta.isSourceDiagnosticsEnabled());
+    sourceDiagnosticsEnabled.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+
+    sourceDiagnosticsControls = new Composite(page, SWT.NONE);
+    sourceDiagnosticsControls.setLayout(new GridLayout(2, false));
+    sourceDiagnosticsControls.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
+    new Label(sourceDiagnosticsControls, SWT.NONE).setText("Quellen-Zustandsfeld (optional)");
+    sourceStateField = new Text(sourceDiagnosticsControls, SWT.BORDER);
+    sourceStateField.setText(nvl(meta.getSourceStateField()));
+    sourceStateField.setMessage("CONNECTED / DISCONNECTED");
+    sourceStateField.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+
+    Label stateHint = new Label(sourceDiagnosticsControls, SWT.WRAP);
+    stateHint.setText("Nur explizite Feldwerte CONNECTED oder DISCONNECTED ändern den Quellenzustand. "
+        + "Ohne Zustandsfeld bleibt er UNKNOWN. Ein erfolgreicher Messwert allein wird nicht als "
+        + "Verbindungsstatus ausgegeben.");
+    stateHint.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false, 2, 1));
+
+    sourceDiagnosticsTable = new Table(sourceDiagnosticsControls, SWT.BORDER | SWT.FULL_SELECTION | SWT.MULTI);
+    sourceDiagnosticsTable.setHeaderVisible(true);
+    sourceDiagnosticsTable.setLinesVisible(true);
+    sourceDiagnosticsTable.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true, 2, 1));
+    String[] headers = {"Quell-ID", "Max. Alter (ms, 0 = aus)"};
+    int[] widths = {220, 210};
+    for (int i = 0; i < headers.length; i++) {
+      TableColumn column = new TableColumn(sourceDiagnosticsTable, SWT.NONE);
+      column.setText(headers[i]);
+      column.setWidth(widths[i]);
+    }
+    for (OpcUaSourceDiagnostic source : meta.getSourceDiagnostics()) addSourceDiagnosticRow(source);
+    sourceDiagnosticsTable.addListener(SWT.MouseDoubleClick,
+        event -> editSourceDiagnosticCell(event.x, event.y));
+    sourceDiagnosticsTable.addListener(SWT.Selection, event -> updateSourceDiagnosticActions());
+
+    Composite controls = new Composite(sourceDiagnosticsControls, SWT.NONE);
+    controls.setLayout(new GridLayout(2, false));
+    Button add = new Button(controls, SWT.PUSH);
+    add.setText("Quelle hinzufügen");
+    removeSourceDiagnostic = new Button(controls, SWT.PUSH);
+    removeSourceDiagnostic.setText("Quelle entfernen");
+    add.addListener(SWT.Selection, event -> {
+      addSourceDiagnosticRow(new OpcUaSourceDiagnostic("Source" + (sourceDiagnosticsTable.getItemCount() + 1), 0));
+      updateSourceDiagnosticActions();
+    });
+    removeSourceDiagnostic.addListener(SWT.Selection, event -> {
+      for (TableItem item : sourceDiagnosticsTable.getSelection()) item.dispose();
+      updateSourceDiagnosticActions();
+    });
+    sourceDiagnosticsEnabled.addListener(SWT.Selection, event -> updateDiagnosticsControls());
+    updateSourceDiagnosticActions();
+    updateDiagnosticsControls();
+  }
+
+  private void updateDiagnosticsControls() {
+    sourceDiagnosticsControls.setEnabled(sourceDiagnosticsEnabled.getSelection());
+    updateSourceDiagnosticActions();
+  }
+
+  private void updateSourceDiagnosticActions() {
+    if (removeSourceDiagnostic != null && !removeSourceDiagnostic.isDisposed()) {
+      removeSourceDiagnostic.setEnabled(sourceDiagnosticsEnabled.getSelection()
+          && sourceDiagnosticsTable.getSelectionCount() > 0);
+    }
+  }
+
+  private void addSourceDiagnosticRow(OpcUaSourceDiagnostic source) {
+    TableItem item = new TableItem(sourceDiagnosticsTable, SWT.NONE);
+    item.setText(new String[] {source.getSourceId(), String.valueOf(source.getMaxAgeMs())});
+  }
+
+  private void editSourceDiagnosticCell(int x, int y) {
+    TableItem item = sourceDiagnosticsTable.getItem(new Point(x, y));
+    if (item == null) return;
+    int column = item.getBounds(0).contains(x, y) ? 0 : item.getBounds(1).contains(x, y) ? 1 : -1;
+    if (column < 0) return;
+    TableEditor editor = new TableEditor(sourceDiagnosticsTable);
+    editor.horizontalAlignment = SWT.LEFT;
+    editor.grabHorizontal = true;
+    Text text = new Text(sourceDiagnosticsTable, SWT.SINGLE | SWT.BORDER);
+    text.setText(item.getText(column));
+    editor.setEditor(text, item, column);
+    text.addListener(SWT.FocusOut, event -> commitEditor(editor, item, column, text.getText()));
+    text.addListener(SWT.Traverse, event -> {
+      if (event.detail == SWT.TRAVERSE_RETURN) commitEditor(editor, item, column, text.getText());
+    });
+    text.selectAll();
+    text.setFocus();
   }
 
   private void populatePreviousSteps() {
@@ -255,7 +361,7 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
   private void mergeImportedVariables(List<OpcUaPublishedVariable> imported) {
     java.util.Map<String, TableItem> existingItems = new java.util.HashMap<>();
     for (TableItem item : variables.getItems()) {
-      String identity = importIdentity(item.getText(0), item.getText(1));
+    String identity = importIdentity(item.getText(0), item.getText(2));
       existingItems.put(identity, item);
     }
     for (OpcUaPublishedVariable variable : imported) {
@@ -265,9 +371,9 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
         addVariableRow(variable);
         existingItems.put(identity, variables.getItem(variables.getItemCount() - 1));
       } else {
-        existing.setText(2, variable.getBrowseName());
-        existing.setText(3, variable.getDataType());
-        existing.setText(4, variable.getInputField());
+      existing.setText(3, variable.getBrowseName());
+      existing.setText(4, variable.getDataType());
+      existing.setText(5, variable.getInputField());
       }
     }
   }
@@ -400,7 +506,7 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
     TableEditor editor = new TableEditor(variables);
     editor.horizontalAlignment = SWT.LEFT;
     editor.grabHorizontal = true;
-    if (cell == 3) {
+    if (cell == 4) {
       Combo combo = new Combo(variables, SWT.READ_ONLY);
       combo.setItems(DATA_TYPES);
       int selected = combo.indexOf(item.getText(cell));
@@ -413,7 +519,7 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
       combo.addListener(SWT.Selection, event -> commitEditor(editor, item, cell, combo.getText()));
       editor.setEditor(combo, item, cell);
       combo.setFocus();
-    } else if (cell == 4) {
+    } else if (cell == 5) {
       Combo combo = new Combo(variables, SWT.DROP_DOWN);
       combo.setItems(fieldSuggestionsWithCurrent(item.getText(cell)));
       combo.setText(item.getText(cell));
@@ -444,8 +550,8 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
 
   private void addVariableRow(OpcUaPublishedVariable variable) {
     TableItem item = new TableItem(variables, SWT.NONE);
-    item.setText(new String[] {variable.getNodeId(), variable.getSourceNodeId(), variable.getBrowseName(),
-        variable.getDataType(), variable.getInputField(), variable.getInitialValue()});
+    item.setText(new String[] {variable.getNodeId(), variable.getSourceId(), variable.getSourceNodeId(),
+        variable.getBrowseName(), variable.getDataType(), variable.getInputField(), variable.getInitialValue()});
   }
 
   private String[] fieldSuggestionsWithCurrent(String current) {
@@ -474,8 +580,8 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
       if (parsedPort < 1 || parsedPort > 65535) throw new IllegalArgumentException("Port must be between 1 and 65535.");
       List<OpcUaPublishedVariable> definitions = new ArrayList<>();
       for (TableItem item : variables.getItems()) {
-        OpcUaPublishedVariable variable = new OpcUaPublishedVariable(item.getText(0), item.getText(2),
-            item.getText(3), item.getText(4), item.getText(5), item.getText(1));
+        OpcUaPublishedVariable variable = new OpcUaPublishedVariable(item.getText(0), item.getText(3),
+            item.getText(4), item.getText(5), item.getText(6), item.getText(1), item.getText(2));
         if (variable.getNodeId().isEmpty() || variable.getBrowseName().isEmpty()) {
           throw new IllegalArgumentException("Every variable needs a NodeId and browse name.");
         }
@@ -483,7 +589,16 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
         OpcUaServerValueConverter.convertInitialValue(variable.getInitialValue(), variable.getDataType());
         definitions.add(variable);
       }
-      validateSourceMappings(sourceNodeIdField.getText().trim(), definitions);
+      List<OpcUaSourceDiagnostic> sources = readSourceDiagnostics();
+      String sourceNodeField = sourceNodeIdField.getText().trim();
+      String sourceIdentifierField = sourceIdField.getText().trim();
+      String sourceStateInputField = sourceStateField.getText().trim();
+      validateSourceMappings(sourceNodeField, sourceIdentifierField, definitions);
+      OpcUaServerStep.validateConfiguration(bindAddress.getText().trim(), advertisedHost.getText().trim(),
+          parsedPort, namespaceUri.getText().trim(), sourceNodeField, sourceIdentifierField,
+          sourceStateInputField, sourceDiagnosticsEnabled.getSelection(), sources, definitions,
+          securityPolicy.getText(), securityMode.getText(), username.getText().trim(), password.getText(),
+          usernameAuthenticationWithoutTransportSecurity.getSelection());
       boolean secureEndpoint = !"None".equals(securityPolicy.getText());
       boolean useUsernameAuthentication = secureEndpoint
           || usernameAuthenticationWithoutTransportSecurity.getSelection();
@@ -500,7 +615,11 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
           || !nvl(meta.getPort()).equals(port.getText().trim())
           || !nvl(meta.getPath()).equals(path.getText().trim())
           || !nvl(meta.getNamespaceUri()).equals(namespaceUri.getText().trim())
-          || !nvl(meta.getSourceNodeIdField()).equals(sourceNodeIdField.getText().trim())
+          || !nvl(meta.getSourceNodeIdField()).equals(sourceNodeField)
+          || !nvl(meta.getSourceIdField()).equals(sourceIdentifierField)
+          || !nvl(meta.getSourceStateField()).equals(sourceStateInputField)
+          || meta.isSourceDiagnosticsEnabled() != sourceDiagnosticsEnabled.getSelection()
+          || !sameSources(meta.getSourceDiagnostics(), sources)
           || !nvl(meta.getSecurityPolicy()).equals(securityPolicy.getText())
           || !nvl(meta.getSecurityMode()).equals(securityMode.getText())
           || !nvl(meta.getUsername()).equals(username.getText().trim())
@@ -515,7 +634,11 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
       meta.setPort(port.getText().trim());
       meta.setPath(path.getText().trim());
       meta.setNamespaceUri(namespaceUri.getText().trim());
-      meta.setSourceNodeIdField(sourceNodeIdField.getText().trim());
+      meta.setSourceNodeIdField(sourceNodeField);
+      meta.setSourceIdField(sourceIdentifierField);
+      meta.setSourceStateField(sourceStateInputField);
+      meta.setSourceDiagnosticsEnabled(sourceDiagnosticsEnabled.getSelection());
+      meta.setSourceDiagnostics(sources);
       meta.setSecurityPolicy(securityPolicy.getText());
       meta.setSecurityMode(securityMode.getText());
       meta.setUsername(username.getText().trim());
@@ -536,18 +659,50 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
     }
   }
 
-  private static void validateSourceMappings(String sourceField, List<OpcUaPublishedVariable> definitions) {
+  private List<OpcUaSourceDiagnostic> readSourceDiagnostics() {
+    List<OpcUaSourceDiagnostic> sources = new ArrayList<>();
+    for (TableItem item : sourceDiagnosticsTable.getItems()) {
+      String sourceId = item.getText(0).trim();
+      long maxAge;
+      try {
+        maxAge = Long.parseLong(item.getText(1).trim());
+      } catch (NumberFormatException e) {
+        throw new IllegalArgumentException("Maximum age for source '" + sourceId
+            + "' must be a whole number of milliseconds.");
+      }
+      if (maxAge < 0) throw new IllegalArgumentException("Maximum age for source '" + sourceId
+          + "' must be zero or greater.");
+      sources.add(new OpcUaSourceDiagnostic(sourceId, maxAge));
+    }
+    return sources;
+  }
+
+  private static void validateSourceMappings(String sourceField, String sourceIdField,
+      List<OpcUaPublishedVariable> definitions) {
     java.util.Set<String> sources = new java.util.HashSet<>();
     boolean anySource = false;
     for (OpcUaPublishedVariable variable : definitions) {
       if (variable.getSourceNodeId().isEmpty()) continue;
       anySource = true;
-      if (!sources.add(variable.getSourceNodeId())) {
-        throw new IllegalArgumentException("Duplicate source NodeId mapping '" + variable.getSourceNodeId() + "'.");
+      if (sourceIdField.isEmpty() && !variable.getSourceId().isEmpty()) {
+        throw new IllegalArgumentException("Variable '" + variable.getBrowseName()
+            + "' has a source ID, but the incoming source ID field is empty.");
+      }
+      if (!sourceIdField.isEmpty() && variable.getSourceId().isEmpty()) {
+        throw new IllegalArgumentException("Set a source ID on every mapped variable when using an incoming source ID field.");
+      }
+      String key = sourceIdField.isEmpty() ? variable.getSourceNodeId()
+          : variable.getSourceId() + "\u0000" + variable.getSourceNodeId();
+      if (!sources.add(key)) {
+        throw new IllegalArgumentException("Duplicate source mapping for '" + variable.getSourceId()
+            + "' / '" + variable.getSourceNodeId() + "'.");
       }
     }
     if (anySource && sourceField.isEmpty()) {
       throw new IllegalArgumentException("Select the incoming NodeId field to use source NodeId mappings.");
+    }
+    if (!sourceIdField.isEmpty() && sourceField.isEmpty()) {
+      throw new IllegalArgumentException("Select the incoming NodeId field when using an incoming source ID field.");
     }
     if (!sourceField.isEmpty() && sources.size() != definitions.size()) {
       throw new IllegalArgumentException("Every published variable needs a source NodeId mapping when an input NodeId field is selected.");
@@ -558,10 +713,21 @@ final class OpcUaServerDialog extends BaseStepDialog implements StepDialogInterf
     if (left == null || left.size() != right.size()) return false;
     for (int i = 0; i < left.size(); i++) {
       OpcUaPublishedVariable a = left.get(i), b = right.get(i);
-      if (!a.getNodeId().equals(b.getNodeId()) || !a.getSourceNodeId().equals(b.getSourceNodeId())
+      if (!a.getNodeId().equals(b.getNodeId()) || !a.getSourceId().equals(b.getSourceId())
+          || !a.getSourceNodeId().equals(b.getSourceNodeId())
           || !a.getBrowseName().equals(b.getBrowseName())
           || !a.getDataType().equals(b.getDataType()) || !a.getInputField().equals(b.getInputField())
           || !a.getInitialValue().equals(b.getInitialValue())) return false;
+    }
+    return true;
+  }
+
+  private static boolean sameSources(List<OpcUaSourceDiagnostic> left,
+      List<OpcUaSourceDiagnostic> right) {
+    if (left == null || left.size() != right.size()) return false;
+    for (int i = 0; i < left.size(); i++) {
+      if (!left.get(i).getSourceId().equals(right.get(i).getSourceId())
+          || left.get(i).getMaxAgeMs() != right.get(i).getMaxAgeMs()) return false;
     }
     return true;
   }

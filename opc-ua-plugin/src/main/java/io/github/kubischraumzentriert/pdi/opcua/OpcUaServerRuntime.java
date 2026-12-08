@@ -71,6 +71,17 @@ final class OpcUaServerRuntime {
       String policyName, String modeName, String username, String password,
       boolean usernameAuthenticationWithoutTransportSecurity, Path securityDirectory)
       throws Exception {
+    return start(bindAddress, advertisedHost, port, path, namespaceUri, variables,
+        policyName, modeName, username, password, usernameAuthenticationWithoutTransportSecurity,
+        securityDirectory, false, java.util.Collections.emptyList());
+  }
+
+  static OpcUaServerRuntime start(String bindAddress, String advertisedHost, int port,
+      String path, String namespaceUri, List<OpcUaPublishedVariable> variables,
+      String policyName, String modeName, String username, String password,
+      boolean usernameAuthenticationWithoutTransportSecurity, Path securityDirectory,
+      boolean diagnosticsEnabled, List<OpcUaSourceDiagnostic> sourceDiagnostics)
+      throws Exception {
     SecurityPolicy policy = toPolicy(policyName);
     MessageSecurityMode mode = toMode(modeName);
     boolean noSecurity = policy == SecurityPolicy.None;
@@ -133,7 +144,7 @@ final class OpcUaServerRuntime {
         .setApplicationUri("urn:pentaho:pdi:opcua:server")
         .setProductUri("urn:pentaho:pdi:opcua:server")
         .setBuildInfo(new BuildInfo("urn:pentaho:pdi:opcua:server", "Pentaho",
-            "PDI OPC UA Server", "0.9.9-SNAPSHOT", "", DateTime.now()))
+            "PDI OPC UA Server", "0.9.10-SNAPSHOT", "", DateTime.now()))
         .setEndpoints(endpoints);
     if (identity != null) {
       configBuilder.setCertificateManager(new DefaultCertificateManager(identity.keyPair, identity.certificate));
@@ -150,7 +161,8 @@ final class OpcUaServerRuntime {
     OpcUaServerConfig config = configBuilder.build();
 
     OpcUaServer server = new OpcUaServer(config);
-    OpcUaServerAddressSpace addressSpace = new OpcUaServerAddressSpace(server, namespaceUri, variables);
+    OpcUaServerAddressSpace addressSpace = new OpcUaServerAddressSpace(server, namespaceUri,
+        variables, diagnosticsEnabled, sourceDiagnostics);
     server.getAddressSpaceManager().register(addressSpace);
     addressSpace.startup();
     OpcUaServerRuntime runtime = new OpcUaServerRuntime(server, addressSpace, trustList);
@@ -166,6 +178,18 @@ final class OpcUaServerRuntime {
 
   void update(String nodeId, Object value) {
     addressSpace.update(nodeId, value);
+  }
+
+  void recordInput(String sourceId, java.util.Date receivedAt) {
+    addressSpace.recordInput(sourceId, receivedAt);
+  }
+
+  void updateSourceState(String sourceId, String state) {
+    addressSpace.updateSourceState(sourceId, state);
+  }
+
+  void refreshDiagnostics(long nowMillis) {
+    addressSpace.refreshDiagnostics(nowMillis);
   }
 
   java.util.List<org.eclipse.milo.opcua.stack.core.types.structured.EndpointDescription> endpoints() {

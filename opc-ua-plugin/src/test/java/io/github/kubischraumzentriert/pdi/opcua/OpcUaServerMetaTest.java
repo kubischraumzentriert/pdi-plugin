@@ -24,7 +24,7 @@ class OpcUaServerMetaTest {
     Step step = OpcUaServerMeta.class.getAnnotation(Step.class);
     assertNotNull(step);
     assertEquals("OpcUaServer", step.id());
-    assertTrue(step.description().contains("v0.9.9-SNAPSHOT"));
+    assertTrue(step.description().contains("v0.9.10-SNAPSHOT"));
 
     OpcUaServerMeta meta = new OpcUaServerMeta();
     meta.setDefault();
@@ -91,20 +91,53 @@ class OpcUaServerMetaTest {
     meta.setPort("4844");
     meta.setNamespaceUri("urn:example:plant");
     meta.setSourceNodeIdField("node_id");
+    meta.setSourceIdField("source_id");
+    meta.setSourceStateField("source_state");
+    meta.setSourceDiagnosticsEnabled(true);
+    meta.setSourceDiagnostics(java.util.Arrays.asList(
+        new OpcUaSourceDiagnostic("LineA", 3000), new OpcUaSourceDiagnostic("LineB", 0)));
     meta.setVariables(java.util.Collections.singletonList(
         new OpcUaPublishedVariable("Temperature", "Temperature", "Double", "value_native", "21.5",
-            "ns=2;s=Temperature")));
+            "LineA", "ns=2;s=Temperature")));
 
     String xml = meta.getXML();
     assertTrue(xml.contains("<bindAddress>0.0.0.0</bindAddress>"));
     assertTrue(xml.contains("<advertisedHost>opc-host</advertisedHost>"));
     assertTrue(xml.contains("<namespaceUri>urn:example:plant</namespaceUri>"));
     assertTrue(xml.contains("<sourceNodeIdField>node_id</sourceNodeIdField>"));
+    assertTrue(xml.contains("<sourceIdField>source_id</sourceIdField>"));
+    assertTrue(xml.contains("<sourceStateField>source_state</sourceStateField>"));
+    assertTrue(xml.contains("<sourceDiagnosticsEnabled>Y</sourceDiagnosticsEnabled>"));
+    assertTrue(xml.contains("<maxAgeMs>3000</maxAgeMs>"));
     assertTrue(xml.contains("<nodeId>Temperature</nodeId>"));
+    assertTrue(xml.contains("<sourceId>LineA</sourceId>"));
     assertTrue(xml.contains("<sourceNodeId>ns=2;s=Temperature</sourceNodeId>"));
     assertTrue(xml.contains("<inputField>value_native</inputField>"));
     assertTrue(xml.contains("<initialValue>21.5</initialValue>"));
+    OpcUaServerMeta loaded = loadMeta(xml);
+    assertEquals("source_id", loaded.getSourceIdField());
+    assertEquals("source_state", loaded.getSourceStateField());
+    assertTrue(loaded.isSourceDiagnosticsEnabled());
+    assertEquals(2, loaded.getSourceDiagnostics().size());
+    assertEquals("LineA", loaded.getVariables().get(0).getSourceId());
+    assertEquals("ns=2;s=Temperature", loaded.getVariables().get(0).getSourceNodeId());
+  }
 
+  @Test
+  void legacyServerXmlLoadsWithSourceDiagnosticsDisabled() throws Exception {
+    String legacy = "<bindAddress>127.0.0.1</bindAddress>"
+        + "<advertisedHost>127.0.0.1</advertisedHost><port>4844</port>"
+        + "<namespaceUri>urn:legacy</namespaceUri><sourceNodeIdField>node_id</sourceNodeIdField>"
+        + "<variables><variable><nodeId>Temp</nodeId><sourceNodeId>Temperature</sourceNodeId>"
+        + "<browseName>Temp</browseName><dataType>Double</dataType><inputField>value_native</inputField>"
+        + "<initialValue>0</initialValue></variable></variables>";
+    OpcUaServerMeta loaded = loadMeta(legacy);
+    assertEquals("", loaded.getSourceIdField());
+    assertEquals("", loaded.getSourceStateField());
+    assertTrue(!loaded.isSourceDiagnosticsEnabled());
+    assertTrue(loaded.getSourceDiagnostics().isEmpty());
+    assertEquals("", loaded.getVariables().get(0).getSourceId());
+    assertEquals("Temperature", loaded.getVariables().get(0).getSourceNodeId());
   }
 
   @Test
@@ -124,5 +157,15 @@ class OpcUaServerMetaTest {
     loaded.loadXML(document.getDocumentElement(), java.util.Collections.emptyList(),
         java.util.Collections.emptyMap());
     assertEquals(0, loaded.getVariables().size());
+  }
+
+  private static OpcUaServerMeta loadMeta(String innerXml) throws Exception {
+    org.w3c.dom.Document document = javax.xml.parsers.DocumentBuilderFactory.newInstance()
+        .newDocumentBuilder().parse(new org.xml.sax.InputSource(
+            new java.io.StringReader("<step>" + innerXml + "</step>")));
+    OpcUaServerMeta loaded = new OpcUaServerMeta();
+    loaded.loadXML(document.getDocumentElement(), java.util.Collections.emptyList(),
+        java.util.Collections.emptyMap());
+    return loaded;
   }
 }
