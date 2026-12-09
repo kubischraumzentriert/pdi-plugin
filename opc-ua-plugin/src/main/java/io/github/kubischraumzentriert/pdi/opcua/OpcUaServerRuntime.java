@@ -179,7 +179,7 @@ final class OpcUaServerRuntime {
         .setApplicationUri("urn:pentaho:pdi:opcua:server")
         .setProductUri("urn:pentaho:pdi:opcua:server")
         .setBuildInfo(new BuildInfo("urn:pentaho:pdi:opcua:server", "Pentaho",
-            "PDI OPC UA Server", "0.10.2-SNAPSHOT", "", DateTime.now()))
+            "PDI OPC UA Server", "0.11.2-SNAPSHOT", "", DateTime.now()))
         .setEndpoints(endpoints);
     if (identity != null) {
       configBuilder.setCertificateManager(new DefaultCertificateManager(identity.keyPair, identity.certificate));
@@ -208,13 +208,11 @@ final class OpcUaServerRuntime {
     OpcUaMachineryTypesNamespace machineryNamespace = null;
     if (modelNodeSet != null) {
       diNamespace = new OpcUaDiFunctionalGroupNamespace(server);
-      machineryNamespace = new OpcUaMachineryTypesNamespace(server);
+      machineryNamespace = new OpcUaMachineryTypesNamespace(server, diNamespace);
       server.getAddressSpaceManager().register(diNamespace);
       server.getAddressSpaceManager().register(machineryNamespace);
       diNamespace.startup();
       machineryNamespace.startup();
-      diNamespace.addMachineryItemSubtype(new org.eclipse.milo.opcua.stack.core.types.builtin.NodeId(
-          server.getNamespaceTable().getIndex(OpcUaModelNodeSet.MACHINERY_URI), 1004));
     }
     OpcUaServerRuntime runtime = new OpcUaServerRuntime(server, addressSpace, trustList,
         diagnosticsEnabled, machineryNamespace, diNamespace);

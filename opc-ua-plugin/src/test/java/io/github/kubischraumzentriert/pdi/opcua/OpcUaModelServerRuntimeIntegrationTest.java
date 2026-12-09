@@ -71,17 +71,26 @@ class OpcUaModelServerRuntimeIntegrationTest {
       org.eclipse.milo.opcua.stack.core.NamespaceTable table = client.readNamespaceTable();
       UShort modelNs = table.getIndex(OpcUaModelNodeSet.MODEL_URI);
       UShort machineryNs = table.getIndex(OpcUaModelNodeSet.MACHINERY_URI);
-      assertNotNull(modelNs); assertNotNull(machineryNs);
+      UShort diNs = table.getIndex("http://opcfoundation.org/UA/DI/");
+      assertNotNull(modelNs); assertNotNull(machineryNs); assertNotNull(diNs);
       NodeId machineType = new NodeId(machineryNs, 1012);
+      NodeId componentType = new NodeId(machineryNs, 1005);
       NodeId baseMachineItemType = new NodeId(machineryNs, 1004);
+      NodeId functionalGroupType = new NodeId(diNs, 1005);
       assertTrue(client.getAddressSpace().browseNodes(baseMachineItemType).stream()
           .anyMatch(node -> machineType.equals(node.getNodeId())),
           "MachineIdentificationType must retain its MachineryItemIdentificationType relationship");
+      assertTrue(client.getAddressSpace().browseNodes(baseMachineItemType).stream()
+          .anyMatch(node -> componentType.equals(node.getNodeId())),
+          "MachineryComponentIdentificationType must remain a subtype of MachineryItemIdentificationType");
+      assertTrue(client.getAddressSpace().browseNodes(functionalGroupType).stream()
+          .anyMatch(node -> baseMachineItemType.equals(node.getNodeId())),
+          "MachineryItemIdentificationType must directly derive from DI FunctionalGroupType");
       org.eclipse.milo.opcua.stack.core.types.builtin.DataValue manufacturer = read(client,
           new NodeId(modelNs, "Workplace.1.035/Identification/Manufacturer"));
       assertEquals("Synthetic Example",
           ((org.eclipse.milo.opcua.stack.core.types.builtin.LocalizedText) manufacturer.getValue().getValue()).getText());
-      NodeId filling = new NodeId(modelNs, "Workplace.1.035");
+      NodeId filling = new NodeId(modelNs, 1000);
       assertTrue(client.getAddressSpace().browseNodes(org.eclipse.milo.opcua.stack.core.Identifiers.ObjectsFolder)
           .stream().anyMatch(node -> filling.equals(node.getNodeId())), "1.035 instance must exist before input arrives");
 

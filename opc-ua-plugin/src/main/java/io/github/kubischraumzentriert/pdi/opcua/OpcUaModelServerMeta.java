@@ -21,7 +21,7 @@ import org.eclipse.swt.widgets.Shell;
 import org.w3c.dom.Node;
 
 @Step(id = "OpcUaModelServer", name = "OPC UA Model Server",
-    description = "OPC UA Model Server v0.11.1-SNAPSHOT: Publishes a validated NodeSet2 model with typed input bindings.",
+    description = "OPC UA Model Server v0.11.2-SNAPSHOT: Publishes a validated NodeSet2 model with typed input bindings.",
     categoryDescription = "i18n:org.pentaho.di.trans.step:BaseStep.Category.Output",
     image = "io/github/kubischraumzentriert/pdi/opcua/opcua-model-server.svg")
 public class OpcUaModelServerMeta extends BaseStepMeta implements StepMetaInterface {

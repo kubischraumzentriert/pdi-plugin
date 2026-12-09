@@ -28,6 +28,9 @@ TARGET_IDS = [
     "Workplace.1.040/CastingVessel/CurrentShot/MeasurementPosition1/fill_level",
 ]
 WAIT_STATUS = "BadWaitingForInitialData"
+HAS_COMPONENT = 47
+ORGANIZES = 35
+HAS_SUBTYPE = 45
 
 
 def free_port():
@@ -82,6 +85,24 @@ async def read_data(node):
     return await node.read_data_value(raise_on_bad_status=False)
 
 
+async def forward_targets(node, reference_type):
+    from asyncua import ua
+
+    references = await node.get_references(
+        refs=ua.NodeId(reference_type, 0), direction=ua.BrowseDirection.Forward,
+        includesubtypes=False)
+    return {reference.NodeId for reference in references}
+
+
+async def inverse_targets(node, reference_type):
+    from asyncua import ua
+
+    references = await node.get_references(
+        refs=ua.NodeId(reference_type, 0), direction=ua.BrowseDirection.Inverse,
+        includesubtypes=False, nodeclassmask=ua.NodeClass.ObjectType)
+    return [reference.NodeId for reference in references]
+
+
 async def reset_source_values():
     from asyncua import Client, ua
 
@@ -100,14 +121,69 @@ async def check_and_stage(model_endpoint, source_client, model_client):
 
     source_ns = (await source_client.get_namespace_array()).index(SOURCE_URI)
     model_ns = (await model_client.get_namespace_array()).index(MODEL_URI)
-    machinery_ns = (await model_client.get_namespace_array()).index(MACHINERY_URI)
+    namespace_uris = await model_client.get_namespace_array()
+    machinery_ns = namespace_uris.index(MACHINERY_URI)
+    di_uri = "http://opcfoundation.org/UA/DI/"
+    di_ns = namespace_uris.index(di_uri)
+    assert namespace_uris[machinery_ns] == MACHINERY_URI
+    assert namespace_uris[di_ns] == di_uri
     source_nodes = [source_client.get_node(ua.NodeId(tag, source_ns)) for tag in SOURCE_TAGS]
     targets = [model_client.get_node(ua.NodeId(node_id, model_ns)) for node_id in TARGET_IDS]
 
     objects = await model_client.get_node(ua.NodeId(85, 0)).get_children()
     roots = {item.nodeid for item in objects}
-    assert ua.NodeId("Workplace.1.035", model_ns) in roots
-    assert ua.NodeId("Workplace.1.040", model_ns) in roots
+    filling_id = ua.NodeId(1000, model_ns)
+    casting_id = ua.NodeId(2000, model_ns)
+    assert filling_id in roots, f"1.035 numeric workplace instance missing under Objects: {roots}"
+    assert casting_id in roots, f"1.040 numeric workplace instance missing under Objects: {roots}"
+    filling = model_client.get_node(filling_id)
+    casting = model_client.get_node(casting_id)
+    assert (await filling.read_browse_name()).Name == "Workplace", "1.035 BrowseName must be generic Workplace."
+    assert (await casting.read_browse_name()).Name == "Workplace", "1.040 BrowseName must be generic Workplace."
+    assert (await filling.read_display_name()).Text == "1.035 Filling", "Readable 1.035 DisplayName is missing."
+    assert (await casting.read_display_name()).Text == "1.040 Casting", "Readable 1.040 DisplayName is missing."
+    assert await model_client.get_node(ua.NodeId(
+        "Workplace.1.035/WorkplaceId", model_ns)).read_value() == "1.035", "1.035 WorkplaceId property is incorrect."
+    assert await model_client.get_node(ua.NodeId(
+        "Workplace.1.040/WorkplaceId", model_ns)).read_value() == "1.040", "1.040 WorkplaceId property is incorrect."
+    filling_asset_id = await model_client.get_node(ua.NodeId(
+        "Workplace.1.035/Identification/AssetId", model_ns)).read_value()
+    casting_asset_id = await model_client.get_node(ua.NodeId(
+        "Workplace.1.040/Identification/AssetId", model_ns)).read_value()
+    assert filling_asset_id.startswith("EXAMPLE-") and filling_asset_id != "1.035"
+    assert casting_asset_id.startswith("EXAMPLE-") and casting_asset_id != "1.040"
+
+    filling_asset_ids = await forward_targets(filling, HAS_COMPONENT)
+    casting_asset_ids = await forward_targets(casting, HAS_COMPONENT)
+    vessel_id = ua.NodeId("Workplace.1.040/CastingVessel", model_ns)
+    nozzle_ids = {ua.NodeId(f"Workplace.1.040/Nozzle{number}", model_ns) for number in range(1, 5)}
+    assert vessel_id in casting_asset_ids, f"1.040 vessel component is missing: {casting_asset_ids}"
+    assert nozzle_ids <= casting_asset_ids, f"Nozzle component references are missing: {casting_asset_ids}"
+    assert ua.NodeId("Workplace.1.035/BucketTransport", model_ns) in filling_asset_ids, "1.035 BucketTransport is missing."
+    vessel_components = {node_id for node_id in casting_asset_ids
+                         if "CastingVessel" in str(node_id.Identifier)}
+    assert vessel_components == {vessel_id}, f"Expected exactly one casting-vessel/tower component, found {vessel_components}."
+    vessel = model_client.get_node(vessel_id)
+    assert (await vessel.read_display_name()).Text == "Gießbehälter (Gießturm)"
+    stirrer_ids = await forward_targets(vessel, HAS_COMPONENT)
+    expected_stirrers = {ua.NodeId(f"Workplace.1.040/CastingVessel/Stirrer{number}", model_ns)
+                         for number in (1, 2)}
+    assert stirrer_ids == expected_stirrers | {
+        ua.NodeId("Workplace.1.040/CastingVessel/Identification", model_ns),
+        ua.NodeId("Workplace.1.040/CastingVessel/process_snapshot", model_ns),
+        ua.NodeId("Workplace.1.040/CastingVessel/CurrentShot", model_ns)}, f"Vessel component tree differs: {stirrer_ids}"
+    assert not (stirrer_ids & nozzle_ids), "Nozzles must not be mechanically attached to the vessel."
+    nozzle_components = set()
+    for node_id in casting_asset_ids:
+        browse_name = await model_client.get_node(node_id).read_browse_name()
+        if browse_name.Name.startswith("Nozzle"):
+            nozzle_components.add(node_id)
+    assert nozzle_components == nozzle_ids, "1.040 must expose exactly four distinguishable nozzle components."
+    nozzle_folder = model_client.get_node(ua.NodeId("Workplace.1.040/Nozzles", model_ns))
+    assert await forward_targets(nozzle_folder, ORGANIZES) == nozzle_ids
+    shared_actuation = await model_client.get_node(ua.NodeId(
+        "Workplace.1.040/Nozzles/SharedActuation", model_ns)).read_value()
+    assert "all four nozzles actuate together during one shot" in shared_actuation.lower()
 
     manufacturer = model_client.get_node(ua.NodeId("Workplace.1.035/Identification/Manufacturer", model_ns))
     manufacturer_value = await manufacturer.read_value()
@@ -123,15 +199,29 @@ async def check_and_stage(model_endpoint, source_client, model_client):
     height_unit = await model_client.get_node(ua.NodeId(
         "Workplace.1.040/CastingVessel/CurrentShot/MeasurementPosition1/unit", model_ns)).read_value()
     assert (amount_unit, height_unit) == ("kg", "mm")
-    machinery_types = model_client.get_node(ua.NodeId(1004, machinery_ns))
-    subtype_ids = {node.nodeid for node in await machinery_types.get_children()}
-    assert ua.NodeId(1012, machinery_ns) in subtype_ids
+    machinery_item = model_client.get_node(ua.NodeId(1004, machinery_ns))
+    machine = model_client.get_node(ua.NodeId(1012, machinery_ns))
+    machinery_component = model_client.get_node(ua.NodeId(1005, machinery_ns))
+    functional_group = model_client.get_node(ua.NodeId(1005, di_ns))
+    machinery_item_parents = await inverse_targets(machinery_item, HAS_SUBTYPE)
+    machine_parents = await inverse_targets(machine, HAS_SUBTYPE)
+    component_parents = await inverse_targets(machinery_component, HAS_SUBTYPE)
+    print("HAS-SUBTYPE TARGETS:", {
+        "MachineryItemIdentificationType": machinery_item_parents,
+        "MachineIdentificationType": machine_parents,
+        "MachineryComponentIdentificationType": component_parents,
+        "expected FunctionalGroupType": functional_group.nodeid,
+        "expected MachineryItemIdentificationType": machinery_item.nodeid,
+    })
+    assert machinery_item_parents == [functional_group.nodeid], "MachineryItemIdentificationType must derive directly from DI FunctionalGroupType exactly once."
+    assert machine_parents == [machinery_item.nodeid], "MachineIdentificationType must remain a direct subtype of MachineryItemIdentificationType exactly once."
+    assert component_parents == [machinery_item.nodeid], "MachineryComponentIdentificationType must remain a direct subtype of MachineryItemIdentificationType exactly once."
 
     snapshots = [await read_data(node) for node in targets]
     assert all(value.StatusCode.name == WAIT_STATUS for value in snapshots), snapshots
     assert all(value.Value.Value is None for value in snapshots), snapshots
     print("BEFORE INPUT:", [(value.StatusCode.name, value.Value.Value) for value in snapshots])
-    print("MODEL CHECKS: hierarchy, Machinery type relation, LocalizedText manufacturer, Double types, kg/mm units")
+    print("MODEL CHECKS: numeric workplace IDs, WorkplaceId, one casting vessel, 2 stirrers, 4 nozzles, shared actuation, actual DI→Machinery HasSubtype refs, live targets waiting, LocalizedText, Double, kg/mm")
 
     for changed_index, (source_node, expected) in enumerate(zip(source_nodes, EXPECTED)):
         if isinstance(expected, str):
@@ -244,5 +334,7 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as error:
-        print(f"FAIL: {error}", file=sys.stderr)
+        import traceback
+        print(f"FAIL: {error!r}", file=sys.stderr)
+        traceback.print_exc()
         sys.exit(1)

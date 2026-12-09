@@ -32,6 +32,43 @@ class OpcUaModelNodeSetTest {
   }
 
   @Test
+  void usesStableWorkplaceIdsAndModelsCastingComponentsWithoutInventedAttachments() throws Exception {
+    OpcUaModelNodeSet model = OpcUaModelNodeSet.load("classpath:/models/model-server-example-v1.nodeset2.xml");
+    OpcUaModelNodeSet.ModelNode filling = model.findNode(OpcUaModelNodeSet.MODEL_URI, "i=1000");
+    OpcUaModelNodeSet.ModelNode casting = model.findNode(OpcUaModelNodeSet.MODEL_URI, "i=2000");
+    assertNotNull(filling);
+    assertNotNull(casting);
+    assertEquals("Workplace", filling.browseName.substring(filling.browseName.indexOf(':') + 1));
+    assertEquals("Workplace", casting.browseName.substring(casting.browseName.indexOf(':') + 1));
+    assertEquals("1.035 Filling", filling.displayName);
+    assertEquals("1.040 Casting", casting.displayName);
+    assertEquals("1.035", model.findNode(OpcUaModelNodeSet.MODEL_URI,
+        "s=Workplace.1.035/WorkplaceId").value);
+    assertEquals("1.040", model.findNode(OpcUaModelNodeSet.MODEL_URI,
+        "s=Workplace.1.040/WorkplaceId").value);
+
+    OpcUaModelNodeSet.ModelNode vessel = model.findNode(OpcUaModelNodeSet.MODEL_URI,
+        "s=Workplace.1.040/CastingVessel");
+    assertEquals("Gießbehälter (Gießturm)", vessel.displayName);
+    assertEquals(2, targets(vessel, "HasComponent", "/Stirrer"));
+    assertEquals(1, model.getNodes().stream()
+        .filter(node -> "Gießbehälter (Gießturm)".equals(node.displayName)).count());
+    assertEquals(4, targets(casting, "HasComponent", "/Nozzle"));
+    assertEquals(4, targets(model.findNode(OpcUaModelNodeSet.MODEL_URI,
+        "s=Workplace.1.040/Nozzles"), "Organizes", "/Nozzle"));
+    assertTrue(model.getNodes().stream().anyMatch(node -> node.nodeId.endsWith("/Nozzles/SharedActuation")
+        && String.valueOf(node.value).toLowerCase(java.util.Locale.ROOT)
+            .contains("all four nozzles actuate together")));
+    assertTrue(vessel.references.stream().noneMatch(ref -> ref.target.contains("/Nozzle")),
+        "Nozzles must not be attached to the casting vessel without confirmed mechanics.");
+  }
+
+  private static long targets(OpcUaModelNodeSet.ModelNode node, String referenceType, String suffix) {
+    return node.references.stream().filter(reference -> reference.forward
+        && reference.type.equals(referenceType) && reference.target.contains(suffix)).count();
+  }
+
+  @Test
   void rejectsUnsupportedModelDependencyInsteadOfSilentlyFlattening() throws Exception {
     String xml = resourceText("/models/model-server-example-v1.nodeset2.xml")
         .replace("Version=\"1.04.2\"", "Version=\"1.04.1\"");

@@ -2,6 +2,7 @@
 
 ## Abgeschlossen: OPC UA Model Server V1 (`0.11.0-SNAPSHOT`)
 
+- Korrekturpatch `0.11.2-SNAPSHOT`: Arbeitsplatz-NodeIds sind numerisch und von WorkplaceId/AssetId getrennt. 1.040 hat einen Gießbehälter/Gießturm mit zwei direkten Rührer-Komponenten sowie vier separat navigierbare Düsenkomponenten mit gemeinsamer, nicht steuernder Betätigungsbeschreibung. Der Machinery-Identifikationstyp leitet jetzt direkt von DI FunctionalGroupType ab; Pan prüft die tatsächlichen HasSubtype-Ziele per Namespace-URI und NodeId.
 - UI-Folgepatch `0.11.1-SNAPSHOT`: Hilfe-Button im Model-Server-Dialog verweist auf die formatierte V1-Anleitung; beim fehlenden SWT-Browser wird eine kopierbare URL angezeigt, der Step bleibt offen.
 
 - Neuer Server-Step lädt ein lokales NodeSet2 vor der ersten Eingangszeile, veröffentlicht den Modellbaum inklusive statischer Eigenschaften und beginnt gebundene Live-Variablen mit `Bad_WaitingForInitialData` ohne fingierten Good-Wert.

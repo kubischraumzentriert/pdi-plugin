@@ -57,8 +57,8 @@ async def check_endpoint(endpoint):
 
         object_children = await client.get_node(ua.NodeId(85, 0)).get_children()
         root_ids = {child.nodeid for child in object_children}
-        assert ua.NodeId("Workplace.1.035", model_ns) in root_ids, "1.035 tree was not available before input."
-        assert ua.NodeId("Workplace.1.040", model_ns) in root_ids, "1.040 tree was not available before input."
+        assert ua.NodeId(1000, model_ns) in root_ids, "1.035 tree was not available before input."
+        assert ua.NodeId(2000, model_ns) in root_ids, "1.040 tree was not available before input."
         manufacturer = client.get_node(ua.NodeId("Workplace.1.035/Identification/Manufacturer", model_ns))
         manufacturer_value = await manufacturer.read_value()
         assert manufacturer_value.Text == "Synthetic Example"

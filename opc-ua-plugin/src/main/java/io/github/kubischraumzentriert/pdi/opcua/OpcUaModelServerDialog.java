@@ -44,7 +44,7 @@ public final class OpcUaModelServerDialog extends BaseStepDialog implements Step
 
   @Override public String open() {
     shell = new Shell(getParent(), SWT.DIALOG_TRIM | SWT.RESIZE | SWT.APPLICATION_MODAL);
-    shell.setText("OPC UA Model Server v0.11.1-SNAPSHOT"); shell.setLayout(new GridLayout(1, false));
+    shell.setText("OPC UA Model Server v0.11.2-SNAPSHOT"); shell.setLayout(new GridLayout(1, false));
     Composite heading = new Composite(shell, SWT.NONE); heading.setLayout(new GridLayout(2, false));
     heading.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
     new Label(heading, SWT.NONE).setText("Step name"); stepName = new Text(heading, SWT.BORDER);

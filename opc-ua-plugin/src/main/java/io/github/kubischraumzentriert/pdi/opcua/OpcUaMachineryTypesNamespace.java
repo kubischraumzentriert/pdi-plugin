@@ -11,8 +11,11 @@ import org.eclipse.milo.opcua.stack.core.Identifiers;
 
 /** Registers the Machinery identification types referenced by the pinned NodeSet2 instance. */
 final class OpcUaMachineryTypesNamespace extends ManagedNamespaceWithLifecycle {
-  OpcUaMachineryTypesNamespace(OpcUaServer server) {
+  private final OpcUaDiFunctionalGroupNamespace diNamespace;
+
+  OpcUaMachineryTypesNamespace(OpcUaServer server, OpcUaDiFunctionalGroupNamespace diNamespace) {
     super(server, OpcUaModelNodeSet.MACHINERY_URI);
+    this.diNamespace = diNamespace;
     getLifecycleManager().addStartupTask(this::createTypes);
   }
 
@@ -21,12 +24,19 @@ final class OpcUaMachineryTypesNamespace extends ManagedNamespaceWithLifecycle {
     UaObjectTypeNode item = addType(ns, 1004, "MachineryItemIdentificationType", true);
     UaObjectTypeNode component = addType(ns, 1005, "MachineryComponentIdentificationType", false);
     UaObjectTypeNode machine = addType(ns, 1012, "MachineIdentificationType", false);
-    getNodeManager().addReference(new org.eclipse.milo.opcua.sdk.core.Reference(
-        Identifiers.BaseObjectType, Identifiers.HasSubtype, item.getNodeId().expanded(), true));
+    diNamespace.addMachineryItemSubtype(item.getNodeId());
     getNodeManager().addReference(new org.eclipse.milo.opcua.sdk.core.Reference(item.getNodeId(),
         Identifiers.HasSubtype, component.getNodeId().expanded(), true));
     getNodeManager().addReference(new org.eclipse.milo.opcua.sdk.core.Reference(item.getNodeId(),
         Identifiers.HasSubtype, machine.getNodeId().expanded(), true));
+    addInverseSubtype(item.getNodeId(), new NodeId(diNamespace.getNamespaceIndex(), 1005));
+    addInverseSubtype(component.getNodeId(), item.getNodeId());
+    addInverseSubtype(machine.getNodeId(), item.getNodeId());
+  }
+
+  private void addInverseSubtype(NodeId subtype, NodeId baseType) {
+    getNodeManager().addReference(new org.eclipse.milo.opcua.sdk.core.Reference(
+        subtype, Identifiers.HasSubtype, baseType.expanded(), false));
   }
 
   private UaObjectTypeNode addType(UShort ns, int id, String name, boolean abstractType) {
