@@ -44,6 +44,7 @@ mkdir -p "$test_root"
 test_dir="$(mktemp -d "$test_root/opcua-server-smoke.XXXXXX")"
 kettle_home="$test_dir/kettle-home"
 mkdir -p "$kettle_home/.kettle" "$kettle_home/metastore"
+properties_file="$kettle_home/.kettle/kettle.properties"
 port="$(python3 - <<'PY'
 import socket
 with socket.socket() as sock:
@@ -87,6 +88,7 @@ cleanup() {
     kill "$pan_pid" 2>/dev/null || true
     wait "$pan_pid" 2>/dev/null || true
   fi
+  rm -f -- "$properties_file"
 }
 trap cleanup EXIT
 
@@ -109,7 +111,8 @@ fi
 
 export OPCUA_SERVER_STEP_TEST_ENDPOINT="$endpoint"
 if ! JAVA_HOME="$java_home" "$maven" -f "$repo_dir/pom.xml" \
-  -Dmaven.repo.local="$local_repo" -Dtest=OpcUaServerRuntimeIntegrationTest test; then
+  -Dmaven.repo.local="$local_repo" \
+  -Dtest=OpcUaServerRuntimeIntegrationTest#pdiStepPublishesConfiguredVariableToAnExternalClient test; then
   cat "$log" >&2
   echo "PDI Pan OPC UA Server regression failed. Test log: $log" >&2
   exit 1
@@ -152,6 +155,15 @@ PY
 export OPCUA_SERVER_TEST_USERNAME="${test_credentials[0]}"
 export OPCUA_SERVER_TEST_PASSWORD="${test_credentials[1]}"
 unset test_credentials
+python3 - "$properties_file" <<'PY'
+import os
+import sys
+
+with open(sys.argv[1], "w", encoding="utf-8") as properties:
+    properties.write("OPCUA_SERVER_TEST_USERNAME=" + os.environ["OPCUA_SERVER_TEST_USERNAME"] + "\n")
+    properties.write("OPCUA_SERVER_TEST_PASSWORD=" + os.environ["OPCUA_SERVER_TEST_PASSWORD"] + "\n")
+PY
+chmod 600 "$properties_file"
 
 "$pan" -file="$auth_runtime_ktr" -level=Detailed >"$auth_log" 2>&1 &
 pan_pid=$!

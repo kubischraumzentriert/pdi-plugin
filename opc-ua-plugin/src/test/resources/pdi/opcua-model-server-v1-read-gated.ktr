@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>OPC UA Read to Model Server V1 staged</name>
+    <description>One subscription per source tag; change one simulator tag at a time.</description>
+    <extended_description/><trans_version/><trans_type>Normal</trans_type><directory>/</directory>
+    <parameters><parameter><name>OPCUA_MODEL_SERVER_TEST_PORT</name><default_value>4847</default_value><description>Loopback model endpoint.</description></parameter></parameters>
+    <log><read/><write/><input/><output/><update/><connection/><table/><field/><log/></log>
+    <maxdate><connection/><table/><field/><offset>0.0</offset><diff>0.0</diff></maxdate>
+    <size_rowset>10000</size_rowset><sleep_time_empty>50</sleep_time_empty><feedback_shown>Y</feedback_shown>
+    <use_batchid>Y</use_batchid><created_user>Codex model server fixture</created_user><created_date>2026/12/09 00:00:00.000</created_date>
+    <modified_user>Codex model server fixture</modified_user><modified_date>2026/12/09 00:00:00.000</modified_date>
+  </info>
+  <step>
+    <name>Read F1035_BKT_TRSP_NR</name><type>OpcUaRead</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <endpoint>opc.tcp://127.0.0.1:4846/model-source/</endpoint><namespaceUri>urn:kubischraumzentriert:pdi:model-server:test-source:v1</namespaceUri>
+    <nodeIds>F1035_BKT_TRSP_NR</nodeIds><nodeIdsFromInput>N</nodeIdsFromInput><nodeIdField>node_id</nodeIdField>
+    <namespaceUriField>namespace_uri</namespaceUriField><namespaceIndexFromInput>N</namespaceIndexFromInput>
+    <pollingIntervalMs>1000</pollingIntervalMs><pollCount>0</pollCount><pollingEnabled>N</pollingEnabled><batchReadEnabled>N</batchReadEnabled>
+    <triggerEnabled>Y</triggerEnabled><triggerNodeId>F1035_BKT_TRSP_NR</triggerNodeId><triggerDeadband>0</triggerDeadband><triggerPublishingIntervalMs>100</triggerPublishingIntervalMs>
+    <routeBadStatusToError>N</routeBadStatusToError><routeUncertainStatusToError>N</routeUncertainStatusToError><reportCaptureGaps>N</reportCaptureGaps>
+    <securityPolicy>None</securityPolicy><securityMode>None</securityMode><username/><password/><passwordVariable>N</passwordVariable>
+    <serverCertificate/><trustAllServerCertificates>N</trustAllServerCertificates>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>100</xloc><yloc>120</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Type bucket_transport_id</name><type>SelectValues</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <fields>
+      <field><name>value</name></field><select_unspecified>N</select_unspecified>
+      <meta><name>value</name><rename>bucket_transport_id</rename><type>String</type><length>80</length><precision>-1</precision>
+        <conversion_mask/><date_format_lenient>false</date_format_lenient><date_format_locale/><date_format_timezone/>
+        <lenient_string_to_number>false</lenient_string_to_number><encoding/><decimal_symbol/><grouping_symbol/><currency_symbol/><storage_type/>
+      </meta>
+    </fields>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>310</xloc><yloc>120</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Tag F1035_BKT_TRSP_NR</name><type>Constant</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <fields>
+      <field><name>source_id</name><type>String</type><format/><currency/><decimal>.</decimal><group>,</group><nullif>model-source</nullif><length>-1</length><precision>-1</precision><set_empty_string>N</set_empty_string></field>
+      <field><name>source_node_id</name><type>String</type><format/><currency/><decimal>.</decimal><group>,</group><nullif>F1035_BKT_TRSP_NR</nullif><length>-1</length><precision>-1</precision><set_empty_string>N</set_empty_string></field>
+      <field><name>amount</name><type>Number</type><format/><currency/><decimal>.</decimal><group>,</group><nullif>0</nullif><length>-1</length><precision>4</precision><set_empty_string>N</set_empty_string></field>
+      <field><name>fill_height</name><type>Number</type><format/><currency/><decimal>.</decimal><group>,</group><nullif>0</nullif><length>-1</length><precision>4</precision><set_empty_string>N</set_empty_string></field>
+    </fields>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>520</xloc><yloc>120</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Normalize bucket_transport_id</name><type>SelectValues</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <fields>
+      <field><name>source_id</name></field>
+      <field><name>source_node_id</name></field>
+      <field><name>bucket_transport_id</name></field>
+      <field><name>amount</name></field>
+      <field><name>fill_height</name></field>
+      <select_unspecified>N</select_unspecified>
+    </fields>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>730</xloc><yloc>120</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Read C1040_K01_MAT_KG</name><type>OpcUaRead</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <endpoint>opc.tcp://127.0.0.1:4846/model-source/</endpoint><namespaceUri>urn:kubischraumzentriert:pdi:model-server:test-source:v1</namespaceUri>
+    <nodeIds>C1040_K01_MAT_KG</nodeIds><nodeIdsFromInput>N</nodeIdsFromInput><nodeIdField>node_id</nodeIdField>
+    <namespaceUriField>namespace_uri</namespaceUriField><namespaceIndexFromInput>N</namespaceIndexFromInput>
+    <pollingIntervalMs>1000</pollingIntervalMs><pollCount>0</pollCount><pollingEnabled>N</pollingEnabled><batchReadEnabled>N</batchReadEnabled>
+    <triggerEnabled>Y</triggerEnabled><triggerNodeId>C1040_K01_MAT_KG</triggerNodeId><triggerDeadband>0</triggerDeadband><triggerPublishingIntervalMs>100</triggerPublishingIntervalMs>
+    <routeBadStatusToError>N</routeBadStatusToError><routeUncertainStatusToError>N</routeUncertainStatusToError><reportCaptureGaps>N</reportCaptureGaps>
+    <securityPolicy>None</securityPolicy><securityMode>None</securityMode><username/><password/><passwordVariable>N</passwordVariable>
+    <serverCertificate/><trustAllServerCertificates>N</trustAllServerCertificates>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>100</xloc><yloc>330</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Type amount</name><type>SelectValues</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <fields>
+      <field><name>value</name></field><select_unspecified>N</select_unspecified>
+      <meta><name>value</name><rename>amount</rename><type>Number</type><length>16</length><precision>4</precision>
+        <conversion_mask>0.################</conversion_mask><date_format_lenient>false</date_format_lenient><date_format_locale/><date_format_timezone/>
+        <lenient_string_to_number>false</lenient_string_to_number><encoding/><decimal_symbol>.</decimal_symbol><grouping_symbol/><currency_symbol/><storage_type/>
+      </meta>
+    </fields>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>310</xloc><yloc>330</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Tag C1040_K01_MAT_KG</name><type>Constant</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <fields>
+      <field><name>source_id</name><type>String</type><format/><currency/><decimal>.</decimal><group>,</group><nullif>model-source</nullif><length>-1</length><precision>-1</precision><set_empty_string>N</set_empty_string></field>
+      <field><name>source_node_id</name><type>String</type><format/><currency/><decimal>.</decimal><group>,</group><nullif>C1040_K01_MAT_KG</nullif><length>-1</length><precision>-1</precision><set_empty_string>N</set_empty_string></field>
+      <field><name>bucket_transport_id</name><type>String</type><format/><currency/><decimal>.</decimal><group>,</group><nullif></nullif><length>-1</length><precision>-1</precision><set_empty_string>Y</set_empty_string></field>
+      <field><name>fill_height</name><type>Number</type><format/><currency/><decimal>.</decimal><group>,</group><nullif>0</nullif><length>-1</length><precision>4</precision><set_empty_string>N</set_empty_string></field>
+    </fields>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>520</xloc><yloc>330</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Normalize amount</name><type>SelectValues</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <fields>
+      <field><name>source_id</name></field>
+      <field><name>source_node_id</name></field>
+      <field><name>bucket_transport_id</name></field>
+      <field><name>amount</name></field>
+      <field><name>fill_height</name></field>
+      <select_unspecified>N</select_unspecified>
+    </fields>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>730</xloc><yloc>330</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Read C1040_SHOT_P1_FILL_MM</name><type>OpcUaRead</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <endpoint>opc.tcp://127.0.0.1:4846/model-source/</endpoint><namespaceUri>urn:kubischraumzentriert:pdi:model-server:test-source:v1</namespaceUri>
+    <nodeIds>C1040_SHOT_P1_FILL_MM</nodeIds><nodeIdsFromInput>N</nodeIdsFromInput><nodeIdField>node_id</nodeIdField>
+    <namespaceUriField>namespace_uri</namespaceUriField><namespaceIndexFromInput>N</namespaceIndexFromInput>
+    <pollingIntervalMs>1000</pollingIntervalMs><pollCount>0</pollCount><pollingEnabled>N</pollingEnabled><batchReadEnabled>N</batchReadEnabled>
+    <triggerEnabled>Y</triggerEnabled><triggerNodeId>C1040_SHOT_P1_FILL_MM</triggerNodeId><triggerDeadband>0</triggerDeadband><triggerPublishingIntervalMs>100</triggerPublishingIntervalMs>
+    <routeBadStatusToError>N</routeBadStatusToError><routeUncertainStatusToError>N</routeUncertainStatusToError><reportCaptureGaps>N</reportCaptureGaps>
+    <securityPolicy>None</securityPolicy><securityMode>None</securityMode><username/><password/><passwordVariable>N</passwordVariable>
+    <serverCertificate/><trustAllServerCertificates>N</trustAllServerCertificates>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>100</xloc><yloc>540</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Type fill_height</name><type>SelectValues</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <fields>
+      <field><name>value</name></field><select_unspecified>N</select_unspecified>
+      <meta><name>value</name><rename>fill_height</rename><type>Number</type><length>16</length><precision>4</precision>
+        <conversion_mask>0.################</conversion_mask><date_format_lenient>false</date_format_lenient><date_format_locale/><date_format_timezone/>
+        <lenient_string_to_number>false</lenient_string_to_number><encoding/><decimal_symbol>.</decimal_symbol><grouping_symbol/><currency_symbol/><storage_type/>
+      </meta>
+    </fields>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>310</xloc><yloc>540</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Tag C1040_SHOT_P1_FILL_MM</name><type>Constant</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <fields>
+      <field><name>source_id</name><type>String</type><format/><currency/><decimal>.</decimal><group>,</group><nullif>model-source</nullif><length>-1</length><precision>-1</precision><set_empty_string>N</set_empty_string></field>
+      <field><name>source_node_id</name><type>String</type><format/><currency/><decimal>.</decimal><group>,</group><nullif>C1040_SHOT_P1_FILL_MM</nullif><length>-1</length><precision>-1</precision><set_empty_string>N</set_empty_string></field>
+      <field><name>bucket_transport_id</name><type>String</type><format/><currency/><decimal>.</decimal><group>,</group><nullif></nullif><length>-1</length><precision>-1</precision><set_empty_string>Y</set_empty_string></field>
+      <field><name>amount</name><type>Number</type><format/><currency/><decimal>.</decimal><group>,</group><nullif>0</nullif><length>-1</length><precision>4</precision><set_empty_string>N</set_empty_string></field>
+    </fields>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>520</xloc><yloc>540</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Normalize fill_height</name><type>SelectValues</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <fields>
+      <field><name>source_id</name></field>
+      <field><name>source_node_id</name></field>
+      <field><name>bucket_transport_id</name></field>
+      <field><name>amount</name></field>
+      <field><name>fill_height</name></field>
+      <select_unspecified>N</select_unspecified>
+    </fields>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>730</xloc><yloc>540</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Publish model</name><type>OpcUaModelServer</type><description/><distribute>N</distribute><custom_distribution/><copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <bindAddress>127.0.0.1</bindAddress><advertisedHost>127.0.0.1</advertisedHost>
+    <port>${OPCUA_MODEL_SERVER_TEST_PORT}</port><path>/model/</path>
+    <modelFile>classpath:/models/model-server-example-v1.nodeset2.xml</modelFile>
+    <sourceIdField>source_id</sourceIdField><sourceNodeIdField>source_node_id</sourceNodeIdField>
+    <securityPolicy>None</securityPolicy><securityMode>None</securityMode><username/><password/><usernameAuthenticationWithoutTransportSecurity>N</usernameAuthenticationWithoutTransportSecurity>
+    <bindings>
+      <binding><sourceId>model-source</sourceId><sourceNodeId>F1035_BKT_TRSP_NR</sourceNodeId><inputField>bucket_transport_id</inputField><targetNamespaceUri>urn:kubischraumzentriert:pdi:model-server:synthetic-v1</targetNamespaceUri><targetNodeId>s=Workplace.1.035/BucketTransport/bucket_transport_id</targetNodeId></binding>
+      <binding><sourceId>model-source</sourceId><sourceNodeId>C1040_K01_MAT_KG</sourceNodeId><inputField>amount</inputField><targetNamespaceUri>urn:kubischraumzentriert:pdi:model-server:synthetic-v1</targetNamespaceUri><targetNodeId>s=Workplace.1.040/CastingVessel/process_snapshot/amount_of_material/value</targetNodeId></binding>
+      <binding><sourceId>model-source</sourceId><sourceNodeId>C1040_SHOT_P1_FILL_MM</sourceNodeId><inputField>fill_height</inputField><targetNamespaceUri>urn:kubischraumzentriert:pdi:model-server:synthetic-v1</targetNamespaceUri><targetNodeId>s=Workplace.1.040/CastingVessel/CurrentShot/MeasurementPosition1/fill_level</targetNodeId></binding>
+    </bindings>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>1050</xloc><yloc>330</yloc><draw>Y</draw></GUI>
+  </step>
+  <order>
+    <hop><from>Read F1035_BKT_TRSP_NR</from><to>Type bucket_transport_id</to><enabled>Y</enabled></hop>
+    <hop><from>Type bucket_transport_id</from><to>Tag F1035_BKT_TRSP_NR</to><enabled>Y</enabled></hop>
+    <hop><from>Tag F1035_BKT_TRSP_NR</from><to>Normalize bucket_transport_id</to><enabled>Y</enabled></hop>
+    <hop><from>Normalize bucket_transport_id</from><to>Publish model</to><enabled>Y</enabled></hop>
+    <hop><from>Read C1040_K01_MAT_KG</from><to>Type amount</to><enabled>Y</enabled></hop>
+    <hop><from>Type amount</from><to>Tag C1040_K01_MAT_KG</to><enabled>Y</enabled></hop>
+    <hop><from>Tag C1040_K01_MAT_KG</from><to>Normalize amount</to><enabled>Y</enabled></hop>
+    <hop><from>Normalize amount</from><to>Publish model</to><enabled>Y</enabled></hop>
+    <hop><from>Read C1040_SHOT_P1_FILL_MM</from><to>Type fill_height</to><enabled>Y</enabled></hop>
+    <hop><from>Type fill_height</from><to>Tag C1040_SHOT_P1_FILL_MM</to><enabled>Y</enabled></hop>
+    <hop><from>Tag C1040_SHOT_P1_FILL_MM</from><to>Normalize fill_height</to><enabled>Y</enabled></hop>
+    <hop><from>Normalize fill_height</from><to>Publish model</to><enabled>Y</enabled></hop>
+  </order>
+  <step_error_handling/><slave-step-copy-partition-distribution/><slave_transformation>N</slave_transformation><attributes/>
+</transformation>

@@ -1,5 +1,19 @@
 # Entwicklungsfahrplan
 
+## Abgeschlossen: OPC UA Model Server V1 (`0.11.0-SNAPSHOT`)
+
+- Korrekturpatch `0.11.2-SNAPSHOT`: Arbeitsplatz-NodeIds sind numerisch und von WorkplaceId/AssetId getrennt. 1.040 hat einen Gießbehälter/Gießturm mit zwei direkten Rührer-Komponenten sowie vier separat navigierbare Düsenkomponenten mit gemeinsamer, nicht steuernder Betätigungsbeschreibung. Der Machinery-Identifikationstyp leitet jetzt direkt von DI FunctionalGroupType ab; Pan prüft die tatsächlichen HasSubtype-Ziele per Namespace-URI und NodeId.
+- UI-Folgepatch `0.11.1-SNAPSHOT`: Hilfe-Button im Model-Server-Dialog verweist auf die formatierte V1-Anleitung; beim fehlenden SWT-Browser wird eine kopierbare URL angezeigt, der Step bleibt offen.
+
+- Neuer Server-Step lädt ein lokales NodeSet2 vor der ersten Eingangszeile, veröffentlicht den Modellbaum inklusive statischer Eigenschaften und beginnt gebundene Live-Variablen mit `Bad_WaitingForInitialData` ohne fingierten Good-Wert.
+- Synthetisches Beispiel modelliert 1.035 Filling mit Bucket-Transport und 1.040 Casting mit zentralem Gießbehälter, Prozess-Snapshot sowie einer separaten Messposition des aktuellen Schusses. V1 veröffentlicht aktuelle Werte, keine Historie, Abschlussdatensätze oder Genealogie.
+- Drei explizite Bindungen verwenden Quellkennung plus Quell-NodeId und Ziel-Namespace-URI plus typisierte NodeId. Leere Eingabewerte ändern das Ziel nicht; unbekannte Bindungen und nicht unterstützte Modellinhalte brechen mit Fehler ab.
+- Core 1.05.07, DI 1.04.0, IA 1.01.4 und Machinery 1.04.2 sind lokal eingebettet und per Version geprüft. XML-Parser sperrt externe Entitäten und lädt keine Abhängigkeiten über das Netz.
+- Java-11-Paketbuild: 102 Tests, 0 Fehler, 10 optionale Skips. Runtime-Integration prüft NodeSet-Laden, Wartezustand, statische Werte, alle drei aufeinanderfolgenden Einzelziel-Aktualisierungen und Namespace-URI-Auflösung bei verschobenem Namespace-Index. Pan mit isolierter PDI-Installation und unabhängigem asyncua-Client bestätigte die drei synthetischen Werte und Einheiten. Zusätzlich bestand die Regression des flachen OPC-UA-Servers.
+- Gestufte Pan-Freigabe jetzt mit separater flacher Testquelle und unabhängigem Readback bestanden: zuerst Modell und `Bad_WaitingForInitialData` geprüft, dann drei Einzelwerte jeweils mit Nachweis, dass nur das gebundene Ziel aktualisiert wurde. Die Testquelle ist dokumentiert in `opc-ua-server/README.md`; KTR und Runner stehen in den Model-Server-Testressourcen und `scripts/`.
+- Nicht geprüft: Spoon-Speichern/Wiederöffnen, Windows-Build/Pan/Spoon, sowie ein Ausfalltest mit absichtlich aus dem installierten ZIP entfernter Abhängigkeit. Gezielte Loader-/Runtime-Regressionen decken fehlende Abhängigkeit und Namespace-Verschiebung ab; diese ersetzen die genannten Plattformtests nicht.
+- Vertragsquellen, Modellgrenzen, Abhängigkeitshashes und Pan-Anleitung: [Model Server V1](model-server-v1.md). Architekturvorschlag: [ADR-010](../../docs/adr/ADR-010-opcua-model-server-v1.md).
+
 ## Abgeschlossen: OPC UA Analyze (`0.10.0-SNAPSHOT`)
 
 - Neuer read-only Input-Step mit zwei getrennten Modi: begrenzte Inventur und Aktivitätsanalyse über eine definierte Dauer.

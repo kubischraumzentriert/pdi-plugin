@@ -19,6 +19,8 @@ class OpcUaStepHelpTest {
         "opc-ua-plugin/README.md#funktionen");
     assertFormattedBlobUrl(OpcUaStepHelp.ANALYZE_DOCUMENTATION_URL,
         "opc-ua-plugin/docs/examples/opcua-analyze.md");
+    assertFormattedBlobUrl(OpcUaStepHelp.MODEL_SERVER_DOCUMENTATION_URL,
+        "opc-ua-plugin/docs/model-server-v1.md");
   }
 
   @Test

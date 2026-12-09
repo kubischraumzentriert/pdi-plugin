@@ -1,0 +1,4 @@
+source_id,source_node_id,bucket_transport_id,amount,fill_height
+source-1035,bucket-source-node,SYNTH-BUCKET-0007,,
+source-1040,amount-source-node,,42.5,
+source-1040,fill-height-source-node,,,8.25

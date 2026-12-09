@@ -1,0 +1,393 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<UANodeSet xmlns="http://opcfoundation.org/UA/2011/03/UANodeSet.xsd" xmlns:uax="http://opcfoundation.org/UA/2008/02/Types.xsd">
+  <NamespaceUris>
+    <Uri>http://opcfoundation.org/UA/Machinery/</Uri>
+    <Uri>http://opcfoundation.org/UA/DI/</Uri>
+    <Uri>urn:kubischraumzentriert:pdi:model-server:synthetic-v1</Uri>
+  </NamespaceUris>
+  <Models>
+    <Model ModelUri="urn:kubischraumzentriert:pdi:model-server:synthetic-v1" Version="1.0.0" PublicationDate="2026-12-09T00:00:00Z">
+      <RequiredModel ModelUri="http://opcfoundation.org/UA/Machinery/" Version="1.04.2" />
+      <RequiredModel ModelUri="http://opcfoundation.org/UA/" Version="1.05.07" />
+      <RequiredModel ModelUri="http://opcfoundation.org/UA/DI/" Version="1.04.0" />
+      <RequiredModel ModelUri="http://opcfoundation.org/UA/IA/" Version="1.01.4" />
+    </Model>
+  </Models>
+  <UAObject NodeId="ns=3;i=1000" BrowseName="3:Workplace">
+    <DisplayName>1.035 Filling</DisplayName>
+    <References>
+      <Reference ReferenceType="Organizes" IsForward="false">i=85</Reference>
+      <Reference ReferenceType="HasTypeDefinition">i=58</Reference>
+      <Reference ReferenceType="HasComponent">ns=3;s=Workplace.1.035/Identification</Reference>
+      <Reference ReferenceType="HasComponent">ns=3;s=Workplace.1.035/BucketTransport</Reference>
+      <Reference ReferenceType="HasProperty">ns=3;s=Workplace.1.035/WorkplaceId</Reference>
+    </References>
+  </UAObject>
+  <UAObject NodeId="ns=3;s=Workplace.1.035/Identification" BrowseName="2:Identification">
+    <DisplayName>Identification</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">ns=1;i=1012</Reference>
+      <Reference ReferenceType="HasProperty">ns=3;s=Workplace.1.035/Identification/ProductInstanceUri</Reference>
+      <Reference ReferenceType="HasProperty">ns=3;s=Workplace.1.035/Identification/Manufacturer</Reference>
+      <Reference ReferenceType="HasProperty">ns=3;s=Workplace.1.035/Identification/SerialNumber</Reference>
+      <Reference ReferenceType="HasProperty">ns=3;s=Workplace.1.035/Identification/AssetId</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=3;s=Workplace.1.035/Identification/ProductInstanceUri" BrowseName="3:ProductInstanceUri" DataType="String" ValueRank="-1">
+    <DisplayName>ProductInstanceUri</DisplayName>
+    <Value>
+      <uax:String>urn:example:machine:1035</uax:String>
+    </Value>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+    </References>
+  </UAVariable>
+  <UAVariable NodeId="ns=3;s=Workplace.1.035/Identification/Manufacturer" BrowseName="3:Manufacturer" DataType="LocalizedText" ValueRank="-1">
+    <DisplayName>Manufacturer</DisplayName>
+    <Value>
+      <uax:LocalizedText>
+        <uax:Locale>en</uax:Locale>
+        <uax:Text>Synthetic Example</uax:Text>
+      </uax:LocalizedText>
+    </Value>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+    </References>
+  </UAVariable>
+  <UAVariable NodeId="ns=3;s=Workplace.1.035/Identification/SerialNumber" BrowseName="3:SerialNumber" DataType="String" ValueRank="-1">
+    <DisplayName>SerialNumber</DisplayName>
+    <Value>
+      <uax:String>SYNTH-1035-01</uax:String>
+    </Value>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+    </References>
+  </UAVariable>
+  <UAVariable NodeId="ns=3;s=Workplace.1.035/Identification/AssetId" BrowseName="3:AssetId" DataType="String" ValueRank="-1">
+    <DisplayName>AssetId</DisplayName>
+    <Value>
+      <uax:String>EXAMPLE-FILLING-1035</uax:String>
+    </Value>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+    </References>
+  </UAVariable>
+  <UAObject NodeId="ns=3;s=Workplace.1.035/BucketTransport" BrowseName="3:BucketTransport">
+    <DisplayName>Bucket Transport</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=58</Reference>
+      <Reference ReferenceType="HasComponent">ns=3;s=Workplace.1.035/BucketTransport/Identification</Reference>
+      <Reference ReferenceType="HasComponent">ns=3;s=Workplace.1.035/BucketTransport/bucket_transport_id</Reference>
+    </References>
+  </UAObject>
+  <UAObject NodeId="ns=3;s=Workplace.1.035/BucketTransport/Identification" BrowseName="2:Identification">
+    <DisplayName>Identification</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">ns=1;i=1005</Reference>
+      <Reference ReferenceType="HasProperty">ns=3;s=Workplace.1.035/BucketTransport/Identification/Manufacturer</Reference>
+      <Reference ReferenceType="HasProperty">ns=3;s=Workplace.1.035/BucketTransport/Identification/SerialNumber</Reference>
+      <Reference ReferenceType="HasProperty">ns=3;s=Workplace.1.035/BucketTransport/Identification/ProductInstanceUri</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=3;s=Workplace.1.035/BucketTransport/Identification/Manufacturer" BrowseName="3:Manufacturer" DataType="LocalizedText" ValueRank="-1">
+    <DisplayName>Manufacturer</DisplayName>
+    <Value>
+      <uax:LocalizedText>
+        <uax:Locale>en</uax:Locale>
+        <uax:Text>Synthetic Example</uax:Text>
+      </uax:LocalizedText>
+    </Value>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+    </References>
+  </UAVariable>
+  <UAVariable NodeId="ns=3;s=Workplace.1.035/BucketTransport/Identification/SerialNumber" BrowseName="3:SerialNumber" DataType="String" ValueRank="-1">
+    <DisplayName>SerialNumber</DisplayName>
+    <Value>
+      <uax:String>SYNTH-BUCKET-01</uax:String>
+    </Value>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+    </References>
+  </UAVariable>
+  <UAVariable NodeId="ns=3;s=Workplace.1.035/BucketTransport/Identification/ProductInstanceUri" BrowseName="3:ProductInstanceUri" DataType="String" ValueRank="-1">
+    <DisplayName>ProductInstanceUri</DisplayName>
+    <Value>
+      <uax:String>urn:example:bucket:1035</uax:String>
+    </Value>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+    </References>
+  </UAVariable>
+  <UAVariable NodeId="ns=3;s=Workplace.1.035/BucketTransport/bucket_transport_id" BrowseName="3:bucket_transport_id" DataType="String" ValueRank="-1">
+    <DisplayName>Bucket transport ID</DisplayName>
+    <Description>Current transport journey identifier; synthetic live binding.</Description>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=63</Reference>
+    </References>
+  </UAVariable>
+  <UAObject NodeId="ns=3;i=2000" BrowseName="3:Workplace">
+    <DisplayName>1.040 Casting</DisplayName>
+    <References>
+      <Reference ReferenceType="Organizes" IsForward="false">i=85</Reference>
+      <Reference ReferenceType="HasTypeDefinition">i=58</Reference>
+      <Reference ReferenceType="HasComponent">ns=3;s=Workplace.1.040/Identification</Reference>
+      <Reference ReferenceType="HasComponent">ns=3;s=Workplace.1.040/CastingVessel</Reference>
+      <Reference ReferenceType="HasProperty">ns=3;s=Workplace.1.040/WorkplaceId</Reference>
+      <Reference ReferenceType="Organizes">ns=3;s=Workplace.1.040/Nozzles</Reference>
+      <Reference ReferenceType="HasComponent">ns=3;s=Workplace.1.040/Nozzle1</Reference>
+      <Reference ReferenceType="HasComponent">ns=3;s=Workplace.1.040/Nozzle2</Reference>
+      <Reference ReferenceType="HasComponent">ns=3;s=Workplace.1.040/Nozzle3</Reference>
+      <Reference ReferenceType="HasComponent">ns=3;s=Workplace.1.040/Nozzle4</Reference>
+    </References>
+  </UAObject>
+  <UAObject NodeId="ns=3;s=Workplace.1.040/Identification" BrowseName="2:Identification">
+    <DisplayName>Identification</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">ns=1;i=1012</Reference>
+      <Reference ReferenceType="HasProperty">ns=3;s=Workplace.1.040/Identification/ProductInstanceUri</Reference>
+      <Reference ReferenceType="HasProperty">ns=3;s=Workplace.1.040/Identification/Manufacturer</Reference>
+      <Reference ReferenceType="HasProperty">ns=3;s=Workplace.1.040/Identification/SerialNumber</Reference>
+      <Reference ReferenceType="HasProperty">ns=3;s=Workplace.1.040/Identification/AssetId</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=3;s=Workplace.1.040/Identification/ProductInstanceUri" BrowseName="3:ProductInstanceUri" DataType="String" ValueRank="-1">
+    <DisplayName>ProductInstanceUri</DisplayName>
+    <Value>
+      <uax:String>urn:example:machine:1040</uax:String>
+    </Value>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+    </References>
+  </UAVariable>
+  <UAVariable NodeId="ns=3;s=Workplace.1.040/Identification/Manufacturer" BrowseName="3:Manufacturer" DataType="LocalizedText" ValueRank="-1">
+    <DisplayName>Manufacturer</DisplayName>
+    <Value>
+      <uax:LocalizedText>
+        <uax:Locale>en</uax:Locale>
+        <uax:Text>Synthetic Example</uax:Text>
+      </uax:LocalizedText>
+    </Value>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+    </References>
+  </UAVariable>
+  <UAVariable NodeId="ns=3;s=Workplace.1.040/Identification/SerialNumber" BrowseName="3:SerialNumber" DataType="String" ValueRank="-1">
+    <DisplayName>SerialNumber</DisplayName>
+    <Value>
+      <uax:String>SYNTH-1040-01</uax:String>
+    </Value>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+    </References>
+  </UAVariable>
+  <UAVariable NodeId="ns=3;s=Workplace.1.040/Identification/AssetId" BrowseName="3:AssetId" DataType="String" ValueRank="-1">
+    <DisplayName>AssetId</DisplayName>
+    <Value>
+      <uax:String>EXAMPLE-CASTING-1040</uax:String>
+    </Value>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+    </References>
+  </UAVariable>
+  <UAObject NodeId="ns=3;s=Workplace.1.040/CastingVessel" BrowseName="3:CastingVessel">
+    <DisplayName>Gießbehälter (Gießturm)</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=58</Reference>
+      <Reference ReferenceType="HasComponent">ns=3;s=Workplace.1.040/CastingVessel/Identification</Reference>
+      <Reference ReferenceType="HasComponent">ns=3;s=Workplace.1.040/CastingVessel/process_snapshot</Reference>
+      <Reference ReferenceType="HasComponent">ns=3;s=Workplace.1.040/CastingVessel/CurrentShot</Reference>
+      <Reference ReferenceType="HasComponent">ns=3;s=Workplace.1.040/CastingVessel/Stirrer1</Reference>
+      <Reference ReferenceType="HasComponent">ns=3;s=Workplace.1.040/CastingVessel/Stirrer2</Reference>
+    </References>
+  </UAObject>
+  <UAObject NodeId="ns=3;s=Workplace.1.040/CastingVessel/Identification" BrowseName="2:Identification">
+    <DisplayName>Identification</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">ns=1;i=1005</Reference>
+      <Reference ReferenceType="HasProperty">ns=3;s=Workplace.1.040/CastingVessel/Identification/Manufacturer</Reference>
+      <Reference ReferenceType="HasProperty">ns=3;s=Workplace.1.040/CastingVessel/Identification/SerialNumber</Reference>
+      <Reference ReferenceType="HasProperty">ns=3;s=Workplace.1.040/CastingVessel/Identification/ProductInstanceUri</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=3;s=Workplace.1.040/CastingVessel/Identification/Manufacturer" BrowseName="3:Manufacturer" DataType="LocalizedText" ValueRank="-1">
+    <DisplayName>Manufacturer</DisplayName>
+    <Value>
+      <uax:LocalizedText>
+        <uax:Locale>en</uax:Locale>
+        <uax:Text>Synthetic Example</uax:Text>
+      </uax:LocalizedText>
+    </Value>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+    </References>
+  </UAVariable>
+  <UAVariable NodeId="ns=3;s=Workplace.1.040/CastingVessel/Identification/SerialNumber" BrowseName="3:SerialNumber" DataType="String" ValueRank="-1">
+    <DisplayName>SerialNumber</DisplayName>
+    <Value>
+      <uax:String>SYNTH-KETTLE-01</uax:String>
+    </Value>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+    </References>
+  </UAVariable>
+  <UAVariable NodeId="ns=3;s=Workplace.1.040/CastingVessel/Identification/ProductInstanceUri" BrowseName="3:ProductInstanceUri" DataType="String" ValueRank="-1">
+    <DisplayName>ProductInstanceUri</DisplayName>
+    <Value>
+      <uax:String>urn:example:casting-vessel:1040</uax:String>
+    </Value>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+    </References>
+  </UAVariable>
+  <UAObject NodeId="ns=3;s=Workplace.1.040/CastingVessel/process_snapshot" BrowseName="3:process_snapshot">
+    <DisplayName>Process snapshot</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=58</Reference>
+      <Reference ReferenceType="HasComponent">ns=3;s=Workplace.1.040/CastingVessel/process_snapshot/amount_of_material</Reference>
+    </References>
+  </UAObject>
+  <UAObject NodeId="ns=3;s=Workplace.1.040/CastingVessel/process_snapshot/amount_of_material" BrowseName="3:amount_of_material">
+    <DisplayName>Amount of material</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=58</Reference>
+      <Reference ReferenceType="HasComponent">ns=3;s=Workplace.1.040/CastingVessel/process_snapshot/amount_of_material/value</Reference>
+      <Reference ReferenceType="HasProperty">ns=3;s=Workplace.1.040/CastingVessel/process_snapshot/amount_of_material/unit</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=3;s=Workplace.1.040/CastingVessel/process_snapshot/amount_of_material/value" BrowseName="3:value" DataType="Double" ValueRank="-1">
+    <DisplayName>Material amount</DisplayName>
+    <Description>Current vessel amount; contract unit kg is an example, confirmation outstanding.</Description>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=63</Reference>
+    </References>
+  </UAVariable>
+  <UAVariable NodeId="ns=3;s=Workplace.1.040/CastingVessel/process_snapshot/amount_of_material/unit" BrowseName="3:unit" DataType="String" ValueRank="-1">
+    <DisplayName>Unit</DisplayName>
+    <Value>
+      <uax:String>kg</uax:String>
+    </Value>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+    </References>
+  </UAVariable>
+  <UAObject NodeId="ns=3;s=Workplace.1.040/CastingVessel/CurrentShot" BrowseName="3:CurrentShot">
+    <DisplayName>Current shot context</DisplayName>
+    <Description>One current shot context only; not a completed record, part identity, carrier slot, or genealogy.</Description>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=58</Reference>
+      <Reference ReferenceType="HasComponent">ns=3;s=Workplace.1.040/CastingVessel/CurrentShot/shot_sequence_no</Reference>
+      <Reference ReferenceType="HasComponent">ns=3;s=Workplace.1.040/CastingVessel/CurrentShot/MeasurementPosition1</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=3;s=Workplace.1.040/CastingVessel/CurrentShot/shot_sequence_no" BrowseName="3:shot_sequence_no" DataType="UInt32" ValueRank="-1">
+    <DisplayName>Shot sequence number</DisplayName>
+    <Description>Synthetic current shot context; not a carrier slot or part identity.</Description>
+    <Value>
+      <uax:UInt32>1</uax:UInt32>
+    </Value>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=63</Reference>
+    </References>
+  </UAVariable>
+  <UAObject NodeId="ns=3;s=Workplace.1.040/CastingVessel/CurrentShot/MeasurementPosition1" BrowseName="3:MeasurementPosition1">
+    <DisplayName>Measurement position 1</DisplayName>
+    <Description>Measurement position, not a confirmed part identity or load-carrier slot.</Description>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=58</Reference>
+      <Reference ReferenceType="HasComponent">ns=3;s=Workplace.1.040/CastingVessel/CurrentShot/MeasurementPosition1/fill_level</Reference>
+      <Reference ReferenceType="HasProperty">ns=3;s=Workplace.1.040/CastingVessel/CurrentShot/MeasurementPosition1/unit</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=3;s=Workplace.1.040/CastingVessel/CurrentShot/MeasurementPosition1/fill_level" BrowseName="3:fill_level" DataType="Double" ValueRank="-1">
+    <DisplayName>Fill level</DisplayName>
+    <Description>Current fill height at measurement position 1. Unit mm is synthetic and requires confirmation.</Description>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=63</Reference>
+    </References>
+  </UAVariable>
+  <UAVariable NodeId="ns=3;s=Workplace.1.040/CastingVessel/CurrentShot/MeasurementPosition1/unit" BrowseName="3:unit" DataType="String" ValueRank="-1">
+    <DisplayName>Unit</DisplayName>
+    <Value>
+      <uax:String>mm</uax:String>
+    </Value>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+    </References>
+  </UAVariable>
+  <UAVariable NodeId="ns=3;s=Workplace.1.035/WorkplaceId" BrowseName="3:WorkplaceId" DataType="String" ValueRank="-1">
+    <DisplayName>WorkplaceId</DisplayName>
+    <Value>
+      <uax:String>1.035</uax:String>
+    </Value>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+    </References>
+  </UAVariable>
+  <UAVariable NodeId="ns=3;s=Workplace.1.040/WorkplaceId" BrowseName="3:WorkplaceId" DataType="String" ValueRank="-1">
+    <DisplayName>WorkplaceId</DisplayName>
+    <Value>
+      <uax:String>1.040</uax:String>
+    </Value>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+    </References>
+  </UAVariable>
+  <UAObject NodeId="ns=3;s=Workplace.1.040/CastingVessel/Stirrer1" BrowseName="3:Stirrer1">
+    <DisplayName>Rührer 1</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=58</Reference>
+    </References>
+  </UAObject>
+  <UAObject NodeId="ns=3;s=Workplace.1.040/CastingVessel/Stirrer2" BrowseName="3:Stirrer2">
+    <DisplayName>Rührer 2</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=58</Reference>
+    </References>
+  </UAObject>
+  <UAObject NodeId="ns=3;s=Workplace.1.040/Nozzles" BrowseName="3:Nozzles">
+    <DisplayName>Düsen</DisplayName>
+    <Description>Vier getrennte Düsen; gemeinsame Betätigung aller vier Düsen während eines Schusses. Keine Düsenstatus- oder Einzelsteuerungssignale.</Description>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=61</Reference>
+      <Reference ReferenceType="HasProperty">ns=3;s=Workplace.1.040/Nozzles/SharedActuation</Reference>
+      <Reference ReferenceType="Organizes">ns=3;s=Workplace.1.040/Nozzle1</Reference>
+      <Reference ReferenceType="Organizes">ns=3;s=Workplace.1.040/Nozzle2</Reference>
+      <Reference ReferenceType="Organizes">ns=3;s=Workplace.1.040/Nozzle3</Reference>
+      <Reference ReferenceType="Organizes">ns=3;s=Workplace.1.040/Nozzle4</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=3;s=Workplace.1.040/Nozzles/SharedActuation" BrowseName="3:SharedActuation" DataType="String" ValueRank="-1">
+    <DisplayName>Shared actuation</DisplayName>
+    <Value>
+      <uax:String>All four nozzles actuate together during one shot.</uax:String>
+    </Value>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+    </References>
+  </UAVariable>
+  <UAObject NodeId="ns=3;s=Workplace.1.040/Nozzle1" BrowseName="3:Nozzle1">
+    <DisplayName>Düse 1</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=58</Reference>
+    </References>
+  </UAObject>
+  <UAObject NodeId="ns=3;s=Workplace.1.040/Nozzle2" BrowseName="3:Nozzle2">
+    <DisplayName>Düse 2</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=58</Reference>
+    </References>
+  </UAObject>
+  <UAObject NodeId="ns=3;s=Workplace.1.040/Nozzle3" BrowseName="3:Nozzle3">
+    <DisplayName>Düse 3</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=58</Reference>
+    </References>
+  </UAObject>
+  <UAObject NodeId="ns=3;s=Workplace.1.040/Nozzle4" BrowseName="3:Nozzle4">
+    <DisplayName>Düse 4</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=58</Reference>
+    </References>
+  </UAObject>
+</UANodeSet>

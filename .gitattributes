@@ -8,3 +8,4 @@
 *.xml text eol=lf
 *.md text eol=lf
 *.toml text eol=lf
+/opc-ua-plugin/src/main/resources/models/opcua-machinery-1.04.2/*.xml -text -eol
