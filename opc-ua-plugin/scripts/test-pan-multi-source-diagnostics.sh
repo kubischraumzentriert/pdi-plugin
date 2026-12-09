@@ -19,7 +19,8 @@ scenario="${1:-source-a-stale}"
 case "$scenario" in
   source-a-stale) test_method="pdiMultiSourceGatewayPublishesIndependentValuesAndDiagnostics" ;;
   both-silent) test_method="pdiMultiSourceGatewayMarksBothSilentSourcesStale" ;;
-  *) echo "Unknown scenario '$scenario'. Use source-a-stale or both-silent." >&2; exit 2 ;;
+  stale-then-b-resumes) test_method="pdiMultiSourceGatewayRefreshesOnlySourceBAfterBothBecomeStale" ;;
+  *) echo "Unknown scenario '$scenario'. Use source-a-stale, both-silent, or stale-then-b-resumes." >&2; exit 2 ;;
 esac
 
 if [[ ! -x "$pan" || ! -x "$java_home/bin/java" || ! -x "$maven" ]]; then
@@ -93,11 +94,18 @@ text = text.replace("${OPCUA_GATEWAY_PORT}", sys.argv[4])
 if sys.argv[5] == "source-a-stale":
     # Let SourceA finish a short poll burst while SourceB remains live.
     text = text.replace("<pollCount>0</pollCount>", "<pollCount>5</pollCount>", 1)
-else:
+elif sys.argv[5] == "both-silent":
     # Keep both Read steps connected but idle between their initial and next polls.
     text = text.replace("<pollingIntervalMs>100</pollingIntervalMs>", "<pollingIntervalMs>6000</pollingIntervalMs>")
     text = text.replace("<maxAgeMs>2000</maxAgeMs>", "<maxAgeMs>1000</maxAgeMs>")
     text = text.replace("<maxAgeMs>0</maxAgeMs>", "<maxAgeMs>1000</maxAgeMs>")
+else:
+    # A delivers once and stays silent. B polls slowly enough for both sources
+    # to become STALE before its next row, then resumes while A remains silent.
+    text = text.replace("<pollCount>0</pollCount>", "<pollCount>1</pollCount>", 1)
+    text = text.replace("<pollingIntervalMs>100</pollingIntervalMs>", "<pollingIntervalMs>12000</pollingIntervalMs>")
+    text = text.replace("<maxAgeMs>2000</maxAgeMs>", "<maxAgeMs>8000</maxAgeMs>")
+    text = text.replace("<maxAgeMs>0</maxAgeMs>", "<maxAgeMs>8000</maxAgeMs>")
 path.write_text(text, encoding="utf-8")
 PY
 
@@ -161,6 +169,8 @@ JAVA_HOME="$java_home" "$maven" -f "$plugin_dir/pom.xml" \
 
 if [[ "$scenario" == "both-silent" ]]; then
   echo "PASS Pan multi-source idle: both connected sources became STALE independently before their next polling cycle."
+elif [[ "$scenario" == "stale-then-b-resumes" ]]; then
+  echo "PASS Pan freshness resume: both sources became STALE, then only SourceB resumed and stayed FRESH while SourceA remained STALE."
 else
   echo "PASS Pan multi-source: SourceA AccelX -> TemperatureA became STALE after its finite polling burst; SourceB Sequence -> SequenceB continued updating. No source was forcibly stopped."
 fi

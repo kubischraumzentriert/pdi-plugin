@@ -70,10 +70,10 @@ final class OpcUaServerAddressSpace extends ManagedNamespaceWithLifecycle {
   void recordInput(String sourceId, Date receivedAt) {
     SourceDiagnosticNodes source = requireDiagnostics(sourceId);
     long time = receivedAt.getTime();
-    source.lastInputMillis = time;
-    Date date = new Date(time);
-    setDiagnosticValue(source.lastInputAt, new DateTime(date));
-    refreshFreshness(source, System.currentTimeMillis());
+    source.freshness.recordInput(time, System.currentTimeMillis(),
+        inputTime -> setDiagnosticValue(source.lastInputAt,
+            new DateTime(new Date(inputTime))),
+        status -> setDiagnosticValue(source.freshnessNode, status));
   }
 
   void updateSourceState(String sourceId, String state) {
@@ -140,7 +140,7 @@ final class OpcUaServerAddressSpace extends ManagedNamespaceWithLifecycle {
           "LastInputAt", Identifiers.DateTime, null);
       source.sourceState = addDiagnosticVariable(index, sourceFolder, sourcePath + "/SourceState",
           "SourceState", Identifiers.String, source.state);
-      source.freshness = addDiagnosticVariable(index, sourceFolder, sourcePath + "/Freshness",
+      source.freshnessNode = addDiagnosticVariable(index, sourceFolder, sourcePath + "/Freshness",
           "Freshness", Identifiers.String, initialFreshness(definition));
       diagnosticNodes.put(sourceId, source);
     }
@@ -173,8 +173,8 @@ final class OpcUaServerAddressSpace extends ManagedNamespaceWithLifecycle {
   }
 
   private void refreshFreshness(SourceDiagnosticNodes source, long nowMillis) {
-    setDiagnosticValue(source.freshness, freshness(source.definition.getMaxAgeMs(),
-        source.lastInputMillis, nowMillis));
+    source.freshness.refresh(nowMillis,
+        status -> setDiagnosticValue(source.freshnessNode, status));
   }
 
   static String freshness(long maxAgeMs, long lastInputMillis, long nowMillis) {
@@ -193,14 +193,15 @@ final class OpcUaServerAddressSpace extends ManagedNamespaceWithLifecycle {
   }
 
   private static final class SourceDiagnosticNodes {
-    private final OpcUaSourceDiagnostic definition;
     private UaVariableNode lastInputAt;
     private UaVariableNode sourceState;
-    private UaVariableNode freshness;
-    private volatile long lastInputMillis;
+    private UaVariableNode freshnessNode;
+    private final OpcUaSourceFreshness freshness;
     private String state = "UNKNOWN";
 
-    private SourceDiagnosticNodes(OpcUaSourceDiagnostic definition) { this.definition = definition; }
+    private SourceDiagnosticNodes(OpcUaSourceDiagnostic definition) {
+      this.freshness = new OpcUaSourceFreshness(definition.getMaxAgeMs());
+    }
   }
 
   private static NodeId dataTypeId(String type) {

@@ -4,6 +4,15 @@
 
 Bei künftiger Arbeit an diesem Projekt wird dieser Statusanker nach relevanten Entscheidungen, Umgebungsänderungen und Implementierungsschritten fortgeschrieben.
 
+## Aktuelle Änderung: Frische-Veröffentlichung gegen Wiederanlauf-Race abgesichert (`0.10.5-SNAPSHOT`)
+
+- Codeprüfung bestätigte das Rennen: Der Timer konnte `STALE` aus einem älteren Eingangszeitpunkt berechnen und den Status erst nach einer inzwischen eingetroffenen Zeile veröffentlichen, die bereits `FRESH` gesetzt hatte.
+- Neue `OpcUaSourceFreshness`-Zustandsverwaltung synchronisiert pro Quelle gemeinsam den letzten Eingangszeitpunkt, die Frischeberechnung und die UA-Veröffentlichung. Timer und Zeileneingang verwenden denselben Monitor; andere Quellen werden nicht serialisiert.
+- Ein gezielter JUnit-Test hält eine berechnete Timer-Veröffentlichung `STALE` an, startet währenddessen einen neuen Eingang und belegt, dass erst die Timer-Veröffentlichung und danach `FRESH` publiziert wird. Ergebnis: bestanden.
+- Java-11-Maven-Suite: **94 Tests, 0 Fehler, 0 Fehlschläge, 10 optionale Skips**. Ein erster Lauf ohne lokale Netzwerkberechtigung konnte socketbasierte Integrationstests nicht starten; nach Freigabe lokaler TCP-Verbindungen lief die Suite vollständig durch. Der erste Lauf deckte außerdem veraltete Versionsassertionen in Metadaten-Tests auf; diese wurden auf `0.10.5-SNAPSHOT` angepasst.
+- Pan-Szenario `stale-then-b-resumes` mit dem installierten `0.10.5-SNAPSHOT`: A und B lieferten je eine erste Eingabe, beide Diagnosewerte wurden `STALE`; danach stieg nur Bs `LastInputAt` und sein `SequenceB` änderte sich. Bei zehn anschließenden Abfragen blieb B `FRESH`, A blieb `STALE`, und As Eingangszeitpunkt blieb konstant. Pan- und JUnit-Ausgaben: bestanden.
+- Der Simulator unter `opc.tcp://127.0.0.1:4841/wii/` wurde für diesen Lauf gestartet und bleibt aktiv. Der bereits belegte Endpoint 4842 wurde nicht verändert. Keine Prüfung von Transport-Reconnect, Model Server, Spoon oder Windows; sie gehören nicht zu diesem Auftrag.
+
 ## Aktuelle Änderung: Hilfe-Buttons in allen Steps (`0.10.4-SNAPSHOT`)
 
 - Read, Write und Analyze erhalten denselben **Hilfe**-Button im Dialogfuß wie Server. Der Button öffnet je Step die vorhandene formatierte GitHub-Dokumentation. Wenn SWT keinen Browser öffnen kann, erscheint ein gemeinsamer Rückfalldialog mit auswählbarer URL; keine Help-Aktion speichert oder schließt den Step-Dialog.

@@ -44,7 +44,7 @@ public final class OpcUaAnalyzeDialog extends BaseStepDialog implements StepDial
 
   @Override public String open() {
     shell = new Shell(getParent(), SWT.DIALOG_TRIM | SWT.RESIZE | SWT.APPLICATION_MODAL);
-    shell.setText("OPC UA Analyze v0.10.4-SNAPSHOT");
+    shell.setText("OPC UA Analyze v0.10.5-SNAPSHOT");
     shell.setLayout(new GridLayout(1, false));
     Composite heading = new Composite(shell, SWT.NONE);
     heading.setLayout(new GridLayout(2, false));
