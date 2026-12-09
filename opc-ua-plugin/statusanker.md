@@ -1,8 +1,26 @@
 # Statusanker: PDI OPC UA Plugin
 
-**Stand: 8. Dezember 2026**
+**Stand: 9. Dezember 2026**
 
 Bei künftiger Arbeit an diesem Projekt wird dieser Statusanker nach relevanten Entscheidungen, Umgebungsänderungen und Implementierungsschritten fortgeschrieben.
+
+## Aktuelle Änderung: OPC UA Model Server V1 und Hilfe-Button (`0.11.1-SNAPSHOT`)
+
+- Der Model-Server-Dialog hat einen **Hilfe**-Button, der `docs/model-server-v1.md` im Standardbrowser öffnet. Beim Browserfehler erscheint die kopierbare URL, ohne den Step-Dialog zu schließen oder ungespeicherte Eingaben zu verwerfen. Die URL-Regression ist ergänzt.
+- Java-11-Maven-Build für `0.11.1-SNAPSHOT`: **102 Tests, 0 Fehler, 10 optionale Skips**. Ein erster Lauf war durch gesperrte lokale TCP-Sockets in der Sandbox beeinträchtigt; nach Netzwerkfreigabe liefen die Integrationstests vollständig durch. `gitleaks git . --redact=100` und `gitleaks dir . --config .gitleaks.toml --redact=100` fanden keine Secrets.
+- ZIP `pdi-opcua-plugin-0.11.1-SNAPSHOT.zip` ist in die übliche PDI-Laufzeit `work/pdi-runtime/data-integration` installiert. Die Vorgängerversion `0.11.0-SNAPSHOT` wurde gesichert unter `plugin-backups/pdi-opcua-plugin.backup-20261209121625`. Spoon-Dialog/Browser-Fallback und Windows sind nicht manuell geprüft.
+
+- Neuer Step `OPC UA Model Server` lädt ein lokales NodeSet2-Modell vor dem ersten Eingang. Das Modell wird nicht beim Öffnen des Dialogs von externen Servern durchsucht. Der Server startet gebundene Live-Variablen mit `Bad_WaitingForInitialData` und ohne Wert; statische Identifikation und Engineering-Einheiten sind bereits verfügbar.
+- Die synthetische Instanz enthält 1.035 Filling/Bucket Transport sowie 1.040 Casting mit zentralem Gießbehälter, aktuellem Schusskontext und davon getrennter Messposition 1. V1 bildet nur den jeweils aktuellen Wert ab. Schuss, Messposition, Slot und Teileidentität werden nicht gleichgesetzt; direkter Teilebezug bleibt offen.
+- Drei Zuordnungen verwenden `(source_id, source_node_id) → PDI value field → target namespace URI + typed NodeId`. Pro Eingangszeile wird nur das zugeordnete Ziel aktualisiert. Leere Werte sind kein Schreibauftrag; unbekannte Zuordnungen und nicht unterstützte Modellkonstrukte führen zu verständlichen Fehlern.
+- Die externen Verträge sind weiterhin die V2.0-Entwürfe vom 10. September 2026, versandt am 16. September; Lieferantenfeedback steht aus. Feldtypen und Beispieleinheiten bleiben als Annahmen markiert, Details stehen in `docs/model-server-v1.md`. Keine Lieferantendokumente oder realen Betriebsdaten wurden ins Plugin-Repo übernommen.
+- Eingebettete NodeSet-Versionen: Core 1.05.07, DI 1.04.0, IA 1.01.4, Machinery OPC 40001-1 1.04.2. SHA-256, Parsergrenzen und importierter Modell-Teilumfang stehen in der Anleitung. Die Machinery-Instanz nutzt passende Identifikationstypen, einschließlich erforderlichem `ProductInstanceUri`; es wird keine pauschale Companion-Spec-Konformität behauptet.
+- Java-11-Maven-Paketbuild erfolgreich: **102 Tests, 0 Fehler, 10 optionale Skips**. Gezielte Tests decken unter anderem fehlende Modellabhängigkeit, sichere XML-Verarbeitung, falsche/fehlende Pflichtknoten, Wartezustand, alle drei nacheinander ausgeführten Einzelziel-Updates und Namespace-URI-Auflösung bei verschobenem Index ab.
+- ZIP `pdi-opcua-plugin-0.11.0-SNAPSHOT.zip` wurde in die isolierte PDI-Laufzeit `work/pdi-model-runtime/data-integration` eingesetzt. Pan und ein unabhängiger asyncua-Client lasen die drei Werte `SYNTH-BUCKET-0007`, `42.5 kg` und `8.25 mm` samt Modellhierarchie und statischer Machinery-Identifikation. Der Legacy-Pan-Test des flachen OPC-UA-Servers bestand nach Eingrenzung auf dessen Testmethode ebenfalls.
+- Separate flache Testquelle `opc.tcp://127.0.0.1:4846/model-source/` ergänzt: drei synthetische Tags liegen unter `Objects/ModelServerTestSource`; ein lokaler `set TAG VALUE`-Prompt ändert Tags einzeln. Bestehende Simulatorprofile und der bereits laufende Endpoint 4842 wurden nicht verändert.
+- Versionierte Spoon-KTR `opcua-model-server-v1-read-gated.ktr` verwendet pro Quell-Tag einen einzelnen trigger-gesteuerten Reader und drei explizite Modellbindungen. Damit wird kein zyklisches Mehrtag-Polling als Einzelzeilenfreigabe missverstanden.
+- Gestufter Pan-Nachweis mit unabhängigem asyncua-Client bestanden: vor der ersten Eingabe waren die drei Zielvariablen `Bad_WaitingForInitialData`/null; Modellhierarchie, Machinery-Typbezug, statische `LocalizedText`-Identifikation, Double-Datentypen sowie `kg`/`mm` wurden geprüft. Danach wurden `SYNTH-BUCKET-0008`, `43.5` und `9.25` nacheinander freigegeben; nach jedem Schritt änderte sich nur das zugeordnete Ziel samt Status. Details und Endpoints stehen in `docs/model-server-v1.md`.
+- Java-11-Build nach Maven-Cache-Konfiguration erfolgreich: 102 Tests, 0 Fehler, 10 optionale Skips; `0.11.0-SNAPSHOT` wurde damals in die isolierte Testlaufzeit eingesetzt. Pan-Regression des flachen Servers ebenfalls bestanden. Der spätere UI-Patch `0.11.1-SNAPSHOT` ist separat in die übliche Laufzeit installiert. Spoon-Dialog/Speichern/Wiederöffnen und Windows-Build/Pan/Spoon nicht geprüft.
 
 ## Aktuelle Änderung: Frische-Veröffentlichung gegen Wiederanlauf-Race abgesichert (`0.10.5-SNAPSHOT`)
 

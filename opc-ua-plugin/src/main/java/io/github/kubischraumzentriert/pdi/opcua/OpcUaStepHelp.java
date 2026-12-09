@@ -20,6 +20,8 @@ final class OpcUaStepHelp {
   static final String WRITE_DOCUMENTATION_URL = READ_DOCUMENTATION_URL;
   static final String ANALYZE_DOCUMENTATION_URL =
       "https://github.com/kubischraumzentriert/pdi-plugin/blob/main/opc-ua-plugin/docs/examples/opcua-analyze.md";
+  static final String MODEL_SERVER_DOCUMENTATION_URL =
+      "https://github.com/kubischraumzentriert/pdi-plugin/blob/main/opc-ua-plugin/docs/model-server-v1.md";
 
   private OpcUaStepHelp() { }
 

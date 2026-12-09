@@ -29,7 +29,7 @@ import org.eclipse.swt.widgets.Shell;
 import org.w3c.dom.Node;
 
 @Step(id = "OpcUaAnalyze", name = "OPC UA Analyze",
-    description = "OPC UA Analyze v0.10.5-SNAPSHOT: Bounded read-only inventory or time-window activity analysis.",
+    description = "OPC UA Analyze v0.11.1-SNAPSHOT: Bounded read-only inventory or time-window activity analysis.",
     categoryDescription = "i18n:org.pentaho.di.trans.step:BaseStep.Category.Input",
     image = "io/github/kubischraumzentriert/pdi/opcua/opcua-analyze.svg")
 public class OpcUaAnalyzeMeta extends BaseStepMeta implements StepMetaInterface {

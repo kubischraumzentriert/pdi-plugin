@@ -1,0 +1,11 @@
+# Separate, loopback-only source simulator for the OPC UA Model Server example.
+# It does not modify config.pdi-test.toml or the Wii Remote simulator.
+[opcua]
+endpoint = "opc.tcp://127.0.0.1:4846/model-source/"
+namespace = "urn:kubischraumzentriert:pdi:model-server:test-source:v1"
+server_name = "PDI Model Server Test Source"
+
+[tags]
+F1035_BKT_TRSP_NR = "SYNTH-BUCKET-0007"
+C1040_K01_MAT_KG = 42.5
+C1040_SHOT_P1_FILL_MM = 8.25

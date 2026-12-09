@@ -24,7 +24,7 @@ class OpcUaServerMetaTest {
     Step step = OpcUaServerMeta.class.getAnnotation(Step.class);
     assertNotNull(step);
     assertEquals("OpcUaServer", step.id());
-    assertTrue(step.description().contains("v0.10.5-SNAPSHOT"));
+    assertTrue(step.description().contains("v0.11.1-SNAPSHOT"));
 
     OpcUaServerMeta meta = new OpcUaServerMeta();
     meta.setDefault();

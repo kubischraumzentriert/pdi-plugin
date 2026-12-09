@@ -109,7 +109,8 @@ fi
 
 export OPCUA_SERVER_STEP_TEST_ENDPOINT="$endpoint"
 if ! JAVA_HOME="$java_home" "$maven" -f "$repo_dir/pom.xml" \
-  -Dmaven.repo.local="$local_repo" -Dtest=OpcUaServerRuntimeIntegrationTest test; then
+  -Dmaven.repo.local="$local_repo" \
+  -Dtest=OpcUaServerRuntimeIntegrationTest#pdiStepPublishesConfiguredVariableToAnExternalClient test; then
   cat "$log" >&2
   echo "PDI Pan OPC UA Server regression failed. Test log: $log" >&2
   exit 1

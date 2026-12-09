@@ -46,13 +46,18 @@ final class OpcUaServerRuntime {
   private final OpcUaServerAddressSpace addressSpace;
   private final DefaultTrustListManager trustList;
   private final ScheduledExecutorService diagnosticsRefresher;
+  private final OpcUaMachineryTypesNamespace machineryNamespace;
+  private final OpcUaDiFunctionalGroupNamespace diNamespace;
   private boolean started;
 
   private OpcUaServerRuntime(OpcUaServer server, OpcUaServerAddressSpace addressSpace,
-      DefaultTrustListManager trustList, boolean diagnosticsEnabled) {
+      DefaultTrustListManager trustList, boolean diagnosticsEnabled,
+      OpcUaMachineryTypesNamespace machineryNamespace, OpcUaDiFunctionalGroupNamespace diNamespace) {
     this.server = server;
     this.addressSpace = addressSpace;
     this.trustList = trustList;
+    this.machineryNamespace = machineryNamespace;
+    this.diNamespace = diNamespace;
     this.diagnosticsRefresher = diagnosticsEnabled
         ? Executors.newSingleThreadScheduledExecutor(runnable -> {
           Thread thread = new Thread(runnable, "pdi-opcua-server-diagnostics");
@@ -91,6 +96,27 @@ final class OpcUaServerRuntime {
       boolean usernameAuthenticationWithoutTransportSecurity, Path securityDirectory,
       boolean diagnosticsEnabled, List<OpcUaSourceDiagnostic> sourceDiagnostics)
       throws Exception {
+    return start(bindAddress, advertisedHost, port, path, namespaceUri, variables,
+        policyName, modeName, username, password, usernameAuthenticationWithoutTransportSecurity,
+        securityDirectory, diagnosticsEnabled, sourceDiagnostics, null);
+  }
+
+  static OpcUaServerRuntime startModel(String bindAddress, String advertisedHost, int port,
+      String path, String namespaceUri, String policyName, String modeName, String username,
+      String password, boolean usernameAuthenticationWithoutTransportSecurity,
+      Path securityDirectory, OpcUaModelNodeSet modelNodeSet) throws Exception {
+    return start(bindAddress, advertisedHost, port, path, namespaceUri,
+        java.util.Collections.emptyList(), policyName, modeName, username, password,
+        usernameAuthenticationWithoutTransportSecurity, securityDirectory, false,
+        java.util.Collections.emptyList(), modelNodeSet);
+  }
+
+  private static OpcUaServerRuntime start(String bindAddress, String advertisedHost, int port,
+      String path, String namespaceUri, List<OpcUaPublishedVariable> variables,
+      String policyName, String modeName, String username, String password,
+      boolean usernameAuthenticationWithoutTransportSecurity, Path securityDirectory,
+      boolean diagnosticsEnabled, List<OpcUaSourceDiagnostic> sourceDiagnostics,
+      OpcUaModelNodeSet modelNodeSet) throws Exception {
     SecurityPolicy policy = toPolicy(policyName);
     MessageSecurityMode mode = toMode(modeName);
     boolean noSecurity = policy == SecurityPolicy.None;
@@ -170,12 +196,28 @@ final class OpcUaServerRuntime {
     OpcUaServerConfig config = configBuilder.build();
 
     OpcUaServer server = new OpcUaServer(config);
+    if (modelNodeSet != null) {
+      for (String uri : modelNodeSet.getNamespaceUris()) server.getNamespaceTable().addUri(uri);
+      server.getNamespaceTable().addUri("http://opcfoundation.org/UA/DI/");
+    }
     OpcUaServerAddressSpace addressSpace = new OpcUaServerAddressSpace(server, namespaceUri,
-        variables, diagnosticsEnabled, sourceDiagnostics);
+        variables, diagnosticsEnabled, sourceDiagnostics, modelNodeSet);
     server.getAddressSpaceManager().register(addressSpace);
     addressSpace.startup();
+    OpcUaDiFunctionalGroupNamespace diNamespace = null;
+    OpcUaMachineryTypesNamespace machineryNamespace = null;
+    if (modelNodeSet != null) {
+      diNamespace = new OpcUaDiFunctionalGroupNamespace(server);
+      machineryNamespace = new OpcUaMachineryTypesNamespace(server);
+      server.getAddressSpaceManager().register(diNamespace);
+      server.getAddressSpaceManager().register(machineryNamespace);
+      diNamespace.startup();
+      machineryNamespace.startup();
+      diNamespace.addMachineryItemSubtype(new org.eclipse.milo.opcua.stack.core.types.builtin.NodeId(
+          server.getNamespaceTable().getIndex(OpcUaModelNodeSet.MACHINERY_URI), 1004));
+    }
     OpcUaServerRuntime runtime = new OpcUaServerRuntime(server, addressSpace, trustList,
-        diagnosticsEnabled);
+        diagnosticsEnabled, machineryNamespace, diNamespace);
     runtime.started = true;
     try {
       server.startup().get(20, TimeUnit.SECONDS);
@@ -189,6 +231,10 @@ final class OpcUaServerRuntime {
 
   void update(String nodeId, Object value) {
     addressSpace.update(nodeId, value);
+  }
+
+  void updateModelVariable(String namespaceUri, String typedNodeId, Object value) {
+    addressSpace.updateModelVariable(namespaceUri, typedNodeId, value);
   }
 
   void recordInput(String sourceId, java.util.Date receivedAt) {
@@ -349,6 +395,8 @@ final class OpcUaServerRuntime {
 
   synchronized void shutdown() {
     if (diagnosticsRefresher != null) diagnosticsRefresher.shutdownNow();
+    if (machineryNamespace != null) machineryNamespace.shutdown();
+    if (diNamespace != null) diNamespace.shutdown();
     if (started) {
       started = false;
       try {

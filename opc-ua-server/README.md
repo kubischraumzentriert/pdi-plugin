@@ -2,6 +2,25 @@
 
 Dieses Verzeichnis enthält den Python-OPC-UA-Server aus dem Wii-Remote-Adapter. Für PDI-Tests nutzt er die eingebaute synthetische Datenquelle; ein Controller und PostgreSQL sind nicht erforderlich. Der Simulator erzeugt unter anderem eine laufende `Sequence` sowie Beschleunigungs-, Tasten- und Statusknoten.
 
+## Flache Testquelle für den OPC UA Model Server
+
+Für die Model-Server-Beispiele gibt es eine separat startbare, bewusst flache Quelle auf `opc.tcp://127.0.0.1:4846/model-source/`. Sie verwendet keine Machinery-Struktur und ändert weder die bestehende Konfiguration noch laufende Simulatoren. Ihre drei synthetischen Tags liegen unter `Objects/ModelServerTestSource`:
+
+| Tag / NodeId | Typ | Startwert |
+|---|---|---|
+| `F1035_BKT_TRSP_NR` | String | `SYNTH-BUCKET-0007` |
+| `C1040_K01_MAT_KG` | Double | `42.5` |
+| `C1040_SHOT_P1_FILL_MM` | Double | `8.25` |
+
+Im Verzeichnis `opc-ua-server/` separat starten:
+
+```bash
+uv sync
+uv run python tests/support/opcua_model_server_test_source.py --config config.model-server-test.toml
+```
+
+Die Eingabeaufforderung bietet `show` und `set TAG WERT`, z. B. `set C1040_K01_MAT_KG 43.5`. Jeder Aufruf ändert nur den angegebenen Tag. Mit `quit` wird ausschließlich diese Testquelle beendet. Der Endpoint bindet an Loopback und ist für lokale Tests vorgesehen.
+
 ## Podman unter Windows/WSL
 
 Für den Containerstart aus WSL und den Zugriff aus Spoon unter Windows siehe [Podman-Simulatoranleitung](../docs/podman-opcua-simulator.md). Der Container lauscht auf allen Netzwerkschnittstellen an Port 4841; verwende in Spoon die aktuelle WSL-Adresse als Host im Endpoint. Unter Windows anzeigen:
