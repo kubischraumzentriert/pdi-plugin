@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info><name>REST content SHA-256 deduplication</name><description>REST Client -&gt; JSON Input -&gt; Add a Checksum (SHA-256) -&gt; SQLite lookup. New content is persisted and forwarded as JSON.</description><extended_description/><trans_version/><trans_type>Normal</trans_type><directory>/</directory>
+    <parameters><parameter><name>OUTPUT_FILE</name><default_value>target/order-headers</default_value><description/></parameter><parameter><name>PPORDERHEAD_ENDPOINT</name><default_value>http://127.0.0.1:18761</default_value><description/></parameter><parameter><name>PPORDERHEAD_CLIENT</name><default_value>501</default_value><description/></parameter><parameter><name>PPORDERHEAD_START</name><default_value>2025-10-01</default_value><description/></parameter><parameter><name>STATE_DB</name><default_value>target/pporderhead-content-state.sqlite</default_value><description/></parameter></parameters>
+    <log><read/><write/><input/><output/><update/><connection/><table/><field/><log/></log><maxdate><connection/><table/><field/><offset>0.0</offset><diff>0.0</diff></maxdate>
+    <size_rowset>10000</size_rowset><sleep_time_empty>50</sleep_time_empty><feedback_shown>Y</feedback_shown><use_batchid>Y</use_batchid>
+    <created_user>HTTP example</created_user><created_date>2026/12/09 00:00:00.000</created_date><modified_user>HTTP example</modified_user><modified_date>2026/12/09 00:00:00.000</modified_date>
+  </info>  <connection>
+    <name>HTTP Content State</name><server/><type>SQLITE</type><access>Native</access>
+    <database>${STATE_DB}</database><port>-1</port><username/><password>Encrypted </password>
+    <servername/><data_tablespace/><index_tablespace/>
+    <attributes>
+      <attribute><code>PORT_NUMBER</code><attribute>-1</attribute></attribute>
+      <attribute><code>SUPPORTS_BOOLEAN_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>SUPPORTS_TIMESTAMP_DATA_TYPE</code><attribute>Y</attribute></attribute>
+    </attributes>
+  </connection>  <step>
+    <name>Request trigger</name><type>DataGrid</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies><partitioning><method>none</method><schema_name/></partitioning>
+    <fields>
+      <field><name>request_once</name><type>String</type><format/><currency/><decimal/><group/><length>8</length><precision>-1</precision><set_empty_string>N</set_empty_string></field>
+      <field><name>accept_header</name><type>String</type><format/><currency/><decimal/><group/><length>64</length><precision>-1</precision><set_empty_string>N</set_empty_string></field>
+      <field><name>fingerprint_scope</name><type>String</type><format/><currency/><decimal/><group/><length>40</length><precision>-1</precision><set_empty_string>N</set_empty_string></field>
+    </fields><data><line><item>once</item><item>application/json</item><item>READ_PPORDERHEAD</item></line></data>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>100</xloc><yloc>170</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>REST Client</name><type>Rest</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies><partitioning><method>none</method><schema_name/></partitioning>
+    <applicationType>application/json</applicationType><method>POST</method><url>${PPORDERHEAD_ENDPOINT}/ddk/solunio?method=READ_PPORDERHEAD&amp;SAP-CLIENT=${PPORDERHEAD_CLIENT}&amp;IV_GSTRP=${PPORDERHEAD_START}</url><urlInField>N</urlInField><dynamicMethod>N</dynamicMethod><methodFieldName/><urlField/><bodyField/>
+    <httpLogin>${PPORDERHEAD_USER}</httpLogin><httpPassword>${PPORDERHEAD_PASSWORD}</httpPassword><proxyHost/><proxyPort/><preemptive>N</preemptive><trustStoreFile/><trustStorePassword/>
+    <headers><header><field>accept_header</field><name>Accept</name></header></headers><parameters/><matrixParameters/><result><name>response_json</name><code>http_status</code><response_time>response_time_ms</response_time><response_header>response_headers</response_header></result>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>300</xloc><yloc>170</yloc><draw>Y</draw></GUI>
+  </step>  <step><name>Require HTTP 200</name><type>FilterRows</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies><partitioning><method>none</method><schema_name/></partitioning>
+    <send_true_to>Validate head array</send_true_to><send_false_to>Reject HTTP response</send_false_to><compare><condition><negated>N</negated><leftvalue>http_status</leftvalue><function>=</function><rightvalue/><value><name>constant</name><type>Integer</type><text>200</text><length>-1</length><precision>0</precision><isnull>N</isnull><mask/></value></condition></compare>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>220</xloc><yloc>170</yloc><draw>Y</draw></GUI></step>
+  <step><name>Reject HTTP response</name><type>Abort</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies><partitioning><method>none</method><schema_name/></partitioning><row_threshold>0</row_threshold><message>REST Client did not return HTTP 200. Inspect http_status and response_headers.</message><always_log_rows>Y</always_log_rows><cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>220</xloc><yloc>270</yloc><draw>Y</draw></GUI></step>  <step>
+    <name>Validate head array</name><type>JsonInput</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies><partitioning><method>none</method><schema_name/></partitioning>
+    <include>N</include><include_field/><rownum>N</rownum><addresultfile>N</addresultfile><readurl>N</readurl><removeSourceField>N</removeSourceField><IsIgnoreEmptyFile>N</IsIgnoreEmptyFile><doNotFailIfNoFile>N</doNotFailIfNoFile><ignoreMissingPath>N</ignoreMissingPath><defaultPathLeafToNull>N</defaultPathLeafToNull><includeNulls>Y</includeNulls><rownum_field/><file><name/><filemask/><exclude_filemask/><file_required>N</file_required><include_subfolders>N</include_subfolders></file>
+    <fields><field><name>head_json</name><path>$.head</path><type>String</type><format/><currency/><decimal/><group/><length>4000</length><precision>-1</precision><trim_type>none</trim_type><repeat>N</repeat></field></fields><limit>1</limit><IsInFields>Y</IsInFields><IsAFile>N</IsAFile><valueField>response_json</valueField><shortFileFieldName/><pathFieldName/><hiddenFieldName/><lastModificationTimeFieldName/><uriNameFieldName/><rootUriNameFieldName/><extensionFieldName/><sizeFieldName/>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>260</xloc><yloc>170</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>Check head is an array</name><type>FilterRows</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies><partitioning><method>none</method><schema_name/></partitioning>
+    <send_true_to>Check empty head</send_true_to><send_false_to>Reject invalid head</send_false_to><compare><condition><negated>N</negated><leftvalue>head_json</leftvalue><function>STARTS WITH</function><rightvalue/><value><name>constant</name><type>String</type><text>[</text><length>-1</length><precision>-1</precision><isnull>N</isnull><mask/></value></condition></compare>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>420</xloc><yloc>170</yloc><draw>Y</draw></GUI>
+  </step>
+  <step><name>Reject invalid head</name><type>Abort</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies><partitioning><method>none</method><schema_name/></partitioning><row_threshold>0</row_threshold><message>Response field head must be a JSON array.</message><always_log_rows>Y</always_log_rows><cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>420</xloc><yloc>270</yloc><draw>Y</draw></GUI></step>  <step><name>Check empty head</name><type>FilterRows</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies><partitioning><method>none</method><schema_name/></partitioning>
+    <send_true_to>Empty head</send_true_to><send_false_to>JSON Input</send_false_to><compare><condition><negated>N</negated><leftvalue>head_json</leftvalue><function>=</function><rightvalue/><value><name>constant</name><type>String</type><text>[]</text><length>-1</length><precision>-1</precision><isnull>N</isnull><mask/></value></condition></compare>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>530</xloc><yloc>170</yloc><draw>Y</draw></GUI></step>
+  <step><name>Empty head</name><type>Dummy</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies><partitioning><method>none</method><schema_name/></partitioning><cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>530</xloc><yloc>270</yloc><draw>Y</draw></GUI></step>  <step>
+    <name>JSON Input</name><type>JsonInput</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning><include>N</include><include_field/><rownum>N</rownum><addresultfile>N</addresultfile><readurl>N</readurl><removeSourceField>N</removeSourceField><IsIgnoreEmptyFile>N</IsIgnoreEmptyFile><doNotFailIfNoFile>N</doNotFailIfNoFile><ignoreMissingPath>N</ignoreMissingPath><defaultPathLeafToNull>Y</defaultPathLeafToNull><includeNulls>Y</includeNulls><rownum_field/>
+    <file><name/><filemask/><exclude_filemask/><file_required>N</file_required><include_subfolders>N</include_subfolders></file><fields>
+      <field><name>aufnr</name><path>$.head[*].aufnr</path><type>String</type><format/><currency/><decimal>.</decimal><group/><length>40</length><precision>-1</precision><trim_type>none</trim_type><repeat>N</repeat></field>
+      <field><name>gstrp</name><path>$.head[*].gstrp</path><type>String</type><format/><currency/><decimal>.</decimal><group/><length>40</length><precision>-1</precision><trim_type>none</trim_type><repeat>N</repeat></field>
+      <field><name>pgmng</name><path>$.head[*].pgmng</path><type>Number</type><format/><currency/><decimal>.</decimal><group/><length>20</length><precision>3</precision><trim_type>none</trim_type><repeat>N</repeat></field>
+      <field><name>wemng</name><path>$.head[*].wemng</path><type>Number</type><format/><currency/><decimal>.</decimal><group/><length>20</length><precision>3</precision><trim_type>none</trim_type><repeat>N</repeat></field>
+      <field><name>pamng</name><path>$.head[*].pamng</path><type>Number</type><format/><currency/><decimal>.</decimal><group/><length>20</length><precision>3</precision><trim_type>none</trim_type><repeat>N</repeat></field>
+      <field><name>optional_note</name><path>$.head[*].optional_note</path><type>String</type><format/><currency/><decimal>.</decimal><group/><length>200</length><precision>-1</precision><trim_type>none</trim_type><repeat>N</repeat></field>
+    </fields><limit>0</limit><IsInFields>Y</IsInFields><IsAFile>N</IsAFile><valueField>response_json</valueField><shortFileFieldName/><pathFieldName/><hiddenFieldName/><lastModificationTimeFieldName/><uriNameFieldName/><rootUriNameFieldName/><extensionFieldName/><sizeFieldName/>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>400</xloc><yloc>170</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>Add content SHA-256</name><type>CheckSum</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies><partitioning><method>none</method><schema_name/></partitioning>
+    <checksumtype>SHA-256</checksumtype><resultfieldName>content_sha256</resultfieldName><resultType>hexadecimal</resultType><compatibilityMode>N</compatibilityMode><oldChecksumBehaviour>N</oldChecksumBehaviour><evaluationMethod>BYTES</evaluationMethod><fieldSeparatorString>|~|FIELD|~|</fieldSeparatorString>
+    <fields>
+      <field><name>fingerprint_scope</name></field><field><name>aufnr</name></field><field><name>gstrp</name></field>
+      <field><name>pgmng</name></field><field><name>wemng</name></field><field><name>pamng</name></field>
+    </fields><cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>720</xloc><yloc>170</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>Look up processed content</name><type>DBLookup</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies><partitioning><method>none</method><schema_name/></partitioning>
+    <connection>HTTP Content State</connection><cache>N</cache><cache_load_all>N</cache_load_all><cache_size>0</cache_size>
+    <lookup><schema/><table>processed_content</table><orderby/><fail_on_multiple>N</fail_on_multiple><eat_row_on_failure>N</eat_row_on_failure>
+      <key><name>content_sha256</name><field>content_sha256</field><condition>=</condition><name2/></key>
+      <value><name>content_sha256</name><rename>existing_sha256</rename><default>__NO_MATCH__</default><type>String</type></value>
+    </lookup><cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>850</xloc><yloc>170</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>Is new content?</name><type>FilterRows</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies><partitioning><method>none</method><schema_name/></partitioning>
+    <send_true_to>Persist and forward new content</send_true_to><send_false_to>Already processed</send_false_to>
+    <compare><condition><negated>N</negated><leftvalue>existing_sha256</leftvalue><function>=</function><rightvalue/><value><name>constant</name><type>String</type><text>__NO_MATCH__</text><length>-1</length><precision>-1</precision><isnull>N</isnull><mask/></value></condition></compare>
+    <cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>1000</xloc><yloc>170</yloc><draw>Y</draw></GUI>
+  </step>
+  <step><name>Already processed</name><type>Dummy</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies><partitioning><method>none</method><schema_name/></partitioning><cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>1000</xloc><yloc>270</yloc><draw>Y</draw></GUI></step>  <step>
+    <name>Persist and forward new content</name><type>TableOutput</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies><partitioning><method>none</method><schema_name/></partitioning>
+    <connection>HTTP Content State</connection><schema/><table>processed_content</table><commit>1</commit><truncate>N</truncate><ignore_errors>N</ignore_errors><use_batch>N</use_batch><specify_fields>Y</specify_fields>
+    <partitioning_enabled>N</partitioning_enabled><partitioning_field/><partitioning_daily>N</partitioning_daily><partitioning_monthly>N</partitioning_monthly><tablename_in_field>N</tablename_in_field><tablename_field/><tablename_in_table>N</tablename_in_table><return_keys>N</return_keys><return_field/>
+    <fields>
+      <field><column_name>content_sha256</column_name><stream_name>content_sha256</stream_name></field>
+      <field><column_name>fingerprint_scope</column_name><stream_name>fingerprint_scope</stream_name></field>
+      <field><column_name>aufnr</column_name><stream_name>aufnr</stream_name></field><field><column_name>gstrp</column_name><stream_name>gstrp</stream_name></field>
+      <field><column_name>pgmng</column_name><stream_name>pgmng</stream_name></field><field><column_name>wemng</column_name><stream_name>wemng</stream_name></field><field><column_name>pamng</column_name><stream_name>pamng</stream_name></field><field><column_name>optional_note</column_name><stream_name>optional_note</stream_name></field>
+    </fields><cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>1170</xloc><yloc>170</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>JSON Output</name><type>JsonOutput</type><description/><distribute>Y</distribute><custom_distribution/><copies>1</copies><partitioning><method>none</method><schema_name/></partitioning>
+    <outputValue>output_json</outputValue><jsonBloc>changes</jsonBloc><nrRowsInBloc>500</nrRowsInBloc><operation_type>writetofile</operation_type><compatibility_mode>N</compatibility_mode><encoding>UTF-8</encoding><addtoresult>N</addtoresult>
+    <file><name>${OUTPUT_FILE}</name><extention>json</extention><append>N</append><split>N</split><haspartno>N</haspartno><add_date>N</add_date><add_time>N</add_time><create_parent_folder>Y</create_parent_folder><DoNotOpenNewFileInit>N</DoNotOpenNewFileInit><servlet_output>N</servlet_output></file><fields>
+      <field><name>content_sha256</name><element>content_sha256</element></field>
+      <field><name>fingerprint_scope</name><element>fingerprint_scope</element></field>
+      <field><name>aufnr</name><element>aufnr</element></field>
+      <field><name>gstrp</name><element>gstrp</element></field>
+      <field><name>pgmng</name><element>pgmng</element></field>
+      <field><name>wemng</name><element>wemng</element></field>
+      <field><name>pamng</name><element>pamng</element></field>
+      <field><name>optional_note</name><element>optional_note</element></field>
+    </fields><cluster_schema/><remotesteps><input/><output/></remotesteps><GUI><xloc>1350</xloc><yloc>170</yloc><draw>Y</draw></GUI>
+  </step>  <order><hop><from>Request trigger</from><to>REST Client</to><enabled>Y</enabled></hop><hop><from>REST Client</from><to>Require HTTP 200</to><enabled>Y</enabled></hop><hop><from>Require HTTP 200</from><to>Validate head array</to><enabled>Y</enabled></hop><hop><from>Require HTTP 200</from><to>Reject HTTP response</to><enabled>Y</enabled></hop><hop><from>Validate head array</from><to>Check head is an array</to><enabled>Y</enabled></hop><hop><from>Check head is an array</from><to>Reject invalid head</to><enabled>Y</enabled></hop><hop><from>Check head is an array</from><to>Check empty head</to><enabled>Y</enabled></hop><hop><from>Check empty head</from><to>Empty head</to><enabled>Y</enabled></hop><hop><from>Check empty head</from><to>JSON Input</to><enabled>Y</enabled></hop><hop><from>JSON Input</from><to>Add content SHA-256</to><enabled>Y</enabled></hop><hop><from>Add content SHA-256</from><to>Look up processed content</to><enabled>Y</enabled></hop><hop><from>Look up processed content</from><to>Is new content?</to><enabled>Y</enabled></hop><hop><from>Is new content?</from><to>Persist and forward new content</to><enabled>Y</enabled></hop><hop><from>Is new content?</from><to>Already processed</to><enabled>Y</enabled></hop><hop><from>Persist and forward new content</from><to>JSON Output</to><enabled>Y</enabled></hop></order>  <step_error_handling/><slave-step-copy-partition-distribution/><slave_transformation>N</slave_transformation><attributes/></transformation>

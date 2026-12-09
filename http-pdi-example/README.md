@@ -10,10 +10,13 @@ Es simuliert `POST /ddk/solunio` mit `Accept: application/json`, Basic Auth, den
 
 ## Dateien
 
-- `server.py`: HTTP-Simulator mit `valid`, `empty-head`, `invalid-json`, `missing-head` und `wrong-head` als Antwortszenarien.
+- `server.py`: HTTP-Simulator mit `valid`, `valid-changed`, `empty-head`, `invalid-json`, `missing-head` und `wrong-head` als Antwortszenarien.
 - `fixtures/`: synthetische Antworten, einschließlich zweier Aufträge, einer führenden Nullfolge und eines optionalen `null`-Felds.
 - `reference-fetch.R`: R-Abruf gegen den Simulator. Die Antwort wird mit `jsonlite` gelesen.
 - `rest-client-to-json-input.ktr`: REST Client → Prüfung des HTTP-Status und des Array-Typs → JSON Input → JSON Output.
+- `rest-content-hash-dedup.ktr`: derselbe REST-/JSON-Abruf, dann SHA-256, SQLite-Lookup und Ausgabe bislang unbekannter Inhalte.
+- `state-schema.sql`: DDL für den persistenten Fingerprint-Speicher.
+- `create_hash_ktr.py` und `run-hash-regression.py`: KTR-Generator und Pan-/SQLite-Regressionslauf für den Hash-Durchstich.
 - `json-input-fixture.ktr`: dieselbe JSON-Validierung ohne HTTP, um die Parserfälle isoliert mit Pan prüfen zu können.
 - `run-regression.py`: zufällige Testzugangsdaten, R- und Pan-Prüfungen sowie inhaltliche JSON-Assertions.
 
@@ -69,6 +72,32 @@ python3 http-pdi-example/run-regression.py
 
 Der Runner startet den Simulator auf einem zufälligen Loopback-Port mit nur im Lauf erzeugten Zugangsdaten. Pan wird mit der lokalen Java-11-Installation ausgeführt. Er prüft die echte REST-KTR sowie die JSON-Szenarien `valid`, `empty-head`, `invalid-json`, `missing-head` und `wrong-head` und vergleicht den erzeugten JSON-Inhalt. Zugangsdaten liegen während Pan ausschließlich in einer temporären `kettle.properties`-Datei mit Modus `0600`; die Datei wird nach dem Lauf entfernt. Simulatorlogs enthalten nur die Auth-Präsenz- und Gültigkeits-Bools.
 
+## Inhaltsänderungen mit SQLite erkennen
+
+`rest-content-hash-dedup.ktr` verwendet vorhandene PDI-Schritte: REST Client, JSON Input, **Add a Checksum** mit SHA-256, Database Lookup, Filter Rows, Table Output und JSON Output. Der Fingerprint wird aus `fingerprint_scope`, `aufnr`, `gstrp`, `pgmng`, `wemng` und `pamng` gebildet. Gleiche Fingerprints werden übersprungen; neue Inhalte werden in `processed_content` gespeichert und an `changes.json` ausgegeben.
+
+Vor dem ersten Start das Schema einmal in einer beschreibbaren, dauerhaften Datei anlegen:
+
+```bash
+sqlite3 /pfad/zum/pdi-state.sqlite < http-pdi-example/state-schema.sql
+```
+
+In Spoon `rest-content-hash-dedup.ktr` öffnen und `STATE_DB` auf genau diese SQLite-Datei setzen. Der PDI-9.4-Installation liegt bereits ein SQLite-JDBC-Treiber bei. Die Zugangsdaten kommen wie beim REST-Beispiel aus den Umgebungsvariablen `PPORDERHEAD_USER` und `PPORDERHEAD_PASSWORD`. `OUTPUT_FILE` bestimmt die JSON-Datei für neu erkannte Inhalte.
+
+Beim allerersten Lauf werden alle gelieferten Inhalte ausgegeben und gespeichert. Weitere Läufe mit identischen relevanten Werten liefern keine Zeilen. Ändert sich etwa `wemng`, entsteht ein anderer SHA-256-Wert und die Zeile wird ausgegeben. Der Simulator hat dafür das zusätzliche Szenario `valid-changed`, das bei der ersten synthetischen Bestellung `wemng` von `4` auf `4.5` ändert.
+
+Der Speicher ist hier ein **Register jemals verarbeiteter Inhalte**. Ohne verlässliche Datensatz-ID kann es nicht zuordnen, welcher Auftrag geändert oder gelöscht wurde. Wird ein alter Feldzustand später wiederhergestellt, wird sein schon bekannter Hash erneut unterdrückt. Gleiche Zeileninhalte werden als derselbe Inhalt behandelt. `optional_note` bleibt im Datensatz erhalten, ist in dieser Fixture aber nullable und deshalb nicht Teil des Hashes; wenn ein optionales Feld fachlich relevant ist, muss es vor dem Checksum-Schritt mit Standardsteps eindeutig normalisiert werden.
+
+Die KTR schreibt den Hash in SQLite, bevor die JSON-Ausgabe fertiggestellt ist. SQLite und ein späteres Zielsystem teilen keine gemeinsame Transaktion; ein Fehler nach dem Datenbank-Insert kann daher dazu führen, dass ein Inhalt als verarbeitet gilt, obwohl das Ziel ihn nicht bestätigt hat. Der Durchstich belegt Filterung und persistenten Abgleich für nicht überlappende lokale Läufe, aber keine Exactly-once-Zustellung oder parallele Poller. Vor produktivem Einsatz sollte der Zielpfad und eine Wiederholungs-/Outbox-Strategie festgelegt werden.
+
+Den Hash-Durchstich ausführen:
+
+```bash
+python3 http-pdi-example/run-hash-regression.py
+```
+
+Der Runner verwendet temporäre Zugangsdaten, eine nur für den Test angelegte SQLite-Datei und Pan mit Java 11. Er prüft: erster Abruf gibt zwei Zeilen aus, identischer Poll gibt null aus, geänderte Fixture gibt nur die eine geänderte Zeile aus, Wiederholung dieser Fixture gibt null aus; anschließend prüft er drei persistierte Hashes.
+
 ## Zuletzt geprüfter Nachweis
 
 Der lokale Nachweis wurde mit PDI CE `9.4.0.0-343`, Pan und Java 11 gegen den Loopback-Simulator ausgeführt. R und Pan erhielten bei gültigen Zugangsdaten jeweils beim ersten Request `200`; fehlende und falsche Zugangsdaten ergaben `401` mit `WWW-Authenticate: Basic`. Für den Pan-Lauf mit `Preemptive` aus wurden die Zugangsdaten bereits im ersten Request gesendet.
@@ -76,6 +105,8 @@ Der lokale Nachweis wurde mit PDI CE `9.4.0.0-343`, Pan und Java 11 gegen den Lo
 Die Pan-Prüfung bestätigte zwei Auftragszeilen, `aufnr` mit führenden Nullen, das optionale `null`-Feld und den unveränderten vollständigen Antworttext in `response_json`. `head: []` ergab null Auftragszeilen. Ungültiges JSON, fehlendes oder falsch typisiertes `head` sowie HTTP-Fehler wurden als Fehler erkannt und nicht als erfolgreiche leere Ergebnismenge behandelt. Der R-Abruf prüfte die Requestform und Authentifizierungsfälle; der Pan-Runner prüfte zusätzlich die KTRs und JSON-Ausgaben inhaltlich. Das Skript bildet den `httr2`-Aufruf nicht nach, weil es das installierte `curl`-Programm verwendet.
 
 Ein Spoon-Dialog wurde in diesem Nachweis nicht manuell bedient. Die Anleitung beschreibt daher den Spoon-Aufbau, aber behauptet keinen GUI-Test. Der echte Dienst wurde nicht kontaktiert.
+
+Der Hash-Durchstich wurde separat mit Pan und Java 11 ausgeführt: erster Abruf **2** Zeilen, identischer Poll **0**, veränderte Fixture **1** Zeile (erste Bestellung, `wemng=4.5`), Wiederholung **0**. Der SQLite-Abgleich enthielt danach **3 verschiedene Fingerprints**. `run-hash-regression.py` vergleicht außerdem die ausgegebenen Werte und prüft das Schema inhaltlich. Spoon wurde für die Hash-KTR nicht manuell bedient.
 
 ## Abgrenzung
 

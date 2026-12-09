@@ -98,7 +98,7 @@ class SimulatorHandler(BaseHTTPRequestHandler):
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=18761)
-    parser.add_argument("--scenario", choices=("valid", "empty-head", "invalid-json", "missing-head", "wrong-head"), default="valid")
+    parser.add_argument("--scenario", choices=("valid", "valid-changed", "empty-head", "invalid-json", "missing-head", "wrong-head"), default="valid")
     args = parser.parse_args()
     if not os.environ.get("PPORDERHEAD_TEST_USER") or not os.environ.get("PPORDERHEAD_TEST_PASSWORD"):
         parser.error("Set PPORDERHEAD_TEST_USER and PPORDERHEAD_TEST_PASSWORD at runtime")
