@@ -1,0 +1,65 @@
+PDI OPC UA Plugin 0.11.2 — third-party notices
+
+This ZIP contains the components listed below in its lib/ directory. The
+plugin's MIT license applies only to the plugin's own files. Each component
+below retains its own license. Full license texts are in license-texts/.
+
+Eclipse Milo 0.6.16 — EPL-2.0
+Project: https://github.com/eclipse-milo/milo
+Artifacts: org.eclipse.milo:bsd-core:0.6.16,
+           org.eclipse.milo:bsd-generator:0.6.16,
+           org.eclipse.milo:sdk-client:0.6.16,
+           org.eclipse.milo:sdk-core:0.6.16,
+           org.eclipse.milo:sdk-server:0.6.16,
+           org.eclipse.milo:stack-client:0.6.16,
+           org.eclipse.milo:stack-core:0.6.16,
+           org.eclipse.milo:stack-server:0.6.16
+License text: license-texts/EPL-2.0.txt
+
+Netty 4.1.119.Final — Apache-2.0
+Project: https://github.com/netty/netty
+Artifacts: io.netty:netty-buffer:4.1.119.Final,
+           io.netty:netty-codec:4.1.119.Final,
+           io.netty:netty-codec-http:4.1.119.Final,
+           io.netty:netty-common:4.1.119.Final,
+           io.netty:netty-handler:4.1.119.Final,
+           io.netty:netty-resolver:4.1.119.Final,
+           io.netty:netty-transport:4.1.119.Final,
+           io.netty:netty-transport-native-unix-common:4.1.119.Final
+License text: license-texts/Apache-2.0.txt
+
+DigitalPetri FSM — Apache-2.0
+Projects: https://github.com/digitalpetri/netty-channel-fsm,
+          https://github.com/digitalpetri/strict-machine
+Artifacts: com.digitalpetri.netty:netty-channel-fsm:0.9,
+           com.digitalpetri.fsm:strict-machine:0.7
+License text: license-texts/Apache-2.0.txt
+
+Google Guava 33.2.1-jre — Apache-2.0
+Project: https://github.com/google/guava
+Artifacts: com.google.guava:guava:33.2.1-jre,
+           com.google.guava:failureaccess:1.0.2,
+           com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava
+License text: license-texts/Apache-2.0.txt
+
+Jakarta Activation 1.2.2, Jakarta XML Binding 2.3.3, Eclipse JAXB
+Implementation 2.3.6, and istack-commons-runtime 3.0.12 — EDL-1.0
+Projects: https://github.com/eclipse-ee4j/jaf,
+          https://github.com/eclipse-ee4j/jaxb-api,
+          https://github.com/eclipse-ee4j/jaxb-ri
+Artifacts: com.sun.activation:jakarta.activation:1.2.2,
+           com.sun.istack:istack-commons-runtime:3.0.12,
+           org.glassfish.jaxb:jaxb-runtime:2.3.6,
+           org.glassfish.jaxb:txw2:2.3.6,
+           jakarta.xml.bind:jakarta.xml.bind-api:2.3.3
+License text: license-texts/EDL-1.0.txt
+Upstream notices: license-texts/NOTICE-Jakarta-Activation.md,
+                  license-texts/NOTICE-JAXB-Implementation.md,
+                  license-texts/NOTICE-Jakarta-XML-Binding.md
+
+Bouncy Castle 1.78.1 — Bouncy Castle License (MIT-style)
+Project: https://github.com/bcgit/bc-java
+Artifacts: org.bouncycastle:bcprov-jdk18on:1.78.1,
+           org.bouncycastle:bcpkix-jdk18on:1.78.1,
+           org.bouncycastle:bcutil-jdk18on:1.78.1
+License text: license-texts/Bouncy-Castle-License.txt

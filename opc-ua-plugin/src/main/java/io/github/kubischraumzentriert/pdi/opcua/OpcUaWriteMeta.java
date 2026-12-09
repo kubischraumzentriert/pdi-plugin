@@ -26,7 +26,7 @@ import org.pentaho.di.trans.step.StepMetaInterface;
 import org.w3c.dom.Node;
 
 @Step(id = "OpcUaWrite", name = "OPC UA Write",
-    description = "OPC UA Write v0.11.2-SNAPSHOT: Writes one configured node or values from input rows and reports each write status.",
+    description = "OPC UA Write v0.11.2: Writes one configured node or values from input rows and reports each write status.",
     categoryDescription = "i18n:org.pentaho.di.trans.step:BaseStep.Category.Output",
     image = "io/github/kubischraumzentriert/pdi/opcua/opcua-write.svg")
 public class OpcUaWriteMeta extends BaseStepMeta implements StepMetaInterface {

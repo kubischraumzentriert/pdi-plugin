@@ -5,10 +5,21 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Collections;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.pentaho.di.core.row.RowMeta;
 
 class OpcUaReadMetaTest {
+  @BeforeAll
+  static void initializePdiPasswordEncoderForTests() throws Exception {
+    org.pentaho.support.encryption.KettleTwoWayPasswordEncoder encoder =
+        new org.pentaho.support.encryption.KettleTwoWayPasswordEncoder();
+    encoder.init();
+    java.lang.reflect.Field field = org.pentaho.di.core.encryption.Encr.class.getDeclaredField("encoder");
+    field.setAccessible(true);
+    field.set(null, encoder);
+  }
+
   @Test
   void existingTransformationsDefaultToNormalQualityAndNoGapEvents() {
     OpcUaReadMeta meta = new OpcUaReadMeta();

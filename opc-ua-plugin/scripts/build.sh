@@ -58,6 +58,7 @@ install_local_jar() {
 
 install_local_jar pentaho-kettle kettle-core 9.4.0.0-343 "$pdi_home/lib/kettle-core-9.4.0.0-343.jar"
 install_local_jar pentaho-kettle kettle-engine 9.4.0.0-343 "$pdi_home/lib/kettle-engine-9.4.0.0-343.jar"
+install_local_jar pentaho-kettle metastore 9.4.0.0-343 "$pdi_home/lib/metastore-9.4.0.0-343.jar"
 install_local_jar pentaho-kettle kettle-ui-swt 9.4.0.0-343 "$pdi_home/lib/kettle-ui-swt-9.4.0.0-343.jar"
 install_local_jar pentaho-kettle pentaho-encryption-support 9.4.0.0-343 "$pdi_home/lib/pentaho-encryption-support-9.4.0.0-343.jar"
 install_local_jar org.eclipse.platform org.eclipse.swt 3.121.0 "$work_dir/pdi-swt-compile.jar"

@@ -8,6 +8,9 @@
       <includes><include>${project.build.finalName}.jar</include></includes>
     </fileSet>
     <fileSet><directory>src/main/resources</directory><outputDirectory>/</outputDirectory></fileSet>
+    <fileSet><directory>${project.basedir}/..</directory><outputDirectory>/</outputDirectory>
+      <includes><include>LICENSE</include></includes>
+    </fileSet>
   </fileSets>
   <dependencySets>
     <dependencySet><outputDirectory>lib</outputDirectory><useProjectArtifact>false</useProjectArtifact>

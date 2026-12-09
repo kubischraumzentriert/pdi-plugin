@@ -115,6 +115,7 @@ try {
     $installSpecs = @(
         @{ GroupId = 'pentaho-kettle'; ArtifactId = 'kettle-core'; File = (Join-Path $PdiHome 'lib\kettle-core-9.4.0.0-343.jar') },
         @{ GroupId = 'pentaho-kettle'; ArtifactId = 'kettle-engine'; File = (Join-Path $PdiHome 'lib\kettle-engine-9.4.0.0-343.jar') },
+        @{ GroupId = 'pentaho-kettle'; ArtifactId = 'metastore'; File = (Join-Path $PdiHome 'lib\metastore-9.4.0.0-343.jar') },
         @{ GroupId = 'pentaho-kettle'; ArtifactId = 'kettle-ui-swt'; File = (Join-Path $PdiHome 'lib\kettle-ui-swt-9.4.0.0-343.jar') },
         @{ GroupId = 'pentaho-kettle'; ArtifactId = 'pentaho-encryption-support'; File = (Join-Path $PdiHome 'lib\pentaho-encryption-support-9.4.0.0-343.jar') },
         @{ GroupId = 'org.eclipse.platform'; ArtifactId = 'org.eclipse.swt'; File = $compileJar }
