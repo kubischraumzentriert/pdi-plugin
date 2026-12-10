@@ -154,7 +154,8 @@ final class OpcUaReadStep extends BaseStep {
             .get(15, TimeUnit.SECONDS);
       }
       if (data.nodeIndex == 0) data.currentCaptureId = String.valueOf(data.completedPolls + 1);
-      putMeasurementRow(data, data.nodeIndex, specification, nodeId, value, data.currentCaptureId);
+      putMeasurementRow(data, data.nodeIndex, specification, nodeId,
+          data.browseNames[data.nodeIndex], value, data.currentCaptureId);
 
       data.nodeIndex++;
       if (data.nodeIndex >= data.nodeIds.length) {
@@ -218,7 +219,8 @@ final class OpcUaReadStep extends BaseStep {
     DataValue value = data.currentSnapshot[index];
     String specification = data.nodeIds[index].trim();
     NodeId nodeId = data.resolvedNodeIds[index];
-    putMeasurementRow(data, index, specification, nodeId, value, data.currentCaptureId);
+    putMeasurementRow(data, index, specification, nodeId, data.browseNames[index], value,
+        data.currentCaptureId);
     data.snapshotIndex++;
     if (data.snapshotIndex >= data.currentSnapshot.length) {
       data.currentSnapshot = null;
@@ -228,20 +230,22 @@ final class OpcUaReadStep extends BaseStep {
     return true;
   }
 
-  private Object[] toRow(String specification, NodeId nodeId, DataValue value, String captureId,
+  private Object[] toRow(String specification, NodeId nodeId, String browseName,
+      DataValue value, String captureId,
       boolean includeGapFields) {
     Object raw = value.getValue() == null ? null : value.getValue().getValue();
     Date sourceTime = value.getSourceTime() == null ? null : value.getSourceTime().getJavaDate();
     Object[] valueRow = new Object[] { NodeIdSpec.display(specification, nodeId), raw == null ? null : String.valueOf(raw),
         OpcUaValueMapper.toPdiValue(raw), OpcUaValueMapper.typeName(raw),
         value.getStatusCode().toString(), value.getSourceTime() == null ? null : value.getSourceTime().toString(),
-        sourceTime, captureId };
+        sourceTime, captureId, browseName };
     return includeGapFields ? append(valueRow, emptyGapFields()) : valueRow;
   }
 
   private void putMeasurementRow(OpcUaReadData data, int index, String specification, NodeId nodeId,
+      String browseName,
       DataValue value, String captureId) throws KettleException {
-    Object[] output = toOutputRow(data, index, specification, nodeId, value, captureId);
+    Object[] output = toOutputRow(data, index, specification, nodeId, browseName, value, captureId);
     StatusCode status = value.getStatusCode();
     String errorCode = OpcUaReadDiagnostics.measurementErrorCode(status,
         data.routeBadStatusToError, data.routeUncertainStatusToError);
@@ -259,8 +263,10 @@ final class OpcUaReadStep extends BaseStep {
   }
 
   private Object[] toOutputRow(OpcUaReadData data, int index, String specification, NodeId nodeId,
+      String browseName,
       DataValue value, String captureId) {
-    Object[] valueRow = toRow(specification, nodeId, value, captureId, data.reportCaptureGaps);
+    Object[] valueRow = toRow(specification, nodeId, browseName, value, captureId,
+        data.reportCaptureGaps);
     if (!data.dynamicNodeIds) return valueRow;
     Object[] inputRow = data.inputRows.get(index).values;
     Object[] output = new Object[inputRow.length + valueRow.length];
@@ -417,6 +423,13 @@ final class OpcUaReadStep extends BaseStep {
       String nodeNamespace = data.dynamicNodeIds ? data.namespaces[i] : namespaceUri;
       data.resolvedNodeIds[i] = NodeIdSpec.resolve(specification, nodeNamespace,
           data.dynamicNodeIds && meta.isNamespaceIndexFromInput(), data.connection.getClient());
+    }
+    try {
+      data.browseNames = OpcUaBrowseNames.read(data.connection.getClient(), data.resolvedNodeIds);
+    } catch (Exception e) {
+      data.browseNames = new String[data.resolvedNodeIds.length];
+      logBasic("WARNING: OPC UA BrowseName attributes could not be read; browse_name will be empty ("
+          + e.getClass().getSimpleName() + ").");
     }
     if (data.triggerMode) {
       NodeId triggerNode = NodeIdSpec.resolve(environmentSubstitute(meta.getTriggerNodeId()),

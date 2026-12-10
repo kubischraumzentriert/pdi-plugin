@@ -27,6 +27,7 @@ final class OpcUaReadData extends BaseStepData implements StepDataInterface {
   boolean connectionEstablished;
   OpcUaTriggerReader triggerReader;
   NodeId[] resolvedNodeIds;
+  String[] browseNames;
   DataValue[] currentSnapshot;
   DataValue[] currentBatchValues;
   int snapshotIndex;

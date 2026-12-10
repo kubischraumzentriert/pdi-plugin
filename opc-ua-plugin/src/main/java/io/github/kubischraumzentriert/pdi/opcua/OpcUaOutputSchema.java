@@ -11,7 +11,7 @@ import org.pentaho.di.core.row.value.ValueMetaString;
 
 /** Fixed PDI row schema for mixed OPC UA scalar and array values. */
 final class OpcUaOutputSchema {
-  static final int BASE_FIELD_COUNT = 8;
+  static final int BASE_FIELD_COUNT = 9;
   static final int CAPTURE_GAP_FIELD_COUNT = 8;
 
   private OpcUaOutputSchema() { }
@@ -33,7 +33,8 @@ final class OpcUaOutputSchema {
         new ValueMetaString(prefix + "status"),
         new ValueMetaString(prefix + "source_timestamp"),
         new ValueMetaDate(prefix + "source_time"),
-        new ValueMetaString(prefix + "capture_id")));
+        new ValueMetaString(prefix + "capture_id"),
+        new ValueMetaString(prefix + "browse_name")));
     if (includeGapFields) {
       fields.add(new ValueMetaString(prefix + "event_type"));
       fields.add(new ValueMetaString(prefix + "event_code"));

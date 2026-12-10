@@ -95,6 +95,7 @@ class OpcUaModelServerRuntimeIntegrationTest {
           .stream().anyMatch(node -> filling.equals(node.getNodeId())), "1.035 instance must exist before input arrives");
 
       NodeId bucket = new NodeId(modelNs, "Workplace.1.035/BucketTransport/bucket_transport_id");
+      assertEquals("bucket_transport_id", OpcUaBrowseNames.read(client, new NodeId[] { bucket })[0]);
       NodeId amount = new NodeId(modelNs, "Workplace.1.040/CastingVessel/process_snapshot/amount_of_material/value");
       NodeId height = new NodeId(modelNs, "Workplace.1.040/CastingVessel/CurrentShot/MeasurementPosition1/fill_level");
       org.eclipse.milo.opcua.stack.core.types.builtin.DataValue initialBucket = read(client, bucket);

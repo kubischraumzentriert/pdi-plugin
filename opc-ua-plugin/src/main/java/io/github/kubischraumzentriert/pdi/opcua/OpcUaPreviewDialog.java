@@ -72,6 +72,7 @@ final class OpcUaPreviewDialog {
     table.setLinesVisible(true);
     table.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
     addColumn("NodeId (node_id)", 220);
+    addColumn("BrowseName (browse_name)", 200);
     addColumn("Wert (value)", 240);
     addColumn("Status (status)", 250);
     addColumn("Quellzeitstempel (source_timestamp)", 290);
@@ -79,7 +80,7 @@ final class OpcUaPreviewDialog {
 
     Label mappingNote = new Label(shell, SWT.WRAP);
     mappingNote.setText("Die deutschen Überschriften sind Anzeigenamen. Für nachfolgende Steps heißen die Felder "
-        + "node_id, value, value_native, value_type, status, source_timestamp, source_time und capture_id. "
+        + "node_id, browse_name, value, value_native, value_type, status, source_timestamp, source_time und capture_id. "
         + "Für typisierte Werte im OPC UA Server ist value_native meist die passende Werte-Spalte.");
     mappingNote.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
 
@@ -119,14 +120,22 @@ final class OpcUaPreviewDialog {
         pendingConnection.getClient().connect().get(15, TimeUnit.SECONDS);
         connection = pendingConnection;
         pendingConnection = null;
-        List<String[]> rows = new ArrayList<>();
+        List<NodeId> nodeIdsToRead = new ArrayList<>();
         for (String spec : nonEmpty) {
-          NodeId nodeId = NodeIdSpec.resolve(spec, namespaceUri, connection.getClient());
+          nodeIdsToRead.add(NodeIdSpec.resolve(spec, namespaceUri, connection.getClient()));
+        }
+        String[] browseNames = OpcUaBrowseNames.read(connection.getClient(),
+            nodeIdsToRead.toArray(new NodeId[0]));
+        List<String[]> rows = new ArrayList<>();
+        for (int i = 0; i < nonEmpty.size(); i++) {
+          String spec = nonEmpty.get(i);
+          NodeId nodeId = nodeIdsToRead.get(i);
           DataValue dataValue = connection.getClient().readValue(0.0, TimestampsToReturn.Both, nodeId)
               .get(10, TimeUnit.SECONDS);
           Object raw = dataValue.getValue() == null ? null : dataValue.getValue().getValue();
           rows.add(new String[] {
               NodeIdSpec.display(spec, nodeId),
+              browseNames[i] == null ? "" : browseNames[i],
               raw == null ? "null" : String.valueOf(raw),
               dataValue.getStatusCode().toString(),
               dataValue.getSourceTime() == null ? "" : dataValue.getSourceTime().toString(),

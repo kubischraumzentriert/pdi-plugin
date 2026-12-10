@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0-SNAPSHOT
+
+- Der OPC-UA-Read-Step zeigt den BrowseName in der Vorschau und gibt ihn je Messzeile als `browse_name` aus (`opcua_browse_name` bei dynamischen Eingangszeilen). Die Namen werden gesammelt beim Verbindungsaufbau gelesen.
+- Das Model-Server-Beispiel `opcua-model-server-v1-read-wide.ktr` liest mehrere Nodes in einem Read-Step und formt die zeilenweise Wertefolge mit dem PDI-Denormaliser streaming zu einer Zeile pro `capture_id` mit je einer typisierten Spalte pro BrowseName um.
+
 ## 0.11.2 — 2026-12-09
 
 - Das Windows- und Linux-Buildskript installieren die lokale PDI-`metastore`-Abhängigkeit jetzt vor dem Maven-Build. PDI-9.4-Windows-Paketbuild: 103 Tests bestanden, 10 optionale Skips. Das Plugin-ZIP enthält die MIT-Projektlizenz, `THIRD-PARTY-NOTICES`, die Lizenztexte und Upstream-Hinweise für alle 29 mitgelieferten Runtime-JARs.
