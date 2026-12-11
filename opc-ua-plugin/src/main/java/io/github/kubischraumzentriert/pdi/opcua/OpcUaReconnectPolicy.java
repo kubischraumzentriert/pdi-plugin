@@ -51,6 +51,7 @@ final class OpcUaReconnectPolicy {
         || status == StatusCodes.Bad_SubscriptionIdInvalid
         || status == StatusCodes.Bad_NoSubscription
         || status == StatusCodes.Bad_SecureChannelClosed
+        || status == StatusCodes.Bad_ConnectionClosed
         || status == StatusCodes.Bad_NotConnected
         || status == StatusCodes.Bad_RequestTimeout;
   }

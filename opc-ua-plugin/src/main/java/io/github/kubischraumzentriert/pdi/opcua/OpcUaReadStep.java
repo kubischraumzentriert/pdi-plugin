@@ -308,6 +308,7 @@ final class OpcUaReadStep extends BaseStep {
   private void emitCaptureGap(OpcUaReadData data, String code, String description,
       Date observedAt, Date windowStart, Date windowEnd, Long droppedCount) throws KettleException {
     if (!data.reportCaptureGaps) return;
+    logBasic("Reporting OPC UA capture-gap event '" + code + "' to the PDI error path.");
     int inputFieldCount = data.dynamicNodeIds && getInputRowMeta() != null ? getInputRowMeta().size() : 0;
     Object[] eventRow = new Object[inputFieldCount + OpcUaOutputSchema.BASE_FIELD_COUNT
         + OpcUaOutputSchema.CAPTURE_GAP_FIELD_COUNT];
