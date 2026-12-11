@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.net.SocketTimeoutException;
 import java.net.ConnectException;
+import java.util.concurrent.ExecutionException;
 import org.eclipse.milo.opcua.stack.core.StatusCodes;
 import org.eclipse.milo.opcua.stack.core.UaException;
 import org.junit.jupiter.api.Test;
@@ -26,9 +27,13 @@ class OpcUaReconnectPolicyTest {
     assertTrue(OpcUaReconnectPolicy.isTransient(new SocketTimeoutException("read timed out")));
     assertTrue(OpcUaReconnectPolicy.isTransient(new UaException(StatusCodes.Bad_CommunicationError)));
     assertTrue(OpcUaReconnectPolicy.isTransient(new UaException(StatusCodes.Bad_SessionClosed)));
+    assertTrue(OpcUaReconnectPolicy.isTransient(new ExecutionException(
+        new UaException(StatusCodes.Bad_ConnectionClosed, "connection closed"))));
     assertTrue(OpcUaReconnectPolicy.isTransient(new UaException(StatusCodes.Bad_ConnectionRejected,
         "connection refused", new ConnectException("connection refused"))));
     assertFalse(OpcUaReconnectPolicy.isTransient(new UaException(StatusCodes.Bad_IdentityTokenRejected)));
+    assertFalse(OpcUaReconnectPolicy.isTransient(new UaException(StatusCodes.Bad_CertificateUntrusted)));
+    assertFalse(OpcUaReconnectPolicy.isTransient(new UaException(StatusCodes.Bad_CertificateUriInvalid)));
     assertFalse(OpcUaReconnectPolicy.isTransient(new IllegalArgumentException("invalid NodeId")));
   }
 }
