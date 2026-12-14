@@ -575,43 +575,38 @@
         <jsScript_type>0</jsScript_type>
         <jsScript_name>Map source NodeId</jsScript_name>
         <jsScript_script>
-var bucket_transport_id = null;
-var amount = null;
-var fill_height = null;
+var value_string = null;
+var value_number = null;
 
-if (source_id == "filling-1035" &amp;&amp; node_id == "F1035_BKT_TRSP_NR") {
-  bucket_transport_id = value;
-} else if (source_id == "casting-1040" &amp;&amp; node_id == "C1040_K01_MAT_KG") {
-  amount = parseFloat(value);
-} else if (source_id == "casting-1040" &amp;&amp; node_id == "C1040_SHOT_P1_FILL_MM") {
-  fill_height = parseFloat(value);
+switch (source_id + "|" + node_id) {
+  case "filling-1035|F1035_BKT_TRSP_NR":
+    value_string = value;
+    break;
+  case "casting-1040|C1040_K01_MAT_KG":
+    value_number = parseFloat(value);
+    break;
+  case "casting-1040|C1040_SHOT_P1_FILL_MM":
+    value_number = parseFloat(value);
+    break;
 }
         </jsScript_script>
       </jsScript>
     </jsScripts>
     <fields>
       <field>
-        <name>bucket_transport_id</name>
-        <rename>bucket_transport_id</rename>
+        <name>value_string</name>
+        <rename>value_string</rename>
         <type>String</type>
-        <length>80</length>
+        <length>256</length>
         <precision>-1</precision>
         <replace>N</replace>
       </field>
       <field>
-        <name>amount</name>
-        <rename>amount</rename>
+        <name>value_number</name>
+        <rename>value_number</rename>
         <type>Number</type>
         <length>16</length>
-        <precision>4</precision>
-        <replace>N</replace>
-      </field>
-      <field>
-        <name>fill_height</name>
-        <rename>fill_height</rename>
-        <type>Number</type>
-        <length>16</length>
-        <precision>4</precision>
+        <precision>6</precision>
         <replace>N</replace>
       </field>
     </fields>
@@ -656,21 +651,21 @@ if (source_id == "filling-1035" &amp;&amp; node_id == "F1035_BKT_TRSP_NR") {
       <binding>
         <sourceId>filling-1035</sourceId>
         <sourceNodeId>F1035_BKT_TRSP_NR</sourceNodeId>
-        <inputField>bucket_transport_id</inputField>
+        <inputField>value_string</inputField>
         <targetNamespaceUri>urn:kubischraumzentriert:pdi:model-server:synthetic-v1</targetNamespaceUri>
         <targetNodeId>s=Workplace.1.035/BucketTransport/bucket_transport_id</targetNodeId>
       </binding>
       <binding>
         <sourceId>casting-1040</sourceId>
         <sourceNodeId>C1040_K01_MAT_KG</sourceNodeId>
-        <inputField>amount</inputField>
+        <inputField>value_number</inputField>
         <targetNamespaceUri>urn:kubischraumzentriert:pdi:model-server:synthetic-v1</targetNamespaceUri>
         <targetNodeId>s=Workplace.1.040/CastingVessel/process_snapshot/amount_of_material/value</targetNodeId>
       </binding>
       <binding>
         <sourceId>casting-1040</sourceId>
         <sourceNodeId>C1040_SHOT_P1_FILL_MM</sourceNodeId>
-        <inputField>fill_height</inputField>
+        <inputField>value_number</inputField>
         <targetNamespaceUri>urn:kubischraumzentriert:pdi:model-server:synthetic-v1</targetNamespaceUri>
         <targetNodeId>s=Workplace.1.040/CastingVessel/CurrentShot/MeasurementPosition1/fill_level</targetNodeId>
       </binding>
