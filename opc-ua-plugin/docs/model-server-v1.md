@@ -47,6 +47,30 @@ Every mapping stores source identifier, source NodeId, PDI value field, target n
 
 The model tree is loaded from the local NodeSet in the Spoon dialog; opening the dialog does not connect to a server or scan a live address space. Double-clicking a variable adds it to the binding table. Changes take effect only after the dialog is accepted and the transformation starts.
 
+## Two source readers mapped into one model server
+
+Fixture: [`opcua-model-server-v1-two-source-read.ktr`](../src/test/resources/pdi/opcua-model-server-v1-two-source-read.ktr). It demonstrates two independent Reader branches, each with a stable logical source identifier, converging into one typed mapping and one OPC UA Model Server. In this example both endpoints default to the same flat simulator at `opc.tcp://127.0.0.1:4846/model-source/`; that is deliberate for a repeatable test. The separate `source_id` values model two logical sources. For two physical OPC UA servers, set the two endpoint parameters independently.
+
+| Reader branch | Endpoint parameter | `source_id` | Source NodeIds | Model Server input field → destination |
+|---|---|---|---|---|
+| `Read casting source` | `OPCUA_SOURCE_CASTING_ENDPOINT` | `casting-1040` | `C1040_K01_MAT_KG`, `C1040_SHOT_P1_FILL_MM` | `amount` (Number) → `Workplace.1.040/CastingVessel/process_snapshot/amount_of_material/value`; `fill_height` (Number) → `Workplace.1.040/CastingVessel/CurrentShot/MeasurementPosition1/fill_level` |
+| `Read filling source` | `OPCUA_SOURCE_FILLING_ENDPOINT` | `filling-1035` | `F1035_BKT_TRSP_NR` | `bucket_transport_id` (String) → `Workplace.1.035/BucketTransport/bucket_transport_id` |
+
+Each `Tag ... source` Constant step adds its branch's `source_id` before the two row streams meet. `Select source fields` keeps `source_id`, `node_id` and the Reader's text field `value`; it drops `value_native`, whose PDI type is Serializable and is not accepted by the Model Server's strict typed input validation. `Map source signal to model fields` uses both source ID and NodeId to populate exactly one target field. Numeric source text is converted to Number, and the other target fields stay null. The Model Server binding table then resolves `(source_id, node_id)` to a typed input field and a model variable. An unrelated value is not sent for that row.
+
+This split matters when sources can reuse NodeId text: `node_id` identifies a signal within a source; `source_id` identifies which configured source produced the row. The IDs are stable labels chosen in the KTR and are not inferred from the endpoint or namespace URI. If the two Readers really read the same source, using the same `source_id` is also valid; distinct IDs are used here to demonstrate the two-source routing.
+
+To run the test source, follow [`opc-ua-server/README.md`](../../opc-ua-server/README.md#flache-testquelle-fur-den-opc-ua-model-server). In Spoon, the model server defaults to `opc.tcp://127.0.0.1:4848/model/`. In Pan, run the fixture with the installed plugin and JDK 11:
+
+```bash
+export PENTAHO_JAVA_HOME=/path/to/jdk-11
+export KETTLE_HOME=/tmp/pdi-model-server-two-source
+export PENTAHO_METASTORE_FOLDER="$KETTLE_HOME/metastore"
+"$PDI_HOME/pan.sh" -file="$PWD/opc-ua-plugin/src/test/resources/pdi/opcua-model-server-v1-two-source-read.ktr" -level=Basic
+```
+
+A Milo client connected to the Model Server after the Linux Pan run read `91`, `43.5` and `9.25`, each with Good status, from the three targets in the table. The synthetic source had already been changed before this run, so those are observed values, not the simulator's initial defaults. The simulator at port 4846 remained running; the example KTR and flat source configuration were not changed during the Pan test. Spoon dialog/save/reopen was not tested in this run.
+
 ## Spoon example and staged Pan proof
 
 For a single Read step that polls all three test tags and reshapes each capture into one wide row, use [`opcua-model-server-v1-read-wide.ktr`](../src/test/resources/pdi/opcua-model-server-v1-read-wide.ktr). It matches `browse_name` and groups rows by `capture_id`. The built-in PDI **Denormaliser** pivots the values into separate columns while keeping them as strings. A following **Select Values** step converts the numeric columns with an explicit dot decimal symbol; converting them inside the Denormaliser can interpret the dot as a grouping symbol under some Windows locales and silently turn `42.5` into `425`. Read emits every capture's configured nodes consecutively, so the denormaliser emits a row when the next capture begins; it does not need to hold the full stream as a batch. By default, one poll writes one CSV row under the JVM temporary directory. Set `OPCUA_MODEL_SOURCE_ENDPOINT` if the test source is not on local loopback.
