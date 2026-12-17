@@ -12,6 +12,13 @@ import org.junit.jupiter.api.Test;
 
 class OpcUaModelNodeSetTest {
   @Test
+  void treePathsPreserveStringIdentifiersAndQualifyNumericIdentifiers() {
+    assertEquals("Workplace/Group/value", OpcUaModelNodeSet.modelTreePath("urn:model", "s=Workplace/Group/value"));
+    assertEquals("/Plc/value", OpcUaModelNodeSet.modelTreePath("urn:model", "s=/Plc/value"));
+    assertEquals("urn:model/i=1000", OpcUaModelNodeSet.modelTreePath("urn:model", "i=1000"));
+  }
+
+  @Test
   void loadsPinnedModelWithHierarchyStaticMetadataAndUninitializedLiveTargets() throws Exception {
     OpcUaModelNodeSet model = OpcUaModelNodeSet.load("classpath:/models/model-server-example-v1.nodeset2.xml");
     assertEquals(3, model.getNamespaceUris().size());

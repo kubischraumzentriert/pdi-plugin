@@ -111,6 +111,10 @@ final class OpcUaModelNodeSet {
     return null;
   }
 
+  static String modelTreePath(String namespaceUri, String typedNodeId) {
+    return typedNodeId.startsWith("s=") ? typedNodeId.substring(2) : namespaceUri + "/" + typedNodeId;
+  }
+
   static String dataTypeName(String typeId) {
     if (typeId.startsWith("i=")) {
       switch (typeId) {

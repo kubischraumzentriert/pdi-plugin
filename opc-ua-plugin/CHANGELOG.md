@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.2-SNAPSHOT
+
+- Die Source-NodeId-Zelle des Model Servers bietet editierbare Vorschläge aus vorhandenen Bindungen sowie aus passenden Constant-Werten und festen OPC-UA-Read-Konfigurationen der Vorgänger an.
+
+## 0.12.1-SNAPSHOT
+
+- Der Model Server bietet eine lokale Knotenauswahl für das Zielfeld der Bindungstabelle. Der Modellbaum kopiert über das Kontextmenü den vollständigen Modellpfad.
+
 ## 0.12.0-SNAPSHOT
 
 - Der OPC-UA-Read-Step zeigt den BrowseName in der Vorschau und gibt ihn je Messzeile als `browse_name` aus (`opcua_browse_name` bei dynamischen Eingangszeilen). Die Namen werden gesammelt beim Verbindungsaufbau gelesen.
