@@ -1,5 +1,13 @@
 # Statusanker: PDI OPC UA Plugin
 
+## Aktuelle Änderung: Source-NodeId-Vorschläge (0.12.2-SNAPSHOT)
+
+- Die Source-NodeId-Zelle bietet eine editierbare Auswahl aus bestehenden Bindungen sowie aus passenden Constant-Werten und festen OPC-UA-Read-Konfigurationen erreichbarer Vorgänger. Dynamische Laufzeitwerte werden nicht ermittelt. Windows-Build mit JDK 11 und Maven erfolgreich, 108 Tests, 0 Fehler, 10 Skips. Der Nutzer hat die Source-NodeId-Auswahl in Windows-Spoon am 17. Dezember 2026 bestätigt. Die Linux-Prüfung steht aus.
+
+## Aktuelle Änderung: Modellknoten auswählen und kopieren (0.12.1-SNAPSHOT)
+
+- Der Model Server bietet eine lokale Knotenauswahl für Ziel-NodeId und Namespace URI sowie Kopieren des vollständigen Modellpfads im Kontextmenü. Windows-Build mit JDK 11 und Maven erfolgreich, 105 Tests, 0 Fehler, 10 Skips. Der Nutzer hat die Zielknotenauswahl und das Kopieren in Windows-Spoon bestätigt. Die Linux-Prüfung steht aus.
+
 ## Aktuelle Änderung: BrowseName und locale-sichere Wide-Row-Konvertierung (`0.12.0-SNAPSHOT`)
 
 - Der Read-Step zeigt den BrowseName in der Vorschau und gibt ihn pro Messzeile als `browse_name` aus; bei dynamischen Eingangszeilen heißt das Feld `opcua_browse_name`. Die Namen werden beim Verbindungsaufbau gesammelt gelesen.

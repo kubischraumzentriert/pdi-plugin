@@ -45,7 +45,7 @@ The NodeSet contains synthetic sample identification properties only. It does no
 
 Every mapping stores source identifier, source NodeId, PDI value field, target namespace URI and a typed NodeId identifier (`s=...`, `i=...`, `g=...` or `b=...`). Runtime namespace indexes are resolved from URIs when the server starts. An input row must identify exactly one configured `(source_id, source_node_id)` mapping. Empty values do not change targets; unknown source pairs fail the transformation. Target variables and PDI input types are checked before the server starts.
 
-The model tree is loaded from the local NodeSet in the Spoon dialog; opening the dialog does not connect to a server or scan a live address space. Double-clicking a variable adds it to the binding table. Changes take effect only after the dialog is accepted and the transformation starts.
+The model tree is loaded from the local NodeSet in the Spoon dialog; opening the dialog does not connect to a server or scan a live address space. Double-clicking a variable adds it to the binding table. In the Bindungen tab, double-click the target typed NodeId cell or select a row and use Zielknoten auswählen to choose a variable from the local model. Both the namespace URI and typed NodeId are filled together. Right-click a model tree item and choose Kopieren to copy its full model path. Numeric identifiers are qualified with the namespace URI. Changes take effect only after the dialog is accepted and the transformation starts.
 
 ## Two source readers mapped into one model server
 
@@ -137,3 +137,9 @@ export KETTLE_HOME=/tmp/pdi-model-server-test-home
 ```
 
 The transformation remains active as an OPC UA server after the three input rows have been consumed. Read the values with a separate OPC UA client and stop Pan explicitly when finished. Spoon save/reopen and Windows runtime behavior are separate checks from a successful Pan run.
+
+## Source NodeId suggestions
+
+Click the Source NodeId cell in Bindungen to choose an existing binding value or a configured NodeId from an upstream OPC UA Read step. You can also type any value. Suggestions are collected without executing the transformation or connecting to a server. Values from upstream Constant steps matching the configured source NodeId field are also offered. Other dynamic input values and changes made by intermediate steps cannot be inferred. For namespace-URI Read specifications the runtime output can use a resolved namespace index; verify the exact incoming source_node_id.
+
+Windows-Spoon validation was confirmed by the user for the target browser, model-path copy and editable Source NodeId selection in 0.12.1/0.12.2. Linux UI validation remains open.
